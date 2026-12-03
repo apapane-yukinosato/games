@@ -1,0 +1,1934 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="小さな生き物「フレミング」たちにスキルを授けてゴールへ導く、王道レミングス風パズルアクション。全3ステージ。">
+<title>フレミングス</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="data:,">
+<style>
+html,body{touch-action:manipulation}
+:root{
+  --bg:#0d1322;--panel:#151d33;--panel2:#1d2744;--line:#2f3d66;
+  --ink:#eef4ff;--mute:#98a7ce;--acc:#ffd152;--ok:#47e39c;
+  --red:#ff5e6c;--blue:#5eb8ff;--green:#39d96b;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#080c17;color:var(--ink);overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic","Meiryo",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:14px;line-height:1.4}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+#app{height:100vh;height:100dvh;max-width:900px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top,0px);overflow:hidden}
+#hd{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;background:#090e1a;border-bottom:1px solid var(--line)}
+#hd a{color:var(--acc);text-decoration:none;font-weight:800;font-size:13px;white-space:nowrap}
+#hd h1{flex:1;margin:0;text-align:center;font-size:15px;font-weight:900;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{font-size:12px;font-weight:800;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 8px;white-space:nowrap;min-height:32px}
+.mini[aria-pressed=true]{background:var(--acc);color:#1f1600;border-color:var(--acc)}
+#sndBtn[aria-pressed=false]{color:var(--mute)}
+
+#hud{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:5px 8px;background:#0e1526;border-bottom:1px solid var(--line);font-size:12px}
+.hgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:2px 7px;font-weight:800;white-space:nowrap}
+.stat b{color:var(--acc);font-size:13px}
+.stat.ok b{color:var(--ok)}
+.stat.warn b{color:var(--red)}
+.ctrl{display:flex;gap:4px}
+.cbtn{min-width:34px;min-height:28px;padding:2px 7px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-size:12px;font-weight:800}
+.cbtn[aria-pressed=true]{background:var(--blue);color:#06182c;border-color:var(--blue)}
+.cbtn.danger{border-color:#6e2d39;color:#ff9aa4}
+.cbtn.danger.armed{background:var(--red);color:#fff;border-color:var(--red);animation:pulse .6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+
+#stageWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:#070b14;overflow:hidden}
+#canvasArea{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+#cv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair;touch-action:none}
+
+#minimapBar{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;background:#0a0f1d;border-top:1px solid var(--line)}
+#mm{display:block;width:168px;height:44px;border:1px solid var(--line);border-radius:4px;background:#050811;cursor:pointer;touch-action:none;image-rendering:pixelated}
+#camHint{font-size:11px;color:var(--mute);line-height:1.3;flex:1;max-width:260px}
+#toast{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(9,14,26,.88);border:1px solid var(--acc);color:var(--acc);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;z-index:6}
+#toast.show{opacity:1;transition:none}
+
+#skills{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:6px 6px calc(7px + env(safe-area-inset-bottom,0px));background:#0c1222;border-top:1px solid var(--line)}
+.sbtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:4px 2px;border-radius:10px;background:var(--panel);border:2px solid var(--line);transition:transform .08s,border-color .1s,background .1s}
+.sbtn:active{transform:translateY(1px)}
+.sbtn.on{background:#23335d;border-color:var(--acc);box-shadow:0 0 0 2px rgba(255,209,82,.25)}
+.sbtn.empty{opacity:.38}
+.sbtn .ic{font-size:20px;line-height:1.1}
+.sbtn .nm{font-size:10px;font-weight:800;color:var(--ink);white-space:nowrap}
+.sbtn .cnt{position:absolute;top:2px;right:4px;font-size:11px;font-weight:900;color:var(--acc)}
+.sbtn .key{position:absolute;top:2px;left:4px;font-size:9px;color:var(--mute);font-weight:700}
+
+.scr{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;background:rgba(8,12,23,.90);overflow-y:auto;text-align:center}
+.scr h2{margin:0;font-size:24px;font-weight:900;color:var(--acc);text-shadow:0 3px 0 #1f1600}
+.scr h2 small{display:block;font-size:12px;font-weight:700;color:var(--ink);margin-top:4px;text-shadow:none}
+.btn{display:block;width:100%;max-width:300px;padding:11px 12px;border-radius:12px;background:var(--acc);color:#1f1600;font-weight:900;font-size:15px;text-align:center;min-height:44px;box-shadow:0 3px 0 #a9811d;text-decoration:none}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a9811d}
+.btn.sub{background:var(--panel2);color:var(--ink);box-shadow:0 3px 0 #0e1425;font-size:13px}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:360px}
+.scard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:left;min-height:66px;display:flex;flex-direction:column;justify-content:space-between}
+.scard:hover{border-color:var(--acc)}
+.scard b{font-size:12px;color:var(--acc);display:block}
+.scard span{font-size:11px;font-weight:800;display:block;margin-top:2px}
+.scard small{font-size:10px;color:var(--mute);display:block;margin-top:3px}
+.scard.clr{border-color:var(--ok)}
+.scard.clr small{color:var(--ok)}
+.rec{font-size:12px;color:var(--mute);line-height:1.5}
+.rec b{color:var(--ink)}
+.how{font-size:12px;color:var(--mute);max-width:360px;line-height:1.5;background:rgba(21,29,51,.75);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.rank{font-size:44px;font-weight:900;line-height:1;color:var(--acc);text-shadow:0 4px 0 #1f1600}
+.resGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;width:100%;max-width:300px}
+.resBox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--mute)}
+.resBox b{display:block;font-size:16px;color:var(--ink)}
+.heroCanvas{border-radius:12px;border:1px solid var(--line);background:#0c1729;image-rendering:pixelated}
+
+@media (max-width:480px){
+  #hud{padding:4px 6px;font-size:11px}
+  .stat{padding:2px 5px}
+  .sbtn{min-height:52px}
+  .sbtn .ic{font-size:18px}
+  .sbtn .nm{font-size:9.5px}
+  .sbtn .key{display:none}
+  #camHint{font-size:10px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hd">
+    <a href="../">← 一覧</a>
+    <h1>🌿 フレミングス</h1>
+    <button class="mini" id="autoBtn" aria-pressed="false" title="Oキーでも切りかえ">🤖 オート</button>
+    <button class="mini" id="sndBtn" aria-pressed="true" aria-label="音">🔊</button>
+  </header>
+
+  <div id="hud">
+    <div class="hgroup">
+      <span class="stat" id="stName"><b>STAGE 1</b></span>
+      <span class="stat" id="stOut">登場 <b>0/10</b></span>
+      <span class="stat" id="stSaved">救出 <b>0/7</b></span>
+      <span class="stat" id="stTime">⏱ <b>180</b>s</span>
+    </div>
+    <div class="ctrl">
+      <button class="cbtn" id="pauseBtn" aria-pressed="false" title="一時停止 (Space)">⏸</button>
+      <button class="cbtn" id="fastBtn" aria-pressed="false" title="2倍速 (F)">⏩</button>
+      <button class="cbtn" id="retryBtn" title="やりなおし (R)">🔄</button>
+      <button class="cbtn danger" id="nukeBtn" title="全員自爆（2回押し）">☢️</button>
+    </div>
+  </div>
+
+  <div id="stageWrap">
+    <div id="canvasArea">
+      <canvas id="cv"></canvas>
+      <div id="toast"></div>
+    </div>
+
+    <div id="minimapBar">
+      <canvas id="mm" width="168" height="44"></canvas>
+      <div id="camHint">スキルを選んでフレミングをタップ！<br>画面外はドラッグ／ミニマップで移動</div>
+    </div>
+
+    <div id="titleScr" class="scr">
+      <canvas class="heroCanvas" id="heroCv" width="220" height="72"></canvas>
+      <h2>フレミングス<small>小さな生き物たちをスキルで導き、ゴールへ送り届けろ！</small></h2>
+      <button class="btn" id="startBtn">▶ はじめから（全3ステージ）</button>
+      <div class="sgrid" id="stageGrid"></div>
+      <div class="rec" id="recText"></div>
+      <div class="how">
+        ✋ストッパーで足止め、🪜ビルダーで階段、⬇️ディガー・➡️バッシャーで穴掘り、☂️フローターで安全着地、💥ボマーで突破！<br>
+        キーボード: <b>1〜6</b> スキル / <b>Space</b> 停止 / <b>F</b> 2倍速 / <b>O</b> オート
+      </div>
+    </div>
+
+    <div id="ovl" class="scr" hidden></div>
+  </div>
+
+  <div id="skills" role="toolbar" aria-label="スキル選択"></div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+
+/* ===================== Constants & Definitions ===================== */
+const MAP_W = 520, MAP_H = 260;
+const MAX_SAFE_FALL = 68;
+const WALK_SPEED = 28;
+const FALL_SPEED = 84;
+const FLOAT_SPEED = 28;
+const BUILD_MAX = 12;
+const SAVE_KEY = 'yukino_flemings_v1';
+
+const SKILLS = [
+  { id:'blocker', name:'ストッパー', ic:'✋', key:'1', desc:'仲間を折り返す' },
+  { id:'builder', name:'ビルダー',   ic:'🪜', key:'2', desc:'斜め上に階段' },
+  { id:'digger',  name:'ディガー',   ic:'⬇️', key:'3', desc:'真下に掘る' },
+  { id:'basher',  name:'バッシャー', ic:'➡️', key:'4', desc:'横に掘る' },
+  { id:'floater', name:'フローター', ic:'☂️', key:'5', desc:'傘で安全着地' },
+  { id:'bomber',  name:'ボマー',     ic:'💥', key:'6', desc:'3秒後に爆破' },
+];
+
+const STAGES = [
+  {
+    id: 0,
+    name: 'みどりの渓谷',
+    sub: '掘って進め！基本編',
+    theme: 'meadow',
+    total: 10,
+    goal: 7,
+    time: 180,
+    spawnInterval: 1.8,
+    spawn: { x: 86, y: 36 },
+    exit:  { x: 434, y: 194 },
+    skills: { blocker:2, builder:2, digger:4, basher:4, floater:2, bomber:2 },
+    buildTerrain(fillRect, setHazard){
+      // Upper plateau + boundary walls (y=78..96)
+      fillRect(20, 24, 14, 134, 1);  // left wall
+      fillRect(34, 78, 194, 18, 1);  // upper floor y:78..96
+      fillRect(228, 24, 14, 72, 1);  // upper right stopper wall
+      // Mid plateau (drop from upper top y=78 to y=136 is 58px <= 68 -> safe!)
+      fillRect(20, 136, 470, 20, 1); // mid floor y:136..156
+      // Mid thick brick wall to bash
+      fillRect(270, 92, 42, 44, 1);
+      // Right boundary wall
+      fillRect(476, 76, 14, 146, 1);
+      // Lower goal plateau (drop from mid top y=136 to y=194 is 58px <= 68 -> safe!)
+      fillRect(290, 194, 200, 28, 1);
+      fillRect(290, 156, 14, 66, 1); // left guard of goal floor
+      // Bottom water
+      setHazard(0, 240, MAP_W, 20, 4);
+    }
+  },
+  {
+    id: 1,
+    name: '青の遺跡と深い谷',
+    sub: '止めて、架けて、舞い降りろ！',
+    theme: 'ruins',
+    total: 12,
+    goal: 9,
+    time: 210,
+    spawnInterval: 1.7,
+    spawn: { x: 72, y: 26 },
+    exit:  { x: 434, y: 144 },
+    skills: { blocker:4, builder:6, digger:3, basher:2, floater:6, bomber:3 },
+    buildTerrain(fillRect, setHazard){
+      // High cliff start: floor y:72..88 (16px thick, cleanly breached by bomber or digger)
+      // Direct fall from right edge (x=150, y=72) to mid island (y=158) is 86px > 68 (fatal without floater!)
+      fillRect(20, 16, 14, 72, 1);   // left wall
+      fillRect(34, 72, 116, 16, 1);  // high cliff floor
+      // Intermediate stepping ledge beneath cliff (y=116..126): 72->116 is 44px, 116->158 is 42px (both safe!)
+      fillRect(84, 96, 8, 30, 1);    // left guard on ledge
+      fillRect(92, 116, 50, 10, 1);  // stepping ledge x:92..142
+      // Middle island: y:158..182
+      fillRect(100, 128, 12, 54, 1); // left guard on mid island
+      fillRect(112, 158, 130, 24, 1);
+      // Water chasm x:242..282 (40px wide -> 1 builder bridges cleanly)
+      // Far plateau: y:144..182
+      fillRect(282, 144, 208, 38, 1);
+      fillRect(476, 80, 14, 102, 1); // right wall
+      // Water hazard at bottom
+      setHazard(0, 232, MAP_W, 28, 4);
+    }
+  },
+  {
+    id: 2,
+    name: 'まおうの溶岩神殿',
+    sub: '全スキル総動員のクライマックス',
+    theme: 'lava',
+    total: 15,
+    goal: 12,
+    time: 240,
+    spawnInterval: 1.6,
+    spawn: { x: 64, y: 24 },
+    exit:  { x: 396, y: 188 },
+    skills: { blocker:4, builder:8, digger:4, basher:4, floater:4, bomber:4 },
+    buildTerrain(fillRect, setHazard){
+      // Upper hall: y:66..84
+      fillRect(20, 14, 14, 130, 1);   // left tall wall (upper + mid)
+      fillRect(34, 66, 214, 18, 1);   // upper floor
+      fillRect(34, 78, 164, 6, 2);    // steel plate under left section (must bash pillar first!)
+      fillRect(146, 26, 36, 40, 1);   // stone pillar to bash
+      fillRect(248, 16, 14, 68, 2);   // right steel wall (turnaround)
+      // Mid hall: y:124..144 (drop from upper top y=66 to y=124 is 58px <= 68 -> safe!)
+      // Top 5px is soil, below is steel so a bomber clearing a blocker never creates a trap pit!
+      fillRect(34, 124, 244, 5, 1);
+      fillRect(34, 129, 244, 15, 2);
+      // Lava gap: x:278..354 (76px wide -> requires 2 chained builders!)
+      // Fortress 2F: x:354..496, y:92..110
+      fillRect(354, 92, 142, 18, 1);
+      fillRect(354, 104, 92, 6, 2);   // steel plate under left/center 2F
+      fillRect(408, 48, 30, 44, 1);   // 2F barrier wall to bash
+      fillRect(484, 20, 14, 194, 2);  // fortress right steel wall
+      // Fortress mid landing shelf (y=140..150): 92->140 is 48px, 140->188 is 48px (both safe!)
+      fillRect(432, 140, 52, 10, 1);
+      // Fortress 1F (goal room): x:354..496, y:188..214
+      fillRect(354, 188, 142, 26, 1);
+      fillRect(354, 148, 14, 66, 2);  // left steel guard against lava
+      // Lava floor across entire bottom
+      setHazard(0, 238, MAP_W, 22, 4);
+    }
+  }
+];
+
+/* ===================== DOM Refs ===================== */
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const mm = $('mm'), mctx = mm.getContext('2d');
+const canvasArea = $('canvasArea');
+const titleScr = $('titleScr'), ovl = $('ovl'), toastEl = $('toast');
+const autoBtn = $('autoBtn'), sndBtn = $('sndBtn');
+const pauseBtn = $('pauseBtn'), fastBtn = $('fastBtn'), retryBtn = $('retryBtn'), nukeBtn = $('nukeBtn');
+const skillsEl = $('skills');
+
+/* ===================== Save / Persistence ===================== */
+let save = { snd: 1, stages: {}, allClears: 0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) {
+    const p = JSON.parse(raw);
+    if (p && typeof p === 'object') save = Object.assign({ snd:1, stages:{}, allClears:0 }, p);
+  }
+} catch(_) {}
+function storeSave(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(_) {}
+}
+
+/* ===================== WebAudio Synthesizer ===================== */
+let audioCtx = null, bgmTimer = 0, bgmStep = 0;
+function ensureAudio(){
+  if (!save.snd) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+  return audioCtx;
+}
+function playTone(freq, dur, type='square', vol=0.06, slide=0, delay=0){
+  const ac = ensureAudio();
+  if (!ac) return;
+  const t0 = ac.currentTime + delay;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function playNoise(dur, vol=0.08, highpass=400){
+  const ac = ensureAudio();
+  if (!ac) return;
+  const len = Math.floor(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2 - 1) * (1 - i/len);
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const flt = ac.createBiquadFilter();
+  flt.type = 'bandpass'; flt.frequency.value = highpass;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(vol, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+  src.connect(flt); flt.connect(g); g.connect(ac.destination);
+  src.start();
+}
+const SFX = {
+  spawn(){ playTone(520, .06, 'triangle', .05, 1.35); },
+  assign(){ playTone(660, .07, 'square', .05, 1.25); },
+  dig(){ playNoise(.045, .045, 700); },
+  build(){ playTone(380, .045, 'triangle', .055, 1.15); },
+  buildWarn(){ playTone(880, .06, 'square', .06); },
+  steel(){ playTone(1240, .09, 'triangle', .07, .85); },
+  float(){ playTone(440, .12, 'sine', .05, 1.5); },
+  tick(){ playTone(760, .04, 'square', .045); },
+  boom(){ playNoise(.28, .12, 180); playTone(140, .26, 'sawtooth', .09, .3); },
+  save(){ playTone(587, .08, 'triangle', .065); playTone(880, .12, 'triangle', .07, 1, .06); },
+  splat(){ playTone(260, .14, 'sawtooth', .06, .35); },
+  clear(){ [523,659,784,1046].forEach((f,i)=>playTone(f,.16,'triangle',.075,1,i*.09)); },
+  fail(){ [392,349,311,261].forEach((f,i)=>playTone(f,.18,'sawtooth',.055,1,i*.11)); },
+};
+// Light playful march melody (Lemmings-inspired cheerful chiptune)
+const BGM_NOTES = [
+  523,0,659,587, 523,659,784,0, 880,784,659,587, 523,0,392,0,
+  440,523,659,523, 587,659,784,0, 659,587,523,494, 523,0,0,0
+];
+function tickBgm(dt){
+  if (!save.snd || !audioCtx || audioCtx.state !== 'running') return;
+  if (screen !== 'play' || paused) return;
+  bgmTimer += dt;
+  const stepDur = fast ? 0.14 : 0.21;
+  if (bgmTimer >= stepDur) {
+    bgmTimer -= stepDur;
+    const f = BGM_NOTES[bgmStep % BGM_NOTES.length];
+    bgmStep++;
+    if (f > 0) playTone(f, stepDur * 0.72, 'triangle', 0.022);
+  }
+}
+
+/* ===================== Terrain Buffer ===================== */
+const terrain = new Uint8Array(MAP_W * MAP_H);
+const tCv = document.createElement('canvas');
+tCv.width = MAP_W; tCv.height = MAP_H;
+const tCtx = tCv.getContext('2d');
+let tImg = null;
+let terrainDirty = true;
+
+function idx(x, y){ return y * MAP_W + x; }
+function inBounds(x, y){ return x >= 0 && x < MAP_W && y >= 0 && y < MAP_H; }
+function getCell(x, y){
+  const ix = x | 0, iy = y | 0;
+  if (ix < 0 || ix >= MAP_W || iy < 0 || iy >= MAP_H) return 0;
+  return terrain[iy * MAP_W + ix];
+}
+function isSolid(x, y){
+  const c = getCell(x, y);
+  return c === 1 || c === 2 || c === 3;
+}
+function isHazard(x, y){
+  return getCell(x, y) === 4;
+}
+
+function hash2(x, y){
+  let n = (x * 374761393 + y * 668265263) ^ 0x5bf03635;
+  n = (n ^ (n >>> 13)) * 1274126177;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+function colorForPixel(x, y, type, theme){
+  if (type === 0 || type === 4) return [0,0,0,0];
+  if (type === 3) {
+    // Builder wooden stair
+    const grain = ((x + y * 2) & 3) === 0 ? -18 : 0;
+    return [222 + grain, 166 + grain, 82 + grain, 255];
+  }
+  if (type === 2) {
+    // Steel block with rivets
+    const bx = x % 12, by = y % 12;
+    const edge = (bx === 0 || by === 0) ? 30 : (bx === 11 || by === 11 ? -28 : 0);
+    const rivet = ((bx === 2 || bx === 9) && (by === 2 || by === 9)) ? 38 : 0;
+    const b = 104 + edge + rivet;
+    return [b, b + 12, b + 28, 255];
+  }
+  // Destructible terrain (type 1)
+  const h = hash2(x, y);
+  const topAir = (y > 0 && terrain[idx(x, y - 1)] === 0) || (y > 1 && terrain[idx(x, y - 2)] === 0) || (y > 2 && terrain[idx(x, y - 3)] === 0);
+  if (theme === 'meadow') {
+    if (topAir) {
+      return [52 + ((h * 26) | 0), 178 + ((h * 44) | 0), 68 + ((h * 22) | 0), 255];
+    }
+    const bx = (x + ((y >> 3) & 1) * 7) % 14, by = y % 8;
+    const mortar = (bx === 0 || by === 0) ? -22 : 0;
+    const n = ((h - 0.5) * 26) | 0;
+    return [136 + mortar + n, 92 + mortar + n, 58 + mortar + n, 255];
+  }
+  if (theme === 'ruins') {
+    if (topAir) {
+      return [112 + ((h * 24) | 0), 156 + ((h * 28) | 0), 192 + ((h * 22) | 0), 255];
+    }
+    const bx = (x + ((y >> 3) & 1) * 8) % 16, by = y % 8;
+    const mortar = (bx === 0 || by === 0) ? -26 : 0;
+    const n = ((h - 0.5) * 20) | 0;
+    return [84 + mortar + n, 102 + mortar + n, 138 + mortar + n, 255];
+  }
+  // lava temple
+  if (topAir) {
+    return [142 + ((h * 22) | 0), 96 + ((h * 20) | 0), 108 + ((h * 18) | 0), 255];
+  }
+  const bx = (x + ((y >> 3) & 1) * 6) % 12, by = y % 8;
+  const mortar = (bx === 0 || by === 0) ? -24 : 0;
+  const n = ((h - 0.5) * 24) | 0;
+  return [98 + mortar + n, 68 + mortar + n, 78 + mortar + n, 255];
+}
+
+function rebuildTerrainImage(theme){
+  tImg = tCtx.createImageData(MAP_W, MAP_H);
+  const d = tImg.data;
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const c = terrain[y * MAP_W + x];
+      const o = (y * MAP_W + x) * 4;
+      const rgba = colorForPixel(x, y, c, theme);
+      d[o] = rgba[0]; d[o+1] = rgba[1]; d[o+2] = rgba[2]; d[o+3] = rgba[3];
+    }
+  }
+  tCtx.putImageData(tImg, 0, 0);
+  terrainDirty = false;
+}
+
+function setPixel(x, y, val, theme){
+  if (!inBounds(x, y)) return;
+  const i = y * MAP_W + x;
+  if (terrain[i] === 2 && val === 0) return; // cannot destroy steel
+  if (terrain[i] === val) return;
+  terrain[i] = val;
+  if (tImg) {
+    const o = i * 4;
+    const rgba = colorForPixel(x, y, val, theme);
+    tImg.data[o] = rgba[0]; tImg.data[o+1] = rgba[1]; tImg.data[o+2] = rgba[2]; tImg.data[o+3] = rgba[3];
+    terrainDirty = true;
+  }
+}
+
+function carveRect(x0, y0, w, h, theme){
+  let carved = 0, hitSteel = false;
+  for (let y = y0; y < y0 + h; y++) {
+    for (let x = x0; x < x0 + w; x++) {
+      if (!inBounds(x, y)) continue;
+      const c = terrain[y * MAP_W + x];
+      if (c === 2) { hitSteel = true; continue; }
+      if (c === 1 || c === 3) {
+        setPixel(x, y, 0, theme);
+        carved++;
+      }
+    }
+  }
+  return { carved, hitSteel };
+}
+
+function carveCircle(cx, cy, r, theme){
+  const r2 = r * r;
+  for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+    for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+      if (!inBounds(x, y)) continue;
+      const dx = x - cx, dy = y - cy;
+      if (dx * dx + dy * dy <= r2) {
+        const c = terrain[y * MAP_W + x];
+        if (c === 1 || c === 3) setPixel(x, y, 0, theme);
+      }
+    }
+  }
+}
+
+/* ===================== Game State ===================== */
+let screen = 'title'; // 'title' | 'play' | 'result'
+let stageIdx = 0;
+let auto = false;
+let paused = false;
+let fast = false;
+let selectedSkill = 'digger';
+let nukeArmed = false;
+let nukeArmedTimer = 0;
+let resultAutoTimer = 0;
+let toastTimer = 0;
+
+let timeLeft = 180;
+let elapsed = 0;
+let spawned = 0;
+let saved = 0;
+let lost = 0;
+let spawnTimer = 0;
+let skillCounts = {};
+let lemmings = [];
+let particles = [];
+let floatTexts = [];
+let autoPlanDone = {};
+let nextLemId = 1;
+let runStats = { stagesCleared: 0, totalSaved: 0, totalOut: 0 };
+
+/* Camera / Viewport */
+let viewScale = 1;
+let camX = 0;
+let canvasW = 520, canvasH = 260;
+let hoverPos = null;
+let dragCam = null;
+
+function showToast(msg, dur=1.6){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  toastTimer = dur;
+}
+
+function spawnParticles(x, y, color, count=10, speed=70){
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = speed * (0.35 + Math.random() * 0.85);
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 25,
+      life: 0.45 + Math.random() * 0.45,
+      maxLife: 0.9,
+      color,
+      size: 2 + Math.random() * 2.2
+    });
+  }
+}
+
+function addFloatText(x, y, text, color='#ffd152'){
+  floatTexts.push({ x, y, text, color, life: 1.0, maxLife: 1.0 });
+}
+
+/* ===================== Stage Init ===================== */
+function loadStage(idxNum, resetRun=false){
+  stageIdx = idxNum;
+  const st = STAGES[stageIdx];
+  if (resetRun) runStats = { stagesCleared:0, totalSaved:0, totalOut:0 };
+  screen = 'play';
+  paused = false;
+  nukeArmed = false;
+  nukeArmedTimer = 0;
+  resultAutoTimer = 0;
+  timeLeft = st.time;
+  elapsed = 0;
+  spawned = 0;
+  saved = 0;
+  lost = 0;
+  spawnTimer = 0.5; // first fleming spawns quickly
+  skillCounts = Object.assign({}, st.skills);
+  lemmings = [];
+  particles = [];
+  floatTexts = [];
+  autoPlanDone = {};
+  nextLemId = 1;
+
+  // Build terrain
+  terrain.fill(0);
+  const fillRect = (x, y, w, h, type) => {
+    for (let yy = y; yy < y + h; yy++) {
+      for (let xx = x; xx < x + w; xx++) {
+        if (inBounds(xx, yy)) terrain[yy * MAP_W + xx] = type;
+      }
+    }
+  };
+  const setHazard = (x, y, w, h, type) => fillRect(x, y, w, h, type);
+  st.buildTerrain(fillRect, setHazard);
+  rebuildTerrainImage(st.theme);
+
+  // Pick a useful default skill
+  selectedSkill = stageIdx === 0 ? 'digger' : (stageIdx === 1 ? 'floater' : 'basher');
+  camX = 0;
+
+  titleScr.hidden = true;
+  ovl.hidden = true;
+  pauseBtn.setAttribute('aria-pressed', 'false');
+  nukeBtn.classList.remove('armed');
+  renderSkills();
+  updateHud();
+  resize();
+  showToast(`STAGE ${stageIdx + 1}「${st.name}」スタート！`, 1.8);
+}
+
+/* ===================== Lemming Logic ===================== */
+function spawnLemming(){
+  const st = STAGES[stageIdx];
+  lemmings.push({
+    id: nextLemId++,
+    x: st.spawn.x,
+    y: st.spawn.y,
+    dir: 1,
+    state: 'fall', // walk | fall | float | blocker | builder | digger | basher | exit | splat | dead
+    floater: false,
+    bomber: 0,     // >0 counts down seconds to explosion
+    fallDist: 0,
+    actTimer: 0,
+    buildLeft: 0,
+    anim: 0,
+    stateTimer: 0
+  });
+  spawned++;
+  SFX.spawn();
+}
+
+function canAssignSkill(lem, skill){
+  if (!lem || lem.state === 'dead' || lem.state === 'splat' || lem.state === 'exit') return false;
+  if ((skillCounts[skill] || 0) <= 0) return false;
+  if (skill === 'floater') return !lem.floater;
+  if (skill === 'bomber') return lem.bomber <= 0;
+  if (lem.state === 'blocker') return false; // blocker can only be bombed or dug under
+  if (skill === 'blocker') return lem.state === 'walk' || lem.state === 'builder' || lem.state === 'digger' || lem.state === 'basher';
+  if (skill === 'builder') return lem.state === 'walk' || lem.state === 'digger' || lem.state === 'basher';
+  if (skill === 'digger')  return lem.state === 'walk' || lem.state === 'builder' || lem.state === 'basher';
+  if (skill === 'basher')  return lem.state === 'walk' || lem.state === 'builder' || lem.state === 'digger';
+  return false;
+}
+
+function assignSkill(lem, skill, fromAuto=false){
+  if (!canAssignSkill(lem, skill)) return false;
+  skillCounts[skill]--;
+  if (skill === 'floater') {
+    lem.floater = true;
+    SFX.float();
+    addFloatText(lem.x, lem.y - 16, '☂️', '#5eb8ff');
+  } else if (skill === 'bomber') {
+    lem.bomber = 3.0;
+    SFX.tick();
+  } else if (skill === 'blocker') {
+    lem.state = 'blocker';
+    lem.actTimer = 0;
+    SFX.assign();
+  } else if (skill === 'builder') {
+    lem.state = 'builder';
+    lem.buildLeft = BUILD_MAX;
+    lem.actTimer = 0.05; // place first brick quickly
+    SFX.assign();
+  } else if (skill === 'digger') {
+    lem.state = 'digger';
+    lem.actTimer = 0.05;
+    SFX.assign();
+  } else if (skill === 'basher') {
+    lem.state = 'basher';
+    lem.actTimer = 0.05;
+    SFX.assign();
+  }
+  renderSkills();
+  if (fromAuto) {
+    const sk = SKILLS.find(s => s.id === skill);
+    if (sk) showToast(`🤖 オート: ${sk.ic} ${sk.name}`, 1.1);
+  }
+  return true;
+}
+
+function findLemmingAt(mx, my, skill){
+  let best = null, bestScore = 1e9;
+  for (const l of lemmings) {
+    if (l.state === 'dead' || l.state === 'splat' || l.state === 'exit') continue;
+    const dx = l.x - mx;
+    const dy = (l.y - 7) - my;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 22) {
+      const ok = canAssignSkill(l, skill);
+      const score = dist + (ok ? 0 : 40);
+      if (score < bestScore) { bestScore = score; best = l; }
+    }
+  }
+  return best;
+}
+
+function explodeLemming(l, theme){
+  carveCircle(l.x, l.y - 3, 20, theme);
+  spawnParticles(l.x, l.y - 6, '#ff9d3b', 22, 110);
+  spawnParticles(l.x, l.y - 6, '#ffd152', 14, 75);
+  addFloatText(l.x, l.y - 14, 'BOOM!', '#ff5e6c');
+  SFX.boom();
+  l.state = 'dead';
+  lost++;
+}
+
+function updateLemming(l, dt, st){
+  l.anim += dt * 9;
+
+  if (l.state === 'dead') return;
+  if (l.state === 'splat') {
+    l.stateTimer -= dt;
+    if (l.stateTimer <= 0) l.state = 'dead';
+    return;
+  }
+  if (l.state === 'exit') {
+    l.stateTimer -= dt;
+    if (l.stateTimer <= 0) l.state = 'dead';
+    return;
+  }
+
+  // Bomber countdown (ticks in any active state)
+  if (l.bomber > 0) {
+    const prevSec = Math.ceil(l.bomber);
+    l.bomber -= dt;
+    const curSec = Math.ceil(l.bomber);
+    if (curSec < prevSec && curSec > 0) SFX.tick();
+    if (l.bomber <= 0) {
+      explodeLemming(l, st.theme);
+      return;
+    }
+  }
+
+  // Hazard or bottom boundary check
+  if (l.y >= MAP_H - 2 || isHazard(l.x, l.y) || isHazard(l.x, l.y - 3)) {
+    spawnParticles(l.x, Math.min(MAP_H - 4, l.y - 2), st.theme === 'lava' ? '#ff6422' : '#5eb8ff', 14, 65);
+    SFX.splat();
+    l.state = 'dead';
+    lost++;
+    return;
+  }
+
+  // Exit check (when walking/building/bashing/digging near exit door)
+  if (l.state !== 'blocker' && Math.abs(l.x - st.exit.x) <= 8 && Math.abs(l.y - st.exit.y) <= 8) {
+    l.state = 'exit';
+    l.stateTimer = 0.55;
+    l.x = st.exit.x;
+    l.y = st.exit.y;
+    saved++;
+    SFX.save();
+    spawnParticles(st.exit.x, st.exit.y - 10, '#47e39c', 12, 55);
+    addFloatText(st.exit.x, st.exit.y - 20, '+1!', '#47e39c');
+    return;
+  }
+
+  // Blocker: stay put unless ground disappears beneath
+  if (l.state === 'blocker') {
+    if (!isSolid(l.x, l.y) && !isSolid(l.x, l.y + 1)) {
+      l.state = 'fall';
+      l.fallDist = 0;
+    }
+    return;
+  }
+
+  // Fall / Float
+  if (l.state === 'fall' || l.state === 'float') {
+    if (l.floater && l.fallDist >= 12) l.state = 'float';
+    const spd = l.state === 'float' ? FLOAT_SPEED : FALL_SPEED;
+    const stepPx = spd * dt;
+    const steps = Math.max(1, Math.ceil(stepPx));
+    const dy = stepPx / steps;
+    for (let i = 0; i < steps; i++) {
+      l.y += dy;
+      l.fallDist += dy;
+      if (isHazard(l.x, l.y) || l.y >= MAP_H - 2) return;
+      if (isSolid(l.x, l.y)) {
+        l.y = Math.floor(l.y);
+        if (l.state !== 'float' && !l.floater && l.fallDist > MAX_SAFE_FALL) {
+          l.state = 'splat';
+          l.stateTimer = 0.65;
+          lost++;
+          SFX.splat();
+          spawnParticles(l.x, l.y - 2, '#ff5e6c', 10, 50);
+          addFloatText(l.x, l.y - 12, 'ペシャン!', '#ff5e6c');
+        } else {
+          l.state = 'walk';
+          l.fallDist = 0;
+        }
+        return;
+      }
+    }
+    return;
+  }
+
+  // Digger
+  if (l.state === 'digger') {
+    l.actTimer -= dt;
+    if (l.actTimer <= 0) {
+      l.actTimer = 0.14;
+      const cx = Math.round(l.x);
+      const cy = Math.round(l.y);
+      const res = carveRect(cx - 7, cy - 2, 15, 5, st.theme);
+      if (res.hitSteel && res.carved === 0) {
+        SFX.steel();
+        spawnParticles(cx, cy, '#ffd152', 6, 45);
+        l.state = 'walk';
+        return;
+      }
+      if (res.carved > 0) {
+        SFX.dig();
+        spawnParticles(cx, cy, '#c29b6e', 3, 35);
+      }
+      l.y += 2;
+      // Check if still standing on anything below
+      let ground = false;
+      for (let ox = -5; ox <= 5; ox++) {
+        if (isSolid(cx + ox, l.y) || isSolid(cx + ox, l.y + 1) || isSolid(cx + ox, l.y + 2)) {
+          ground = true; break;
+        }
+      }
+      if (!ground) {
+        l.state = 'fall';
+        l.fallDist = 0;
+      }
+    }
+    return;
+  }
+
+  // Basher
+  if (l.state === 'basher') {
+    l.actTimer -= dt;
+    if (l.actTimer <= 0) {
+      l.actTimer = 0.12;
+      const cx = Math.round(l.x);
+      const cy = Math.round(l.y);
+      const rx = l.dir > 0 ? cx + 1 : cx - 6;
+      const res = carveRect(rx, cy - 15, 6, 15, st.theme);
+      if (res.hitSteel && res.carved === 0) {
+        SFX.steel();
+        spawnParticles(cx + l.dir * 4, cy - 8, '#ffd152', 6, 45);
+        l.dir *= -1;
+        l.state = 'walk';
+        return;
+      }
+      if (res.carved > 0) {
+        SFX.dig();
+        spawnParticles(cx + l.dir * 5, cy - 6, '#c29b6e', 3, 35);
+      }
+      l.x += l.dir * 3;
+      // Check floor under feet
+      if (!isSolid(l.x, l.y) && !isSolid(l.x, l.y + 1)) {
+        l.state = 'fall';
+        l.fallDist = 0;
+        return;
+      }
+      // Check if anything left ahead to bash
+      let ahead = false;
+      const lookX = Math.round(l.x) + (l.dir > 0 ? 3 : -8);
+      for (let yy = cy - 13; yy < cy - 2; yy++) {
+        for (let xx = lookX; xx < lookX + 6; xx++) {
+          const c = getCell(xx, yy);
+          if (c === 1 || c === 3) { ahead = true; break; }
+        }
+        if (ahead) break;
+      }
+      if (!ahead && res.carved === 0) {
+        l.state = 'walk';
+      }
+    }
+    return;
+  }
+
+  // Builder
+  if (l.state === 'builder') {
+    l.actTimer -= dt;
+    if (l.actTimer <= 0) {
+      l.actTimer = 0.24;
+      const cx = Math.round(l.x);
+      const cy = Math.round(l.y);
+      // Place 10x2 stair step
+      const sx = l.dir > 0 ? cx : cx - 9;
+      for (let yy = cy - 2; yy < cy; yy++) {
+        for (let xx = sx; xx < sx + 10; xx++) {
+          if (inBounds(xx, yy) && terrain[yy * MAP_W + xx] === 0) {
+            setPixel(xx, yy, 3, st.theme);
+          }
+        }
+      }
+      l.buildLeft--;
+      if (l.buildLeft > 0 && l.buildLeft <= 3) SFX.buildWarn();
+      else SFX.build();
+
+      // Advance up the stair
+      const nx = l.x + l.dir * 4;
+      const ny = l.y - 2;
+      // Check ceiling or solid wall blocking head
+      const blocked = isSolid(nx + l.dir * 2, ny - 9) || isSolid(nx + l.dir * 2, ny - 5) || nx <= 4 || nx >= MAP_W - 5;
+      if (blocked) {
+        l.dir *= -1;
+        l.state = 'walk';
+        return;
+      }
+      l.x = nx;
+      l.y = ny;
+      if (l.buildLeft <= 0) {
+        l.state = 'walk';
+      }
+    }
+    return;
+  }
+
+  // Walk
+  const move = WALK_SPEED * dt;
+  const nx = l.x + l.dir * move;
+
+  // Check world borders
+  if (nx < 4 || nx > MAP_W - 5) {
+    l.dir *= -1;
+    return;
+  }
+
+  // Check collision with any blocker
+  for (const other of lemmings) {
+    if (other === l || other.state !== 'blocker') continue;
+    if (Math.abs(other.y - l.y) <= 12) {
+      const dx = other.x - nx;
+      if ((l.dir > 0 && dx >= -1 && dx <= 7) || (l.dir < 0 && dx <= 1 && dx >= -7)) {
+        l.dir *= -1;
+        return;
+      }
+    }
+  }
+
+  // Check step up (up to 6px) or wall
+  if (isSolid(nx, l.y - 1)) {
+    let climbed = false;
+    for (let h = 2; h <= 7; h++) {
+      if (!isSolid(nx, l.y - h)) {
+        l.x = nx;
+        l.y = l.y - (h - 1);
+        climbed = true;
+        break;
+      }
+    }
+    if (!climbed) {
+      l.dir *= -1;
+      return;
+    }
+  } else {
+    l.x = nx;
+    // Drop slightly down slopes (up to 4px), otherwise fall
+    if (!isSolid(l.x, l.y)) {
+      let landed = false;
+      for (let d = 1; d <= 4; d++) {
+        if (isSolid(l.x, l.y + d)) {
+          l.y += d;
+          landed = true;
+          break;
+        }
+      }
+      if (!landed) {
+        l.state = 'fall';
+        l.fallDist = 0;
+      }
+    }
+  }
+}
+
+/* ===================== TAS Auto Mode AI ===================== */
+function tickAuto(dt){
+  if (!auto) return;
+  if (screen === 'title') {
+    loadStage(0, true);
+    return;
+  }
+  if (screen === 'result') {
+    resultAutoTimer += dt;
+    if (resultAutoTimer >= 2.2) {
+      if (stageIdx < STAGES.length - 1) loadStage(stageIdx + 1, false);
+      else loadStage(0, true);
+    }
+    return;
+  }
+  if (screen !== 'play' || paused) return;
+
+  const active = lemmings.filter(l => l.state !== 'dead' && l.state !== 'splat' && l.state !== 'exit');
+  const walkRight = (xMin, xMax, yMin, yMax) =>
+    active.find(l => l.state === 'walk' && l.dir === 1 && l.x >= xMin && l.x <= xMax && l.y >= yMin && l.y <= yMax);
+
+  if (stageIdx === 0) {
+    // Stage 1: Dig upper plateau -> Bash mid wall -> Dig down to goal floor (100% saved!)
+    if (!autoPlanDone.s1_dig1) {
+      const l = walkRight(152, 175, 74, 82);
+      if (l && assignSkill(l, 'digger', true)) autoPlanDone.s1_dig1 = true;
+    }
+    if (!autoPlanDone.s1_bash) {
+      const l = walkRight(261, 270, 132, 140);
+      if (l && assignSkill(l, 'basher', true)) autoPlanDone.s1_bash = true;
+    }
+    if (!autoPlanDone.s1_dig2) {
+      const l = walkRight(348, 372, 132, 140);
+      if (l && assignSkill(l, 'digger', true)) autoPlanDone.s1_dig2 = true;
+    }
+  } else if (stageIdx === 1) {
+    // Stage 2:
+    // 1) Leader gets Floater on high cliff -> drops safely past ledge to mid island
+    // 2) 2nd Fleming becomes Blocker at x=116..126 right over stepping ledge
+    // 3) Leader builds bridge across water chasm at x=235..241
+    // 4) Once bridge finishes, bomber on blocker blasts right through 16px cliff floor ->
+    //    everyone drops safely onto stepping ledge (44px) -> mid island (42px) -> bridge -> GOAL!
+    if (!autoPlanDone.s2_float) {
+      const l = active.find(x => x.id === 1 && !x.floater && x.y <= 78);
+      if (l && assignSkill(l, 'floater', true)) autoPlanDone.s2_float = true;
+    }
+    if (!autoPlanDone.s2_block) {
+      const l = active.find(x => x.id === 2 && x.state === 'walk' && x.x >= 116 && x.x <= 126 && x.y <= 78);
+      if (l && assignSkill(l, 'blocker', true)) {
+        autoPlanDone.s2_block = true;
+        autoPlanDone.s2_blockerId = l.id;
+      }
+    }
+    if (!autoPlanDone.s2_build) {
+      const l = walkRight(235, 241, 154, 162);
+      if (l && assignSkill(l, 'builder', true)) {
+        autoPlanDone.s2_build = true;
+        autoPlanDone.s2_builderId = l.id;
+      }
+    }
+    if (autoPlanDone.s2_build && !autoPlanDone.s2_release) {
+      const leader = lemmings.find(x => x.id === autoPlanDone.s2_builderId);
+      if (leader && (leader.x >= 282 || leader.state === 'exit' || leader.state === 'dead')) {
+        const blk = lemmings.find(x => x.id === autoPlanDone.s2_blockerId);
+        if (blk && blk.state === 'blocker' && blk.bomber <= 0) {
+          assignSkill(blk, 'bomber', true);
+        }
+        autoPlanDone.s2_release = true;
+      }
+    }
+  } else if (stageIdx === 2) {
+    // Stage 3:
+    // 1) Leader bashes upper stone pillar (x=146..182)
+    // 2) Leader digs down at x=212..226 to mid hall (58px safe drop)
+    // 3) 2nd Fleming becomes Blocker on mid hall (x=236..252) while leader builds 2-stage bridge
+    // 4) Leader builds bridge #1 at x=271..277, then bridge #2 right when #1 finishes (x=316..328)
+    // 5) Leader bashes 2F fortress wall (x=408..438)
+    // 6) Leader digs 2F floor (x=456..470) down to mid landing shelf (48px) -> 1F goal room (48px)!
+    // 7) Bomber clears mid-hall blocker (steel underneath prevents pit!) -> whole crowd marches to GOAL!
+    if (!autoPlanDone.s3_bash1) {
+      const l = walkRight(138, 147, 62, 70);
+      if (l && assignSkill(l, 'basher', true)) autoPlanDone.s3_bash1 = true;
+    }
+    if (!autoPlanDone.s3_dig1) {
+      const l = walkRight(212, 226, 62, 70);
+      if (l && assignSkill(l, 'digger', true)) {
+        autoPlanDone.s3_dig1 = true;
+        autoPlanDone.s3_leaderId = l.id;
+      }
+    }
+    if (autoPlanDone.s3_dig1 && !autoPlanDone.s3_block) {
+      const l = active.find(x => x.id !== autoPlanDone.s3_leaderId && x.state === 'walk' && x.dir === 1 && x.x >= 236 && x.x <= 254 && x.y >= 120 && x.y <= 128);
+      if (l && assignSkill(l, 'blocker', true)) {
+        autoPlanDone.s3_block = true;
+        autoPlanDone.s3_blockerId = l.id;
+      }
+    }
+    if (!autoPlanDone.s3_build1) {
+      const l = walkRight(271, 277, 120, 128);
+      if (l && assignSkill(l, 'builder', true)) {
+        autoPlanDone.s3_build1 = true;
+        autoPlanDone.s3_bridgerId = l.id;
+      }
+    }
+    if (autoPlanDone.s3_build1 && !autoPlanDone.s3_build2) {
+      const l = lemmings.find(x => x.id === autoPlanDone.s3_bridgerId);
+      if (l && l.state === 'walk' && l.dir === 1 && l.x >= 316 && l.x <= 328 && l.y >= 94 && l.y <= 106) {
+        if (assignSkill(l, 'builder', true)) autoPlanDone.s3_build2 = true;
+      }
+    }
+    if (autoPlanDone.s3_build2 && !autoPlanDone.s3_bash2) {
+      const l = walkRight(399, 409, 88, 96);
+      if (l && assignSkill(l, 'basher', true)) autoPlanDone.s3_bash2 = true;
+    }
+    if (autoPlanDone.s3_bash2 && !autoPlanDone.s3_dig2) {
+      const l = walkRight(456, 470, 88, 96);
+      if (l && assignSkill(l, 'digger', true)) {
+        autoPlanDone.s3_dig2 = true;
+        autoPlanDone.s3_digger2Id = l.id;
+      }
+    }
+    if (autoPlanDone.s3_dig2 && !autoPlanDone.s3_release) {
+      const d2 = lemmings.find(x => x.id === autoPlanDone.s3_digger2Id);
+      if (d2 && (d2.y >= 135 || d2.state === 'exit' || d2.state === 'dead')) {
+        const blk = lemmings.find(x => x.id === autoPlanDone.s3_blockerId);
+        if (blk && blk.state === 'blocker' && blk.bomber <= 0) {
+          assignSkill(blk, 'bomber', true);
+        }
+        autoPlanDone.s3_release = true;
+      }
+    }
+  }
+
+  // Smooth camera tracking in auto mode on narrow screens
+  if (active.length > 0) {
+    const focus = active[0];
+    const viewW = canvasW / viewScale;
+    if (viewW < MAP_W) {
+      const target = Math.max(0, Math.min(MAP_W - viewW, focus.x - viewW * 0.5));
+      camX += (target - camX) * Math.min(1, dt * 4);
+    }
+  }
+}
+
+/* ===================== Step & End Check ===================== */
+function checkStageEnd(){
+  const st = STAGES[stageIdx];
+  const alive = lemmings.filter(l => l.state !== 'dead').length;
+  const allDone = (spawned >= st.total && alive === 0) || timeLeft <= 0;
+  if (!allDone) return;
+
+  // Stop stage and show result
+  screen = 'result';
+  resultAutoTimer = 0;
+  const win = saved >= st.goal;
+  const pct = Math.round((saved / st.total) * 100);
+  const rank = !win ? 'C' : (saved === st.total ? 'S' : (pct >= 85 ? 'A' : 'B'));
+
+  if (win) {
+    SFX.clear();
+    runStats.stagesCleared++;
+    runStats.totalSaved += saved;
+    runStats.totalOut += st.total;
+    const prev = save.stages[st.id] || { bestSaved:0, bestTime:999 };
+    const usedTime = Math.round(elapsed);
+    save.stages[st.id] = {
+      bestSaved: Math.max(prev.bestSaved, saved),
+      bestTime: saved >= prev.bestSaved ? Math.min(prev.bestTime, usedTime) : prev.bestTime
+    };
+    if (stageIdx === STAGES.length - 1 && runStats.stagesCleared >= STAGES.length) {
+      save.allClears = (save.allClears || 0) + 1;
+    }
+    storeSave();
+  } else {
+    SFX.fail();
+  }
+
+  const isAllClear = win && stageIdx === STAGES.length - 1;
+  ovl.innerHTML = `
+    <div class="rank">${isAllClear ? '👑' : (win ? rank : '💥')}</div>
+    <h2>${isAllClear ? '全3ステージ制覇！' : (win ? `STAGE ${stageIdx+1} クリア！` : 'ざんねん…失敗')}
+      <small>${st.name}</small>
+    </h2>
+    <div class="resGrid">
+      <div class="resBox">救出数<b>${saved} / ${st.total} 匹</b></div>
+      <div class="resBox">目標<b>${st.goal} 匹以上</b></div>
+      <div class="resBox">救出率<b>${pct}%</b></div>
+      <div class="resBox">クリア時間<b>${Math.round(elapsed)} 秒</b></div>
+    </div>
+    ${win && stageIdx < STAGES.length - 1
+      ? `<button class="btn" id="nextBtn">▶ STAGE ${stageIdx+2}「${STAGES[stageIdx+1].name}」へ</button>`
+      : `<button class="btn" id="againBtn">${isAllClear ? '▶ もう一度はじめから' : '🔄 もういちど挑戦'}</button>`
+    }
+    <button class="btn sub" id="toTitleBtn">📋 ステージ選択へ</button>
+    <a class="btn sub" href="../">← ゲーム一覧にもどる</a>
+  `;
+  ovl.hidden = false;
+  if ($('nextBtn')) $('nextBtn').onclick = () => { userAct(); loadStage(stageIdx + 1, false); };
+  if ($('againBtn')) $('againBtn').onclick = () => { userAct(); loadStage(isAllClear ? 0 : stageIdx, isAllClear); };
+  if ($('toTitleBtn')) $('toTitleBtn').onclick = () => { userAct(); toTitle(); };
+}
+
+function stepGame(rawDt){
+  const dt = Math.min(0.05, rawDt);
+  if (toastTimer > 0) {
+    toastTimer -= dt;
+    if (toastTimer <= 0) toastEl.classList.remove('show');
+  }
+  if (nukeArmed) {
+    nukeArmedTimer -= dt;
+    if (nukeArmedTimer <= 0) { nukeArmed = false; nukeBtn.classList.remove('armed'); }
+  }
+
+  tickBgm(dt);
+
+  if (screen !== 'play') {
+    tickAuto(dt);
+    return;
+  }
+  if (paused) return;
+
+  const mult = fast ? 2 : 1;
+  const subSteps = mult * 2;
+  const subDt = (dt * mult) / subSteps;
+  const st = STAGES[stageIdx];
+
+  for (let s = 0; s < subSteps; s++) {
+    elapsed += subDt;
+    timeLeft = Math.max(0, timeLeft - subDt);
+
+    // Spawn lemmings
+    if (spawned < st.total) {
+      spawnTimer -= subDt;
+      if (spawnTimer <= 0) {
+        spawnLemming();
+        spawnTimer = st.spawnInterval;
+      }
+    }
+
+    // Auto AI
+    tickAuto(subDt);
+
+    // Update lemmings
+    for (const l of lemmings) updateLemming(l, subDt, st);
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * subDt;
+      p.y += p.vy * subDt;
+      p.vy += 170 * subDt;
+      p.life -= subDt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.y -= 18 * subDt;
+      f.life -= subDt;
+      if (f.life <= 0) floatTexts.splice(i, 1);
+    }
+
+    checkStageEnd();
+    if (screen !== 'play') break;
+  }
+
+  if (terrainDirty && tImg) {
+    tCtx.putImageData(tImg, 0, 0);
+    terrainDirty = false;
+  }
+  updateHud();
+}
+
+/* ===================== Rendering ===================== */
+function drawBackground(g, st, t){
+  if (st.theme === 'meadow') {
+    const gr = g.createLinearGradient(0, 0, 0, MAP_H);
+    gr.addColorStop(0, '#1e427c');
+    gr.addColorStop(0.65, '#3b7dc4');
+    gr.addColorStop(1, '#1a385c');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, MAP_W, MAP_H);
+    // Soft clouds
+    g.fillStyle = 'rgba(255,255,255,0.16)';
+    for (let i = 0; i < 5; i++) {
+      const cx = ((i * 115 + t * 5) % (MAP_W + 80)) - 40;
+      const cy = 24 + (i % 3) * 22;
+      g.beginPath();
+      g.arc(cx, cy, 14, 0, Math.PI * 2);
+      g.arc(cx + 14, cy - 4, 16, 0, Math.PI * 2);
+      g.arc(cx + 30, cy, 13, 0, Math.PI * 2);
+      g.fill();
+    }
+    // Distant hills
+    g.fillStyle = 'rgba(27,68,94,0.45)';
+    g.beginPath();
+    g.moveTo(0, MAP_H);
+    for (let x = 0; x <= MAP_W; x += 26) {
+      g.lineTo(x, 195 + Math.sin(x * 0.025) * 18);
+    }
+    g.lineTo(MAP_W, MAP_H);
+    g.fill();
+  } else if (st.theme === 'ruins') {
+    const gr = g.createLinearGradient(0, 0, 0, MAP_H);
+    gr.addColorStop(0, '#1c1b3a');
+    gr.addColorStop(0.55, '#4c3468');
+    gr.addColorStop(1, '#7a455d');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, MAP_W, MAP_H);
+    // Twinkling stars & moon
+    g.fillStyle = '#ffeeb3';
+    g.beginPath(); g.arc(430, 42, 16, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.5)';
+    for (let i = 0; i < 18; i++) {
+      const sx = (i * 73 + 19) % MAP_W, sy = (i * 37 + 11) % 100;
+      g.fillRect(sx, sy, 2, 2);
+    }
+    // Ruin pillars silhouette
+    g.fillStyle = 'rgba(20,18,44,0.35)';
+    for (let x = 30; x < MAP_W; x += 90) {
+      g.fillRect(x, 120, 18, 130);
+      g.fillRect(x - 4, 116, 26, 6);
+    }
+  } else {
+    const gr = g.createLinearGradient(0, 0, 0, MAP_H);
+    gr.addColorStop(0, '#110b18');
+    gr.addColorStop(0.65, '#2b1322');
+    gr.addColorStop(1, '#5c1a16');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, MAP_W, MAP_H);
+    // Rising embers
+    g.fillStyle = 'rgba(255,140,50,0.45)';
+    for (let i = 0; i < 16; i++) {
+      const ex = (i * 53 + Math.sin(t + i) * 14 + MAP_W) % MAP_W;
+      const ey = (MAP_H - ((t * 18 + i * 29) % MAP_H));
+      g.fillRect(ex, ey, 2, 2);
+    }
+  }
+}
+
+function drawHazard(g, st, t){
+  const hy = st.theme === 'lava' ? 238 : (st.theme === 'ruins' ? 232 : 240);
+  const hh = MAP_H - hy;
+  if (st.theme === 'lava') {
+    const gr = g.createLinearGradient(0, hy, 0, MAP_H);
+    gr.addColorStop(0, '#ffae2b');
+    gr.addColorStop(0.3, '#ff4818');
+    gr.addColorStop(1, '#8a1206');
+    g.fillStyle = gr;
+    g.fillRect(0, hy, MAP_W, hh);
+    g.fillStyle = '#ffe566';
+    for (let x = 0; x < MAP_W; x += 12) {
+      const wy = hy + Math.sin(t * 5 + x * 0.14) * 2;
+      g.fillRect(x, wy, 7, 2);
+    }
+  } else {
+    const gr = g.createLinearGradient(0, hy, 0, MAP_H);
+    gr.addColorStop(0, '#44b6ff');
+    gr.addColorStop(0.4, '#1b6fc4');
+    gr.addColorStop(1, '#0d366e');
+    g.fillStyle = gr;
+    g.fillRect(0, hy, MAP_W, hh);
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    for (let x = 0; x < MAP_W; x += 14) {
+      const wy = hy + Math.sin(t * 4 + x * 0.12) * 1.5;
+      g.fillRect(x, wy, 8, 2);
+    }
+  }
+}
+
+function drawSpawnAndExit(g, st, t){
+  // Spawn Hatch
+  const sx = st.spawn.x, sy = st.spawn.y;
+  g.fillStyle = '#5c4632';
+  g.fillRect(sx - 16, sy - 14, 32, 10);
+  g.fillStyle = '#8b6a4a';
+  g.fillRect(sx - 14, sy - 12, 28, 6);
+  g.fillStyle = '#1b1410';
+  g.fillRect(sx - 10, sy - 6, 20, 4);
+  // Open hatch flaps
+  g.fillStyle = '#c49a6c';
+  g.fillRect(sx - 15, sy - 6, 4, 8);
+  g.fillRect(sx + 11, sy - 6, 4, 8);
+
+  // Magic Exit Gate
+  const ex = st.exit.x, ey = st.exit.y;
+  // Stone arch
+  g.fillStyle = '#6f7c99';
+  g.fillRect(ex - 15, ey - 28, 30, 28);
+  g.fillStyle = '#9aa8c7';
+  g.fillRect(ex - 17, ey - 31, 34, 5);
+  // Glowing portal inside
+  const glow = 0.72 + Math.sin(t * 6) * 0.22;
+  g.fillStyle = `rgba(71, 227, 156, ${glow})`;
+  g.fillRect(ex - 9, ey - 22, 18, 22);
+  g.fillStyle = '#d9ffec';
+  g.fillRect(ex - 5, ey - 18, 10, 18);
+  // Torches on sides
+  const flick = Math.sin(t * 16) * 1.5;
+  for (const ox of [-13, 13]) {
+    g.fillStyle = '#ff9d2b';
+    g.beginPath(); g.arc(ex + ox, ey - 22 + flick * 0.3, 3.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff199';
+    g.beginPath(); g.arc(ex + ox, ey - 22, 1.6, 0, Math.PI * 2); g.fill();
+  }
+  // Label
+  g.fillStyle = '#ffd152';
+  g.font = 'bold 8px sans-serif';
+  g.textAlign = 'center';
+  g.fillText('GOAL', ex, ey - 34);
+}
+
+function drawFleming(g, l){
+  const x = Math.round(l.x), y = Math.round(l.y);
+  if (l.state === 'dead') return;
+
+  if (l.state === 'splat') {
+    g.fillStyle = '#3874ff';
+    g.fillRect(x - 6, y - 3, 12, 3);
+    g.fillStyle = '#39e66b';
+    g.fillRect(x - 4, y - 5, 8, 2);
+    return;
+  }
+
+  g.save();
+  g.translate(x, y);
+
+  // Umbrella when floating
+  if (l.state === 'float') {
+    g.strokeStyle = '#ddd';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, -10); g.lineTo(0, -21); g.stroke();
+    g.fillStyle = '#ff6b81';
+    g.beginPath();
+    g.arc(0, -19, 9, Math.PI, 0);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#ffd152';
+    g.beginPath();
+    g.arc(0, -19, 4.5, Math.PI, 0);
+    g.closePath();
+    g.fill();
+  }
+
+  // Exit cheer animation
+  const hop = l.state === 'exit' ? -Math.abs(Math.sin(l.anim * 2)) * 4 : 0;
+  g.translate(0, hop);
+
+  const flip = l.dir < 0 ? -1 : 1;
+  g.scale(flip, 1);
+
+  // Legs
+  const stride = (l.state === 'walk' || l.state === 'basher') ? Math.sin(l.anim) * 2.5 : 0;
+  g.fillStyle = '#ffe0bd';
+  g.fillRect(-3 + stride, -3, 2, 3);
+  g.fillRect(1 - stride, -3, 2, 3);
+
+  // Classic blue tunic body
+  g.fillStyle = l.state === 'blocker' ? '#ff5e6c' : '#2f7df6';
+  g.fillRect(-3, -9, 6, 6);
+  g.fillStyle = '#5eb8ff';
+  g.fillRect(-2, -9, 2, 5);
+
+  // Arms based on state
+  g.fillStyle = '#ffe0bd';
+  if (l.state === 'blocker') {
+    g.fillRect(-7, -8, 4, 2);
+    g.fillRect(3, -8, 4, 2);
+  } else if (l.state === 'exit') {
+    g.fillRect(-5, -13, 2, 5);
+    g.fillRect(3, -13, 2, 5);
+  } else if (l.state === 'digger') {
+    const sw = Math.sin(l.anim * 2.2) * 2;
+    g.fillRect(-5, -7 + sw, 2, 4);
+    g.fillRect(3, -7 - sw, 2, 4);
+    // Tiny pickaxe
+    g.fillStyle = '#d0dce8';
+    g.fillRect(-6, -3 + sw, 12, 2);
+  } else if (l.state === 'basher') {
+    const punch = Math.sin(l.anim * 2.5) > 0 ? 4 : 1;
+    g.fillRect(2, -8, punch + 2, 2);
+  } else if (l.state === 'builder') {
+    g.fillRect(2, -8, 4, 2);
+    g.fillStyle = '#e5aa54';
+    g.fillRect(4, -9, 3, 2);
+  } else {
+    g.fillRect(-2 - stride * 0.6, -7, 3, 2);
+  }
+
+  // Head
+  g.fillStyle = '#ffe0bd';
+  g.fillRect(-2, -13, 5, 4);
+  // Eye
+  g.fillStyle = '#111';
+  g.fillRect(1, -12, 1, 1);
+
+  // Classic vibrant green fluffy hair!
+  g.fillStyle = '#29e35f';
+  g.fillRect(-4, -16, 8, 4);
+  g.fillStyle = '#7bff9e';
+  g.fillRect(-3, -16, 5, 2);
+
+  g.restore();
+
+  // Floater badge when walking
+  if (l.floater && l.state !== 'float') {
+    g.fillStyle = '#5eb8ff';
+    g.fillRect(x - 3, y - 19, 6, 2);
+  }
+  // Builder remaining warning (last 3 steps)
+  if (l.state === 'builder' && l.buildLeft <= 3) {
+    g.fillStyle = '#ffd152';
+    g.font = 'bold 9px sans-serif';
+    g.textAlign = 'center';
+    g.fillText(String(l.buildLeft), x, y - 19);
+  }
+  // Bomber countdown
+  if (l.bomber > 0) {
+    g.fillStyle = '#ff5e6c';
+    g.font = 'bold 11px sans-serif';
+    g.textAlign = 'center';
+    g.fillText(String(Math.ceil(l.bomber)), x, y - 20);
+  }
+}
+
+function render(){
+  const st = STAGES[stageIdx];
+  const nowSec = performance.now() / 1000;
+
+  ctx.save();
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, canvasW, canvasH);
+
+  ctx.scale(viewScale, viewScale);
+  ctx.translate(-camX, 0);
+
+  drawBackground(ctx, st, nowSec);
+  ctx.drawImage(tCv, 0, 0);
+  drawHazard(ctx, st, nowSec);
+  drawSpawnAndExit(ctx, st, nowSec);
+
+  // Draw lemmings
+  for (const l of lemmings) drawFleming(ctx, l);
+
+  // Hover highlight
+  if (hoverPos && screen === 'play') {
+    const tgt = findLemmingAt(hoverPos.x, hoverPos.y, selectedSkill);
+    if (tgt) {
+      const ok = canAssignSkill(tgt, selectedSkill);
+      ctx.strokeStyle = ok ? '#ffd152' : '#ff5e6c';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(Math.round(tgt.x) - 9, Math.round(tgt.y) - 18, 18, 20);
+    }
+  }
+
+  // Particles
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // Floating texts
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  for (const f of floatTexts) {
+    ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+    ctx.fillStyle = '#000';
+    ctx.fillText(f.text, f.x + 1, f.y + 1);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+
+  // Render minimap
+  renderMinimap(st);
+}
+
+function renderMinimap(st){
+  const mw = mm.width, mh = mm.height;
+  mctx.fillStyle = '#08101e';
+  mctx.fillRect(0, 0, mw, mh);
+  mctx.drawImage(tCv, 0, 0, MAP_W, MAP_H, 0, 0, mw, mh);
+
+  const sx = mw / MAP_W, sy = mh / MAP_H;
+  // Spawn & Exit markers
+  mctx.fillStyle = '#ffd152';
+  mctx.fillRect(st.spawn.x * sx - 2, st.spawn.y * sy - 2, 4, 4);
+  mctx.fillStyle = '#47e39c';
+  mctx.fillRect(st.exit.x * sx - 2, st.exit.y * sy - 4, 4, 5);
+
+  // Lemmings dots
+  for (const l of lemmings) {
+    if (l.state === 'dead') continue;
+    mctx.fillStyle = l.state === 'blocker' ? '#ff5e6c' : '#39ff7a';
+    mctx.fillRect(l.x * sx - 1, l.y * sy - 2, 2.5, 2.5);
+  }
+
+  // Viewport box
+  const viewW = canvasW / viewScale;
+  const vx = camX * sx;
+  const vw = Math.min(mw, viewW * sx);
+  mctx.strokeStyle = '#ffd152';
+  mctx.lineWidth = 1.5;
+  mctx.strokeRect(vx + 0.5, 0.5, Math.max(8, vw - 1), mh - 1);
+}
+
+function renderHeroBanner(){
+  const hc = $('heroCv'), hg = hc.getContext('2d');
+  hg.fillStyle = '#13274a';
+  hg.fillRect(0, 0, 220, 72);
+  // Grass ground
+  hg.fillStyle = '#38b556';
+  hg.fillRect(0, 56, 220, 5);
+  hg.fillStyle = '#8b5c3a';
+  hg.fillRect(0, 61, 220, 11);
+  // Draw cute parade of flemings
+  const samples = [
+    { x: 34, y: 56, dir: 1, state: 'walk', anim: 1, floater:false, bomber:0 },
+    { x: 66, y: 56, dir: 1, state: 'builder', anim: 2, floater:false, bomber:0, buildLeft:6 },
+    { x: 102, y: 56, dir: 1, state: 'blocker', anim: 0, floater:false, bomber:0 },
+    { x: 142, y: 38, dir: 1, state: 'float', anim: 0, floater:true, bomber:0 },
+    { x: 180, y: 56, dir: 1, state: 'exit', anim: 2, floater:false, bomber:0 },
+  ];
+  hg.save();
+  for (const l of samples) drawFleming(hg, l);
+  hg.restore();
+}
+
+/* ===================== UI Updates ===================== */
+function updateHud(){
+  const st = STAGES[stageIdx];
+  $('stName').innerHTML = `<b>STAGE ${stageIdx + 1}</b> ${st.name}`;
+  $('stOut').innerHTML = `登場 <b>${spawned}/${st.total}</b>`;
+  const svEl = $('stSaved');
+  svEl.innerHTML = `救出 <b>${saved}/${st.goal}</b>`;
+  svEl.className = 'stat' + (saved >= st.goal ? ' ok' : '');
+  const tmEl = $('stTime');
+  tmEl.innerHTML = `⏱ <b>${Math.ceil(timeLeft)}</b>s`;
+  tmEl.className = 'stat' + (timeLeft <= 25 ? ' warn' : '');
+}
+
+function renderSkills(){
+  skillsEl.innerHTML = '';
+  for (const sk of SKILLS) {
+    const cnt = skillCounts[sk.id] || 0;
+    const b = document.createElement('button');
+    b.className = 'sbtn' + (selectedSkill === sk.id ? ' on' : '') + (cnt <= 0 ? ' empty' : '');
+    b.type = 'button';
+    b.title = `${sk.name} (${sk.key}): ${sk.desc}`;
+    b.innerHTML = `<span class="key">${sk.key}</span><span class="cnt">${cnt}</span><span class="ic">${sk.ic}</span><span class="nm">${sk.name}</span>`;
+    b.onclick = () => {
+      userAct();
+      selectedSkill = sk.id;
+      renderSkills();
+    };
+    skillsEl.appendChild(b);
+  }
+}
+
+function renderTitle(){
+  const grid = $('stageGrid');
+  grid.innerHTML = '';
+  let clearedCount = 0;
+  STAGES.forEach((st, i) => {
+    const rec = save.stages[st.id];
+    if (rec && rec.bestSaved >= st.goal) clearedCount++;
+    const btn = document.createElement('button');
+    btn.className = 'scard' + (rec ? ' clr' : '');
+    btn.type = 'button';
+    btn.innerHTML = `
+      <div><b>STAGE ${i+1}</b><span>${st.name}</span></div>
+      <small>${rec ? `★ 最高 ${rec.bestSaved}/${st.total}匹 (${rec.bestTime}秒)` : `目標 ${st.goal}/${st.total}匹`}</small>
+    `;
+    btn.onclick = () => { userAct(); loadStage(i, i === 0); };
+    grid.appendChild(btn);
+  });
+  $('recText').innerHTML = `クリア済み: <b>${clearedCount} / ${STAGES.length}</b> ステージ ／ 全ステージ制覇: <b>${save.allClears || 0}</b> 回`;
+  renderHeroBanner();
+}
+
+function toTitle(){
+  screen = 'title';
+  titleScr.hidden = false;
+  ovl.hidden = true;
+  renderTitle();
+}
+
+function syncSnd(){
+  sndBtn.setAttribute('aria-pressed', save.snd ? 'true' : 'false');
+  sndBtn.textContent = save.snd ? '🔊' : '🔇';
+}
+
+function setAuto(on){
+  auto = !!on;
+  autoBtn.setAttribute('aria-pressed', auto ? 'true' : 'false');
+  if (auto) {
+    paused = false;
+    pauseBtn.setAttribute('aria-pressed', 'false');
+    showToast('🤖 オートモード ON（全3面TAS攻略）', 1.6);
+    if (screen === 'title') loadStage(0, true);
+  } else {
+    showToast('👤 手動モード', 1.2);
+  }
+}
+
+function userAct(){
+  ensureAudio();
+  if (auto) setAuto(false);
+}
+
+/* ===================== Layout / Resize ===================== */
+function resize(){
+  const rect = canvasArea.getBoundingClientRect();
+  const aw = Math.max(200, Math.floor(rect.width));
+  const ah = Math.max(160, Math.floor(rect.height));
+
+  // Fit height to fill nicely on mobile (allowing smooth horizontal pan) and fit whole map on wide screens
+  const fitBoth = Math.min(aw / MAP_W, ah / MAP_H);
+  const fitHeight = ah / MAP_H;
+  // On mobile portrait, zoom in slightly so flemings are easy to tap (min scale ~1.15)
+  if (aw < 500) {
+    viewScale = Math.min(fitHeight, Math.max(fitBoth, 1.22));
+  } else {
+    viewScale = fitBoth;
+  }
+
+  canvasW = Math.min(aw, Math.round(MAP_W * viewScale));
+  canvasH = Math.round(MAP_H * viewScale);
+  cv.width = canvasW;
+  cv.height = canvasH;
+  cv.style.width = canvasW + 'px';
+  cv.style.height = canvasH + 'px';
+
+  const viewW = canvasW / viewScale;
+  camX = Math.max(0, Math.min(Math.max(0, MAP_W - viewW), camX));
+  const needsPan = viewW < MAP_W - 2;
+  $('camHint').innerHTML = needsPan
+    ? 'スキルを選んでフレミングをタップ！<br>横ドラッグ／ミニマップでスクロール'
+    : 'スキルを選んでフレミングをクリック！<br>1〜6キーでスキル切替・Fで2倍速';
+}
+
+/* ===================== Input Events ===================== */
+function clientToMap(clientX, clientY){
+  const r = cv.getBoundingClientRect();
+  const lx = (clientX - r.left) / viewScale + camX;
+  const ly = (clientY - r.top) / viewScale;
+  return { x: lx, y: ly };
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (screen !== 'play') return;
+  userAct();
+  const pt = clientToMap(e.clientX, e.clientY);
+  const tgt = findLemmingAt(pt.x, pt.y, selectedSkill);
+  if (tgt && canAssignSkill(tgt, selectedSkill)) {
+    assignSkill(tgt, selectedSkill, false);
+    return;
+  }
+  // Otherwise allow camera panning by dragging
+  dragCam = { startX: e.clientX, origCam: camX, moved: false };
+  cv.setPointerCapture(e.pointerId);
+});
+
+cv.addEventListener('pointermove', e => {
+  if (screen !== 'play') return;
+  hoverPos = clientToMap(e.clientX, e.clientY);
+  if (dragCam) {
+    const dx = e.clientX - dragCam.startX;
+    if (Math.abs(dx) > 4) dragCam.moved = true;
+    const viewW = canvasW / viewScale;
+    camX = Math.max(0, Math.min(Math.max(0, MAP_W - viewW), dragCam.origCam - dx / viewScale));
+  }
+});
+
+cv.addEventListener('pointerup', e => {
+  if (dragCam && !dragCam.moved && screen === 'play') {
+    const pt = clientToMap(e.clientX, e.clientY);
+    const tgt = findLemmingAt(pt.x, pt.y, selectedSkill);
+    if (tgt) assignSkill(tgt, selectedSkill, false);
+  }
+  dragCam = null;
+});
+cv.addEventListener('pointerleave', () => { hoverPos = null; dragCam = null; });
+
+// Minimap click/drag to jump camera
+let mmDrag = false;
+function moveCamFromMinimap(clientX){
+  const r = mm.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+  const viewW = canvasW / viewScale;
+  camX = Math.max(0, Math.min(Math.max(0, MAP_W - viewW), ratio * MAP_W - viewW * 0.5));
+}
+mm.addEventListener('pointerdown', e => { mmDrag = true; moveCamFromMinimap(e.clientX); mm.setPointerCapture(e.pointerId); });
+mm.addEventListener('pointermove', e => { if (mmDrag) moveCamFromMinimap(e.clientX); });
+mm.addEventListener('pointerup', () => { mmDrag = false; });
+
+// Buttons
+$('startBtn').onclick = () => { userAct(); loadStage(0, true); };
+autoBtn.onclick = () => { ensureAudio(); setAuto(!auto); };
+sndBtn.onclick = () => {
+  save.snd = save.snd ? 0 : 1;
+  storeSave();
+  syncSnd();
+  if (save.snd) ensureAudio();
+};
+pauseBtn.onclick = () => {
+  if (screen !== 'play') return;
+  userAct();
+  paused = !paused;
+  pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+};
+fastBtn.onclick = () => {
+  fast = !fast;
+  fastBtn.setAttribute('aria-pressed', fast ? 'true' : 'false');
+};
+retryBtn.onclick = () => {
+  if (screen !== 'play') return;
+  userAct();
+  loadStage(stageIdx, false);
+};
+nukeBtn.onclick = () => {
+  if (screen !== 'play') return;
+  userAct();
+  if (!nukeArmed) {
+    nukeArmed = true;
+    nukeArmedTimer = 2.5;
+    nukeBtn.classList.add('armed');
+    showToast('もう一度押すと全員自爆します！', 2.2);
+    return;
+  }
+  nukeArmed = false;
+  nukeBtn.classList.remove('armed');
+  spawned = STAGES[stageIdx].total; // stop further spawns
+  for (const l of lemmings) {
+    if (l.state !== 'dead' && l.state !== 'exit' && l.state !== 'splat' && l.bomber <= 0) {
+      l.bomber = 1.2 + Math.random() * 0.8;
+    }
+  }
+  showToast('☢️ 全員カウントダウン開始！', 1.6);
+};
+
+// Keyboard shortcuts
+addEventListener('keydown', e => {
+  if (e.key === 'o' || e.key === 'O') { ensureAudio(); setAuto(!auto); return; }
+  if (screen !== 'play') return;
+  const num = Number(e.key);
+  if (num >= 1 && num <= SKILLS.length) {
+    userAct();
+    selectedSkill = SKILLS[num - 1].id;
+    renderSkills();
+    return;
+  }
+  if (e.key === ' ') {
+    e.preventDefault();
+    pauseBtn.click();
+  } else if (e.key === 'f' || e.key === 'F') {
+    fastBtn.click();
+  } else if (e.key === 'r' || e.key === 'R') {
+    retryBtn.click();
+  } else if (e.key === 'ArrowLeft') {
+    camX = Math.max(0, camX - 40);
+  } else if (e.key === 'ArrowRight') {
+    const viewW = canvasW / viewScale;
+    camX = Math.min(Math.max(0, MAP_W - viewW), camX + 40);
+  }
+});
+
+addEventListener('resize', resize);
+
+/* ===================== Test Hook ===================== */
+window.__flemings = {
+  state(){
+    const st = STAGES[stageIdx];
+    return {
+      screen, stageIdx, stageName: st.name, auto, paused, fast,
+      spawned, total: st.total, saved, goal: st.goal, lost,
+      alive: lemmings.filter(l => l.state !== 'dead').length,
+      timeLeft: Math.round(timeLeft * 10) / 10,
+      elapsed: Math.round(elapsed * 10) / 10,
+      selectedSkill,
+      skillCounts: Object.assign({}, skillCounts),
+      save,
+      overlay: ovl.hidden ? '' : ovl.textContent.trim().slice(0, 80)
+    };
+  },
+  step(totalSec, dt=0.05){
+    let rem = totalSec;
+    while (rem > 0) {
+      const d = Math.min(dt, rem);
+      stepGame(d);
+      rem -= d;
+    }
+    render();
+    return this.state();
+  },
+  setAuto,
+  start(i=0){ loadStage(i, i === 0); render(); },
+  title: toTitle,
+  selectSkill(id){ selectedSkill = id; renderSkills(); },
+  applyAt(x, y){
+    const tgt = findLemmingAt(x, y, selectedSkill);
+    return tgt ? assignSkill(tgt, selectedSkill, false) : false;
+  },
+  lemmings(){ return lemmings.map(l => ({ id:l.id, x:Math.round(l.x), y:Math.round(l.y), dir:l.dir, state:l.state, floater:l.floater, bomber:l.bomber })); },
+  resetSave(){ save = { snd:1, stages:{}, allClears:0 }; storeSave(); renderTitle(); }
+};
+
+/* ===================== Main Loop & Boot ===================== */
+syncSnd();
+// Preload stage 0 terrain for clean backdrop behind title
+loadStage(0, true);
+toTitle();
+resize();
+
+let lastTs = 0;
+function frame(ts){
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  stepGame(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  // iPhone Safari: a touch that starts at the left/right edge would become the "go back" swipe
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  // back gesture / back button: the first one stays in the game, a second one within 2.5s leaves
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
