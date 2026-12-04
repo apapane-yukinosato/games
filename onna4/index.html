@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="大学4年生のラスト1年間でステータスを磨き、3人のヒロイン攻略と卒業を目指すコミカル＆王道恋愛シミュレーション『女″ぁ！4』。">
+<title>女″ぁ！4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Dela+Gothic+One&display=swap">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<style>
+html,body{touch-action:manipulation}
+:root{
+  --bg:#1c1428;--paper:#fff9fb;--card:#ffffff;--ink:#34202d;--mute:#8c6e7f;
+  --pink:#ff4f86;--pink2:#ffd4e3;--pink3:#fff0f5;--gold:#f0a820;--blue:#4a8ce8;
+  --green:#2eb872;--purple:#8a5ae0;--red:#e84855;--line:#f1c7d6;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
+body{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:14px;line-height:1.45}
+button,input{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+
+#app{height:100vh;height:100dvh;max-width:760px;margin:0 auto;display:flex;flex-direction:column;background:var(--paper);overflow:hidden;position:relative;box-shadow:0 0 40px rgba(0,0,0,.45)}
+
+/* Header */
+#hd{flex:none;display:flex;align-items:center;gap:6px;padding:calc(6px + var(--sat)) 8px 6px;background:linear-gradient(135deg,#2a163d,#451d52);color:#fff;z-index:10}
+#hd a{color:#ffd8e6;text-decoration:none;font-weight:800;font-size:12.5px;white-space:nowrap;background:rgba(255,255,255,.14);padding:4px 9px;border-radius:999px}
+#hd h1{flex:1;margin:0;text-align:center;font-family:"Dela Gothic One",sans-serif;font-size:17px;letter-spacing:.06em;color:#ffd4e3;text-shadow:0 2px 0 rgba(0,0,0,.35);white-space:nowrap}
+.mini{font-size:11.5px;font-weight:800;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 9px;background:rgba(255,255,255,.12);color:#fff;white-space:nowrap;min-height:28px}
+.mini[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+
+/* Status HUD */
+#hud{flex:none;background:#fff;border-bottom:1.5px solid var(--line);padding:5px 8px;z-index:9}
+.hTop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:800}
+#dateBadge{background:linear-gradient(135deg,var(--pink),#ff7b9c);color:#fff;padding:2px 9px;border-radius:999px;font-size:12px;white-space:nowrap}
+#phaseBadge{background:#f4e6ff;color:#6c3dc2;padding:2px 8px;border-radius:999px;font-size:11px;white-space:nowrap}
+#moneyTxt{margin-left:auto;color:#b87600;background:#fff6dc;border:1px solid #f5d88a;padding:1px 8px;border-radius:999px;font-size:12px;white-space:nowrap}
+#heroBtn{background:#ffe9f1;color:var(--pink);border:1px solid var(--line);padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.bars{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:5px}
+.st{background:#fff6f9;border:1px solid #f5dbe5;border-radius:8px;padding:2px 4px;font-size:10px;line-height:1.15}
+.st .sh{display:flex;justify-content:space-between;font-weight:800;white-space:nowrap}
+.st .sb{height:5px;border-radius:3px;background:#ecdce3;overflow:hidden;margin-top:2px}
+.st .sb i{display:block;height:100%;border-radius:3px;transition:width .3s}
+.st.stress-hi{background:#fff0f0;border-color:#f8b4b8}
+.st.stress-hi .sh b{color:var(--red)}
+
+/* Stage (Visual Novel Viewport) */
+#stage{position:relative;flex:1;min-height:165px;overflow:hidden;background:#261a38}
+#bgLayer{position:absolute;inset:0;overflow:hidden}
+#bgImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+#bgImg.loaded{opacity:1}
+#bgFallback{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-start;padding:8px;transition:background .45s}
+#bgFallback.hidden{opacity:0;pointer-events:none}
+#bgDeco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bgTag{position:relative;z-index:2;background:rgba(24,14,38,.58);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;backdrop-filter:blur(3px)}
+
+/* Heroine Character Container */
+#charWrap{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;z-index:3}
+#charSlot{position:relative;height:92%;width:min(68%,280px);display:flex;align-items:flex-end;justify-content:center;opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}
+#charSlot.on{opacity:1;transform:translateY(0)}
+#charSlot.bounce{animation:cbounce .45s ease}
+@keyframes cbounce{45%{transform:translateY(-12px)}100%{transform:translateY(0)}}
+#charImg{max-height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));display:none}
+#charImg.loaded{display:block}
+#charFallback{display:none;flex-direction:column;align-items:center;justify-content:flex-end;width:190px;height:96%;position:relative}
+#charFallback.show{display:flex}
+.silCard{position:relative;width:168px;height:100%;max-height:245px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.silSvg{width:100%;height:100%;filter:drop-shadow(0 5px 12px rgba(0,0,0,.32))}
+.silMeta{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.94);border:2px solid var(--pink);border-radius:12px;padding:3px 10px;text-align:center;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.silMeta b{display:block;font-size:12px;color:var(--ink)}
+.silMeta small{display:block;font-size:9.5px;color:var(--mute)}
+.silExpr{position:absolute;top:14%;right:10px;background:#fff;border:2px solid var(--pink);border-radius:999px;padding:2px 7px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+
+/* Floating hearts & stage badges */
+#heroHud{position:absolute;top:8px;left:8px;z-index:5;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);border:1.5px solid var(--pink2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#heroHearts{color:var(--pink);letter-spacing:1px}
+#fxLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.fPop{position:absolute;font-size:22px;font-weight:900;animation:fpop 1.2s ease-out forwards;text-shadow:0 2px 4px rgba(0,0,0,.25)}
+@keyframes fpop{0%{transform:translateY(8px) scale(.6);opacity:0}25%{opacity:1;transform:translateY(-8px) scale(1.15)}100%{transform:translateY(-44px) scale(1);opacity:0}}
+#toast{position:absolute;top:8px;right:8px;z-index:7;background:rgba(36,18,52,.88);color:#ffe4f0;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+
+/* Novel Textbox & Command Panel */
+#bottom{flex:none;background:linear-gradient(180deg,#fff7fa,#ffedf4);border-top:2px solid var(--line);padding:8px 8px calc(8px + var(--sab));z-index:8}
+#tbox{position:relative;background:#fff;border:2px solid var(--pink2);border-radius:14px;padding:15px 12px 12px;min-height:92px;cursor:pointer;box-shadow:0 3px 10px rgba(180,60,100,.1)}
+#speaker{position:absolute;left:10px;top:-12px;background:linear-gradient(135deg,var(--pink),#ff7b9c);color:#fff;font-size:12px;font-weight:800;padding:2px 12px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+#speaker:empty{display:none}
+#msg{font-size:14px;line-height:1.6;white-space:pre-line;min-height:56px}
+#nx{position:absolute;right:10px;bottom:5px;font-size:11.5px;font-weight:800;color:var(--pink);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+#cmdWrap{margin-top:7px}
+#cmdPrompt{font-size:11.5px;font-weight:800;color:var(--mute);margin:0 2px 5px;display:flex;justify-content:space-between;align-items:center}
+#cmds{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#cmds.col1{grid-template-columns:1fr}
+.cbtn{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:50px;padding:6px 9px;border-radius:12px;background:#fff;border:1.5px solid var(--line);box-shadow:0 3px 0 #ebc0d0;text-align:left;font-weight:800;font-size:13px;line-height:1.25;transition:transform .07s}
+.cbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #ebc0d0}
+.cbtn:disabled{opacity:.42;cursor:default}
+.cbtn small{font-size:10.5px;font-weight:500;color:var(--mute);margin-top:2px}
+.cbtn.pink{background:linear-gradient(180deg,#fff,#ffe8f0);border-color:#ff9cbc}
+.cbtn.blue{background:linear-gradient(180deg,#fff,#ebf4ff);border-color:#a5caf5}
+.cbtn.green{background:linear-gradient(180deg,#fff,#ebfbf2);border-color:#98dfc0}
+.cbtn.gold{background:linear-gradient(180deg,#fff,#fff8e2);border-color:#f2d180}
+.cbtn .tag{position:absolute;right:6px;top:5px;font-size:10px;background:var(--pink);color:#fff;padding:1px 6px;border-radius:999px}
+
+/* Overlays (Title, Heroines, Assets Guide, Ending) */
+.ov{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(22,10,36,.78);padding:calc(12px + var(--sat)) 12px calc(12px + var(--sab));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#titleOv{padding:0;background:#1a0f2e}
+#titleBgImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+#titleBgImg.loaded{opacity:.85}
+#titleBgArt{position:absolute;inset:0;background:radial-gradient(circle at 20% 18%,rgba(255,120,175,.55),transparent 52%),radial-gradient(circle at 82% 24%,rgba(120,200,255,.45),transparent 50%),linear-gradient(180deg,#2d184a 0%,#632968 48%,#ff8fb1 100%)}
+.tCard{position:relative;z-index:2;width:min(92%,420px);max-height:92%;overflow:auto;background:rgba(255,250,253,.94);border:2.5px solid #fff;border-radius:22px;padding:16px 16px 14px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 0 0 2px var(--pink2)}
+.tLogo{font-family:"Dela Gothic One",sans-serif;font-size:44px;line-height:1.05;color:var(--pink);text-shadow:3px 3px 0 #ffd0e2;margin:2px 0 2px}
+.tSub{font-size:12.5px;font-weight:800;color:#6c3dc2;background:#f3e8ff;display:inline-block;padding:2px 12px;border-radius:999px;margin-bottom:8px}
+.tDesc{font-size:12.5px;color:var(--ink);line-height:1.65;margin:6px 0 10px;white-space:pre-line}
+.btn{display:block;width:100%;min-height:44px;border:0;border-radius:13px;background:linear-gradient(135deg,#ff568a,#ff7aa8);color:#fff;font-weight:800;font-size:15px;box-shadow:0 4px 0 #c22e60;margin-top:7px;text-decoration:none;line-height:44px;text-align:center}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c22e60}
+.btn.alt{background:#f5e4ec;color:var(--ink);box-shadow:0 3px 0 #dbbacc;font-size:13.5px;min-height:40px;line-height:40px}
+.btn.sub{background:#fff;color:var(--mute);border:1.5px solid var(--line);box-shadow:none;font-size:12.5px;min-height:36px;line-height:34px}
+.recLine{font-size:11.5px;color:var(--mute);margin-top:8px;line-height:1.5}
+.recLine b{color:var(--pink)}
+
+.card{position:relative;width:min(100%,460px);max-height:92%;overflow:auto;background:var(--card);border:2px solid #fff;border-radius:20px;padding:14px;box-shadow:0 12px 36px rgba(0,0,0,.38),inset 0 0 0 2px var(--pink2)}
+.card h2{margin:0 0 8px;font-family:"Dela Gothic One",sans-serif;font-size:19px;color:var(--pink);text-align:center}
+.xbtn{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:999px;border:0;background:#f5e2eb;font-weight:800}
+
+.hItem{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;padding:8px;border-radius:14px;background:#fff6f9;border:1px solid var(--line);margin-top:8px}
+.hAv{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;position:relative;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.hAv img{width:100%;height:100%;object-fit:cover;object-position:top;position:absolute;inset:0}
+.hInfo b{font-size:13.5px}
+.hInfo small{display:block;font-size:11px;color:var(--mute);margin-top:1px}
+.hBar{height:7px;border-radius:4px;background:#ecd8e2;overflow:hidden;margin-top:4px}
+.hBar i{display:block;height:100%;background:linear-gradient(90deg,#ff80a8,var(--pink))}
+
+.assetTbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}
+.assetTbl td,.assetTbl th{padding:4px 5px;border-bottom:1px dashed var(--line);text-align:left}
+.assetTbl code{background:#f5eaf0;padding:1px 5px;border-radius:5px;font-size:10.5px}
+
+.endBadge{display:inline-block;padding:3px 12px;border-radius:999px;font-size:11.5px;font-weight:800;margin-bottom:6px}
+.endBadge.happy{background:#ffe5ef;color:var(--pink)}
+.endBadge.bad{background:#eee7f5;color:#654e80}
+.shout{font-family:"Dela Gothic One",sans-serif;font-size:34px;color:var(--red);margin:6px 0;text-shadow:2px 2px 0 #ffd0d5;animation:sh .14s infinite}
+@keyframes sh{0%{transform:translate(1px,0)}50%{transform:translate(-2px,1px)}100%{transform:translate(1px,-1px)}}
+.endStory{font-size:13.5px;line-height:1.75;text-align:left;white-space:pre-line;background:#fff7fa;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
+.endStats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0;font-size:11px}
+.endStats div{background:#f9f1f5;border-radius:8px;padding:5px;text-align:center}
+.endStats b{display:block;font-size:14px;color:var(--ink)}
+
+@media (max-width:440px){
+  .bars{grid-template-columns:repeat(3,1fr)}
+  #msg{font-size:13.5px;min-height:52px}
+  .cbtn{min-height:46px;font-size:12.5px}
+  .tLogo{font-size:38px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hd">
+    <a href="../">← 一覧</a>
+    <h1>女″ぁ！4</h1>
+    <button class="mini" id="autoBtn" aria-pressed="false" title="Oキーでオート切替">🤖 オート</button>
+    <button class="mini" id="sndBtn" aria-pressed="true" aria-label="音">🔊</button>
+  </header>
+
+  <section id="hud">
+    <div class="hTop">
+      <span id="dateBadge">4月（大学4年）</span>
+      <span id="phaseBadge">平日：育成</span>
+      <span id="moneyTxt">💰 15,000円</span>
+      <button id="heroBtn" type="button">💕 ヒロイン</button>
+    </div>
+    <div class="bars" id="statBars"></div>
+  </section>
+
+  <main id="stage">
+    <div id="bgLayer">
+      <div id="bgFallback"><div id="bgDeco"></div><span class="bgTag" id="bgTag">大学キャンパス</span></div>
+      <img id="bgImg" alt="">
+    </div>
+
+    <div id="heroHud" hidden>
+      <span id="heroHudName"></span>
+      <span id="heroHearts"></span>
+    </div>
+
+    <div id="charWrap">
+      <div id="charSlot">
+        <img id="charImg" alt="">
+        <div id="charFallback">
+          <div class="silCard">
+            <svg class="silSvg" viewBox="0 0 180 240" aria-hidden="true">
+              <defs>
+                <linearGradient id="silGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" id="sg1" stop-color="#ff85ad"/>
+                  <stop offset="100%" id="sg2" stop-color="#6b3870"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="90" cy="70" rx="34" ry="38" fill="url(#silGrad)" opacity="0.92"/>
+              <path id="silHair" d="M52 72 Q52 24 90 22 Q128 24 128 72 L136 135 Q120 128 112 118 L68 118 Q60 128 44 135 Z" fill="url(#silGrad)"/>
+              <path d="M46 238 L58 140 Q62 118 90 118 Q118 118 122 140 L134 238 Z" fill="url(#silGrad)"/>
+              <circle cx="78" cy="70" r="3" fill="#fff" opacity=".85"/>
+              <circle cx="102" cy="70" r="3" fill="#fff" opacity=".85"/>
+              <path id="silMouth" d="M84 82 Q90 87 96 82" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </svg>
+            <div class="silExpr" id="silExpr">🙂</div>
+            <div class="silMeta">
+              <b id="silName">ヒロイン</b>
+              <small id="silFile">heroine1_normal.png</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="fxLayer"></div>
+    <div id="toast"></div>
+  </main>
+
+  <section id="bottom">
+    <div id="tbox" role="button" tabindex="0" aria-label="メッセージを進める">
+      <div id="speaker"></div>
+      <div id="msg"></div>
+      <div id="nx" hidden>▼ つぎへ</div>
+    </div>
+    <div id="cmdWrap" hidden>
+      <div id="cmdPrompt"><span id="cmdLabel">行動を選ぼう</span><span id="cmdHint"></span></div>
+      <div id="cmds"></div>
+    </div>
+  </section>
+
+  <!-- Title Overlay -->
+  <div class="ov" id="titleOv">
+    <div id="titleBgArt"></div>
+    <img id="titleBgImg" src="title_bg.png" alt="">
+    <div class="tCard">
+      <div class="tLogo">女″ぁ！4</div>
+      <div class="tSub">🌸 大学4年生・ラスト1年恋愛シミュレーション 🌸</div>
+      <p class="tDesc">彼女いない歴＝年齢、残り単位ギリギリの大学4年生。
+学業・テニスサークル・バイトをこなし、
+3人のヒロインと恋に落ちて最高の卒業式を迎えろ！
+……単位を落とせば留年、誰も落とせなければ「女″ぁぁぁ！！」。</p>
+      <button class="btn" id="startBtn" type="button">▶ 新学期をはじめる（4月〜3月）</button>
+      <button class="btn alt" id="autoStartBtn" type="button">🤖 オートで見る（全ヒロイン攻略）</button>
+      <button class="btn sub" id="assetGuideBtn" type="button">🖼 画像差し替えリストを確認（14ファイル）</button>
+      <div class="recLine" id="titleRec"></div>
+      <a class="btn sub" href="../" style="margin-top:6px">← ゲーム一覧にもどる</a>
+    </div>
+  </div>
+
+  <!-- Heroine Status Modal -->
+  <div class="ov" id="heroOv" hidden>
+    <div class="card">
+      <button class="xbtn" id="heroClose" type="button" aria-label="閉じる">✕</button>
+      <h2>💕 ヒロイン一覧</h2>
+      <div id="heroList"></div>
+      <button class="btn alt" id="heroClose2" type="button" style="margin-top:12px">とじる</button>
+    </div>
+  </div>
+
+  <!-- Asset Replacement Guide Modal -->
+  <div class="ov" id="assetOv" hidden>
+    <div class="card">
+      <button class="xbtn" id="assetClose" type="button" aria-label="閉じる">✕</button>
+      <h2>🖼 画像差し替え仕様</h2>
+      <p style="font-size:12px;color:var(--mute);margin:0 0 6px;line-height:1.5">
+        同じフォルダ（<code>onna4/</code>）に以下のファイル名で PNG 画像を置くと、自動的に仮表示から本画像へ切り替わります。
+      </p>
+      <table class="assetTbl" id="assetTbl"></table>
+      <button class="btn alt" id="assetClose2" type="button" style="margin-top:10px">とじる</button>
+    </div>
+  </div>
+
+  <!-- Ending Overlay -->
+  <div class="ov" id="endOv" hidden>
+    <div class="card" style="text-align:center">
+      <div class="endBadge" id="endBadge">HAPPY END</div>
+      <h2 id="endTitle">エンディング</h2>
+      <div class="shout" id="endShout" hidden>女″ぁぁぁ！！</div>
+      <div class="endStory" id="endStory"></div>
+      <div class="endStats" id="endStats"></div>
+      <button class="btn" id="endRetryBtn" type="button">▶ もういちど大学生活へ</button>
+      <button class="btn alt" id="endTitleBtn" type="button">📋 タイトルにもどる</button>
+      <a class="btn sub" href="../">← ゲーム一覧にもどる</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+
+/* ===================== Constants & Data ===================== */
+const SAVE_KEY = 'yukino_onna4_v1';
+const MONTHS = [
+  { m:4,  label:'4月',  season:'春・新学期',   note:'サークル新歓シーズン！まずは顔合わせ' },
+  { m:5,  label:'5月',  season:'春・GW明け',   note:'五月病とストレスに気をつけよう' },
+  { m:6,  label:'6月',  season:'梅雨',         note:'来月は前期試験！知力を上げておこう' },
+  { m:7,  label:'7月',  season:'前期試験',     note:'📝 前期期末試験あり（目標：知力35以上）', exam:1 },
+  { m:8,  label:'8月',  season:'夏休み',       note:'🎆 夏のスペシャルイベント！親密になるチャンス', special:'summer' },
+  { m:9,  label:'9月',  season:'残暑',         note:'後期スタート！バイト代をためておこう' },
+  { m:10, label:'10月', season:'秋・ゼミ発表', note:'恋の距離をぐっと縮める秋' },
+  { m:11, label:'11月', season:'学園祭',       note:'🎪 学園祭シーズン！好感度アップの大チャンス', special:'fes' },
+  { m:12, label:'12月', season:'クリスマス',   note:'🎄 聖夜のイベント！1番仲の良い相手と…', special:'xmas' },
+  { m:1,  label:'1月',  season:'後期試験',     note:'📝 卒業がかかった後期試験（目標：知力60以上）', exam:2 },
+  { m:2,  label:'2月',  season:'バレンタイン', note:'🍫 運命のバレンタイン！告白への最終準備', special:'val' },
+  { m:3,  label:'3月',  season:'卒業式',       note:'🌸 運命の告白＆卒業判定！', final:true }
+];
+
+const BACKGROUNDS = {
+  campus: { file:'bg_campus.png', label:'🏫 大学キャンパス・図書館', grad:'linear-gradient(180deg,#7bc2ff 0%,#cde8ff 52%,#e8d8c5 53%,#c8b29b 100%)', emojis:['🏫','🌸','📚','☁️'] },
+  tennis: { file:'bg_tennis.png', label:'🎾 テニスコート',          grad:'linear-gradient(180deg,#52b6ff 0%,#a8e2ff 45%,#3aa868 46%,#2a8450 100%)', emojis:['🎾','☀️','🏟️','☁️'] },
+  baito:  { file:'bg_baito.png',  label:'☕ バイト先（駅前カフェ）', grad:'linear-gradient(180deg,#52362c 0%,#8d5b44 50%,#d9b08c 51%,#b88b68 100%)', emojis:['☕','🥐','💡','🍰'] },
+  cafe:   { file:'bg_cafe.png',   label:'🍰 デートカフェ',          grad:'linear-gradient(180deg,#ff9eb8 0%,#ffd7c4 48%,#ffeef4 49%,#e8cad6 100%)', emojis:['🍰','💐','✨','☕'] }
+};
+
+const HEROINES = [
+  {
+    id:'h1', key:'heroine1', name:'橘 ひなた', role:'テニスサークル同期のエース',
+    spot:'tennis', spotName:'テニスコート',
+    prefText:'運動・魅力', prefStat:'sport',
+    colors:['#ff7b54','#ffb26b'], hairPath:'M50 72 Q48 22 90 20 Q132 22 130 72 L145 104 Q124 94 114 96 L66 96 Q56 94 35 104 Z',
+    icon:'🎾',
+    greet: [
+      '「あっ、4年にもなってラケットの持ち方あやしい君だ！今日も素振り100本いくよー！」',
+      '「おっ、お疲れー！最近サーブちょっとマシになってきたじゃん！……ちょっとね！」',
+      '「待ってたよ！君とダブルス組むとさ、なぜか変なテンション上がって楽しいんだよね！」',
+      '「……あのさ、コートの外でも、もっと一緒にいたいなって……あはは、今のはスマッシュの風で聞き流して！」'
+    ],
+    dateSpots: [
+      { bg:'tennis', name:'貸切テニス対決（無料）', cost:0 },
+      { bg:'cafe',   name:'ご褒美パフェカフェ（3,000円）', cost:3000 }
+    ],
+    dateEvents: [
+      {
+        q:'ひなた「うわっ、この特大パフェ、ラケットよりデカくない！？ ねぇ、どうやって攻略する？」',
+        opts:[
+          { txt:'「2人でダブルス戦法だ！左右から同時にいこう」', delta:12, expr:'smile', res:'ひなた「ナイス作戦！じゃあ私がボレー役でイチゴ担当ね！……はい、あーん♪」' },
+          { txt:'「気合で丸呑みしてみせる！（無言でスプーンを握る）」', delta:6, expr:'blush', res:'ひなた「ちょっ、それ絶対キーンってなるやつ！……ふふ、そういうバカなとこ嫌いじゃないけど」' },
+          { txt:'「カロリー計算してから食べよう（電卓を取り出す）」', delta:-3, expr:'normal', res:'ひなた「うわっ、せっかくのデートで現実見せないでよ〜！」' }
+        ]
+      },
+      {
+        q:'ひなた「ふぅ〜いい汗かいた！……あれ、君のほっぺにコートの砂ついてるよ？」',
+        opts:[
+          { txt:'「お返しに、ひなたの分のタオルも買ってきたよ」', delta:12, expr:'blush', res:'ひなた「えっ、気が利くじゃん……！ ありがと、なんか今日すごくカッコよく見えるんだけど！」' },
+          { txt:'「これぞ戦士の証（ドヤ顔で胸を張る）」', delta:7, expr:'smile', res:'ひなた「あははっ！ただ転んだだけでしょ！ほら、拭いてあげるからじっとして！」' },
+          { txt:'「砂はミネラルだから大丈夫」', delta:-4, expr:'normal', res:'ひなた「いや洗って！？ 衛生観念どうなってるの！？」' }
+        ]
+      }
+    ],
+    special1: {
+      title:'特別イベント：夕暮れの秘密特訓',
+      bg:'tennis',
+      lines:[
+        ['ひなた','「ねえ、ちょっといい？ 実はさ、インカレ予選で負けてから、少し自信なくしててさ……」','normal'],
+        ['主人公','（いつも明るいひなたが、こんな顔をするなんて……）','normal'],
+        ['ひなた','「でも君がヘトヘトになりながら『もう1球！』って叫んでるの見て、またテニスが楽しくなったんだ。」','smile'],
+        ['ひなた','「……ありがとね。君って、意外と頼りになるんだな。」','blush']
+      ]
+    },
+    special2: {
+      title:'特別イベント：雨宿りのベンチ',
+      bg:'cafe',
+      lines:[
+        ['ひなた','「うわー土砂降り！……でもさ、こうやって2人で雨宿りするのも悪くないね。」','smile'],
+        ['ひなた','「卒業したら、みんなバラバラになっちゃうのかな。……私、君とは離れなくないな。」','blush'],
+        ['主人公','「俺も、卒業してもずっとひなたとダブルス組みたいよ。」','blush'],
+        ['ひなた','「……っ！ もう、そんなストレート、レシーブできないってば！」','blush']
+      ]
+    },
+    endTitle:'ひなた HAPPY END「一生、君とダブルス！」',
+    endText:'卒業式のあと、思い出のテニスコート。\n桜吹雪の中、ひなたはラケットを背中に隠して微笑んだ。\n\n「私ね、どんな強敵より、君のとなりで笑ってる時間がいちばん好き！」\n\n俺は全力でうなずき、彼女の手を握った。\n『女″ぁ！』と叫ぶ日々は終わり――これからは2人で最高の試合（人生）を続けていく！'
+  },
+  {
+    id:'h2', key:'heroine2', name:'白石 くるみ', role:'バイト先カフェのしっかり者後輩',
+    spot:'baito', spotName:'駅前カフェ（バイト先）',
+    prefText:'気配り・所持金', prefStat:'care',
+    colors:['#d97a54','#f5b971'], hairPath:'M50 74 Q50 24 90 22 Q130 24 130 74 L134 150 Q114 142 90 144 Q66 142 46 150 Z',
+    icon:'☕',
+    greet: [
+      '「先輩、エプロンの紐、蝶々結びじゃなくて固結びになってますよ。……ほら、直しますから動かないで。」',
+      '「今日もお疲れさまです！ 先輩とシフト被ると、忙しい時間でも不思議と安心するんですよね。」',
+      '「先輩のために新作のラテアート練習したんです！ ハート型……深い意味は、あるかもしれませんけど♪」',
+      '「先輩……バイト終わったら、少しだけ遠回りして帰りませんか？ まだ一緒にいたいです。」'
+    ],
+    dateSpots: [
+      { bg:'cafe',   name:'話題のスイーツ巡り（3,500円）', cost:3500 },
+      { bg:'baito',  name:'閉店後のまかない珈琲（無料）', cost:0 }
+    ],
+    dateEvents: [
+      {
+        q:'くるみ「わぁ、ここのモンブランすっごく美味しそう！……あ、でもちょっとお高いですね、割り勘にしましょうか？」',
+        opts:[
+          { txt:'「いつもシフト助けてもらってるお礼だよ、今日は任せて！」', delta:12, expr:'blush', res:'くるみ「せ、先輩……！ そういうスマートなとこ、ずるいですよ……っ。ありがとうございます♪」' },
+          { txt:'「じゃあ俺が2口もらう権利と引き換えにおごる！」', delta:8, expr:'smile', res:'くるみ「ふふっ、強欲ですね！ いいですよ、ほら、一番おいしい栗のところどうぞ♪」' },
+          { txt:'「クーポン12枚あるからタダ同然だ！（分厚い束を出す）」', delta:-3, expr:'normal', res:'くるみ「せ、先輩、それ全部期限切れてますよ……！」' }
+        ]
+      },
+      {
+        q:'くるみ「ふぅ、やっと一息つけましたね。ねえ先輩、私の淹れた珈琲、何点くらいですか？」',
+        opts:[
+          { txt:'「100点満点で120点。くるみちゃんの笑顔が隠し味だな」', delta:12, expr:'blush', res:'くるみ「なっ……！ 急になに言い出すんですか！ 顔、真っ赤になっちゃったじゃないですか……！」' },
+          { txt:'「毎日飲みたいくらい落ち着く味だよ」', delta:10, expr:'smile', res:'くるみ「……じゃあ、卒業しても毎日淹れてあげましょうか？ なーんて♪」' },
+          { txt:'「プロのバリスタならもう少し苦味が……（謎の上から目線）」', delta:-5, expr:'normal', res:'くるみ「……なるほど、次は砂糖の代わりに塩を入れておきますね（ニッコリ）」' }
+        ]
+      }
+    ],
+    special1: {
+      title:'特別イベント：閉店後のラテアート',
+      bg:'baito',
+      lines:[
+        ['くるみ','「先輩、今日のクレーマー対応、私をかばってくれてありがとうございました。」','normal'],
+        ['くるみ','「いつも『しっかり者』って言われるけど、本当はすごく怖かったんです……。」','normal'],
+        ['主人公','「無理しなくていいよ。困ったときは俺がいつでもフォローするから。」','smile'],
+        ['くるみ','「……先輩のそういう優しいところ、ずっと前から気づいてました。……これ、特製ラテ、飲んでください。」','blush']
+      ]
+    },
+    special2: {
+      title:'特別イベント：二人だけの試食会',
+      bg:'cafe',
+      lines:[
+        ['くるみ','「先輩が卒業したら、カフェのシフト、すごく寂しくなっちゃいますね……。」','normal'],
+        ['くるみ','「私、バイトの後輩じゃなくて……先輩の『一番近い人』になりたいです。」','blush'],
+        ['主人公','「くるみちゃん……俺も、ずっと一緒にいたいと思ってる。」','blush'],
+        ['くるみ','「ふふ……じゃあ卒業式の日、ちゃんと返事、聞かせてくださいね？」','smile']
+      ]
+    },
+    endTitle:'くるみ HAPPY END「ふたりだけの特製ブレンド」',
+    endText:'卒業式の夕方、いつもの駅前カフェ。\n「お疲れさまでした、先輩！」と差し出されたカップには、見事な2つのハートが描かれていた。\n\n「これからはバイト仲間じゃなくて、恋人同士ですね。……ずっと、よろしくお願いします！」\n\n甘い珈琲の香りに包まれて、俺たちの新しい毎日が始まった。'
+  },
+  {
+    id:'h3', key:'heroine3', name:'黒川 栞', role:'図書館のクールな主席才女',
+    spot:'campus', spotName:'大学キャンパス・図書館',
+    prefText:'知力・魅力', prefStat:'intel',
+    colors:['#5f6caf','#9b89d9'], hairPath:'M48 70 Q48 20 90 18 Q132 20 132 70 L138 200 Q114 192 90 196 Q66 192 42 200 Z',
+    icon:'📚',
+    greet: [
+      '「……あなたのゼミのレポート、主語が3行目から行方不明でしたよ。少しは図書館に通ったらどうですか。」',
+      '「あら、また勉強しに来たの？ ……感心ね。分からない箇所があれば、5分だけ教えてあげてもいいわ。」',
+      '「あなたの隣、意外と集中できるのよね。……静かに本をめくる音が、心地いいのかもしれない。」',
+      '「……不思議ね。どんな難解な論文より、あなたの気持ちのほうが、ずっと気になってしまうの。」'
+    ],
+    dateSpots: [
+      { bg:'campus', name:'夕暮れの古書店めぐり（2,000円）', cost:2000 },
+      { bg:'cafe',   name:'静かなブックカフェ（4,000円）', cost:4000 }
+    ],
+    dateEvents: [
+      {
+        q:'栞「この古本、ずっと探していた絶版本なの。……あら、あなたも読書に興味が出てきたの？」',
+        opts:[
+          { txt:'「栞さんのおすすめの本なら、全部読んで語り合いたいんだ」', delta:12, expr:'blush', res:'栞「……っ。まったく、急にそういう真っ直ぐなことを言わないで。……じゃあ、貸してあげる」' },
+          { txt:'「実は昨日、栞さんの読んでた本をこっそり予習してきた！」', delta:10, expr:'smile', res:'栞「ふふっ、可愛い努力ね。どこまで理解できたか、あとでじっくり聞かせてもらうわ」' },
+          { txt:'「分厚い本は枕にちょうどいいよね！」', delta:-5, expr:'normal', res:'栞「……本を枕にする人は、単位も夢の中に置いてくるものですよ。」' }
+        ]
+      },
+      {
+        q:'栞「……あの、こういうオシャレなカフェは少し緊張するわね。私、場違いじゃないかしら？」',
+        opts:[
+          { txt:'「すごく似合ってるよ。図書館のときより、ずっと綺麗だ」', delta:13, expr:'blush', res:'栞「……！ そ、そんな評価、参考文献もなしに信じられないわ……（カップで顔を隠す）」' },
+          { txt:'「紅茶のおかわり頼もうか？ ゆっくりしていこう」', delta:9, expr:'smile', res:'栞「ありがとう。あなたといると、不思議と肩の力が抜けるのね。」' },
+          { txt:'「大丈夫、俺なんてジャージで来ようとしてたから」', delta:-3, expr:'normal', res:'栞「……それはそれで、ある意味尊敬するわ。」' }
+        ]
+      }
+    ],
+    special1: {
+      title:'特別イベント：試験前夜の個人レッスン',
+      bg:'campus',
+      lines:[
+        ['栞','「ほら、ここが出題範囲よ。……ちゃんとノートとってる？」','normal'],
+        ['主人公','「おかげで全部頭に入ったよ！ 栞さんって教えるのうまいな。」','smile'],
+        ['栞','「……実はね、ずっと『近寄りがたい』って言われて、誰かとこうやって勉強するの、初めてなの。」','blush'],
+        ['栞','「あなたがめげずに話しかけてくれて……少し、嬉しかったわ。」','smile']
+      ]
+    },
+    special2: {
+      title:'特別イベント：図書館の窓辺で',
+      bg:'campus',
+      lines:[
+        ['栞','「論文も終わって、あとは卒業するだけね。……ねえ、ひとつ質問していい？」','normal'],
+        ['栞','「あなたにとって、この1年間でいちばん大切な発見は何だった？」','normal'],
+        ['主人公','「勉強の面白さと……栞さんの笑顔が見られたことだよ。」','blush'],
+        ['栞','「……合格。文句なしの、満点回答よ。」','blush']
+      ]
+    },
+    endTitle:'栞 HAPPY END「満点回答の恋」',
+    endText:'卒業式の日、静かな図書館の窓辺。\n栞は大切にしていたしおりをそっと俺の胸ポケットに差し込んだ。\n\n「これからは、あなたの人生という長い物語の、一番の読者でいさせてくれる？」\n\nクールな才女が見せた、これまでで一番あたたかい笑顔。\n単位も、恋も、文句なしの満点卒業だ！'
+  }
+];
+
+const ASSET_LIST = [
+  ['title_bg.png', 'タイトル画面の背景'],
+  ['bg_campus.png', '背景：大学キャンパス・図書館'],
+  ['bg_tennis.png', '背景：テニスコート'],
+  ['bg_baito.png',  '背景：バイト先（カフェ）'],
+  ['bg_cafe.png',   '背景：デートカフェ'],
+  ['heroine1_normal.png', 'ひなた（通常）'],
+  ['heroine1_smile.png',  'ひなた（笑顔）'],
+  ['heroine1_blush.png',  'ひなた（照れ）'],
+  ['heroine2_normal.png', 'くるみ（通常）'],
+  ['heroine2_smile.png',  'くるみ（笑顔）'],
+  ['heroine2_blush.png',  'くるみ（照れ）'],
+  ['heroine3_normal.png', '栞（通常）'],
+  ['heroine3_smile.png',  '栞（笑顔）'],
+  ['heroine3_blush.png',  '栞（照れ）'],
+];
+
+/* ===================== Save & Sound ===================== */
+let save = { snd:1, endings:{}, plays:0, autoIdx:0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = Object.assign({ snd:1, endings:{}, plays:0, autoIdx:0 }, JSON.parse(raw));
+} catch(_){}
+function storeSave(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(_){} }
+
+let AC = null;
+function ensureAudio(){
+  if (!save.snd) return null;
+  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+  if (AC && AC.state === 'suspended') AC.resume().catch(()=>{});
+  return AC;
+}
+function tone(f, d, type='triangle', v=0.06, delay=0, f2=0){
+  const ac = ensureAudio(); if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+}
+const SFX = {
+  tap(){ tone(640, .05, 'triangle', .045, 0, 820); },
+  up(){ tone(523, .08, 'triangle', .06); tone(784, .11, 'triangle', .06, .06); },
+  love(){ [587,740,880,1175].forEach((f,i)=>tone(f,.12,'sine',.055,i*.055)); },
+  bad(){ tone(260, .14, 'sawtooth', .06, 0, 140); },
+  happy(){ [523,659,784,1046,1318].forEach((f,i)=>tone(f,.18,'triangle',.065,i*.09)); },
+  shout(){ tone(180, .35, 'sawtooth', .08, 0, 95); }
+};
+
+/* ===================== Asset Loader Cache ===================== */
+const assetStatus = {};
+function preloadAssets(){
+  for (const [file] of ASSET_LIST) {
+    assetStatus[file] = 'loading';
+    const im = new Image();
+    im.onload = () => { assetStatus[file] = 'ok'; if (file === 'title_bg.png') $('titleBgImg').classList.add('loaded'); };
+    im.onerror = () => { assetStatus[file] = 'fallback'; };
+    im.src = file;
+  }
+}
+
+/* ===================== DOM Refs ===================== */
+const $ = id => document.getElementById(id);
+const bgImg = $('bgImg'), bgFallback = $('bgFallback'), bgDeco = $('bgDeco'), bgTag = $('bgTag');
+const charSlot = $('charSlot'), charImg = $('charImg'), charFallback = $('charFallback');
+const heroHud = $('heroHud'), heroHudName = $('heroHudName'), heroHearts = $('heroHearts');
+const speakerEl = $('speaker'), msgEl = $('msg'), nxEl = $('nx');
+const cmdWrap = $('cmdWrap'), cmdLabel = $('cmdLabel'), cmdHint = $('cmdHint'), cmdsEl = $('cmds');
+
+/* ===================== Visual Helpers (Image + Fallback) ===================== */
+function setBg(key){
+  const b = BACKGROUNDS[key] || BACKGROUNDS.campus;
+  bgFallback.style.background = b.grad;
+  bgTag.textContent = `${b.label}（${b.file}）`;
+  bgDeco.innerHTML = b.emojis.map((e, i) =>
+    `<span style="position:absolute;left:${12 + i * 24}%;top:${12 + (i % 2) * 16}%;font-size:${28 + (i % 2) * 8}px;opacity:.38">${e}</span>`
+  ).join('');
+
+  bgImg.classList.remove('loaded');
+  bgFallback.classList.remove('hidden');
+  bgImg.onload = () => { bgImg.classList.add('loaded'); bgFallback.classList.add('hidden'); };
+  bgImg.onerror = () => { bgImg.classList.remove('loaded'); bgFallback.classList.remove('hidden'); };
+  bgImg.src = b.file;
+}
+
+const EXPR_MAP = {
+  normal: { ic:'🙂', mouth:'M84 82 Q90 85 96 82' },
+  smile:  { ic:'😊', mouth:'M81 80 Q90 91 99 80' },
+  blush:  { ic:'😳', mouth:'M85 83 Q90 86 95 83' }
+};
+
+function showHeroine(hid, expr='normal', bounce=false){
+  if (!hid) {
+    charSlot.classList.remove('on');
+    heroHud.hidden = true;
+    return;
+  }
+  const h = HEROINES.find(x => x.id === hid);
+  if (!h) return;
+  const file = `${h.key}_${expr}.png`;
+  const ex = EXPR_MAP[expr] || EXPR_MAP.normal;
+
+  // Update fallback SVG silhouette styling
+  $('sg1').setAttribute('stop-color', h.colors[0]);
+  $('sg2').setAttribute('stop-color', h.colors[1]);
+  $('silHair').setAttribute('d', h.hairPath);
+  $('silMouth').setAttribute('d', ex.mouth);
+  $('silExpr').textContent = ex.ic;
+  $('silName').textContent = `${h.icon} ${h.name}`;
+  $('silFile').textContent = file;
+
+  // Try real image, seamlessly fall back to silhouette
+  charImg.classList.remove('loaded');
+  charFallback.classList.add('show');
+  charImg.onload = () => { charImg.classList.add('loaded'); charFallback.classList.remove('show'); };
+  charImg.onerror = () => { charImg.classList.remove('loaded'); charFallback.classList.add('show'); };
+  charImg.src = file;
+
+  charSlot.classList.add('on');
+  if (bounce) {
+    charSlot.classList.remove('bounce');
+    void charSlot.offsetWidth;
+    charSlot.classList.add('bounce');
+  }
+
+  // Heroine affinity hearts
+  const lv = G.aff[hid] || 0;
+  const filled = Math.min(5, Math.floor(lv / 20));
+  heroHudName.textContent = `${h.icon} ${h.name}`;
+  heroHearts.textContent = '♥'.repeat(filled) + '♡'.repeat(5 - filled) + ` (${lv})`;
+  heroHud.hidden = false;
+}
+
+function popFx(txt, col='#ff4f86'){
+  const sp = document.createElement('span');
+  sp.className = 'fPop';
+  sp.textContent = txt;
+  sp.style.left = (34 + Math.random() * 32) + '%';
+  sp.style.top = (36 + Math.random() * 24) + '%';
+  sp.style.color = col;
+  $('fxLayer').appendChild(sp);
+  setTimeout(() => sp.remove(), 1250);
+}
+
+let toastT = 0;
+function showToast(txt){
+  const el = $('toast');
+  el.textContent = txt;
+  el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), 2100);
+}
+
+/* ===================== Game State ===================== */
+let G = null;
+let auto = false;
+let autoTargetIdx = 0;
+let autoTimer = 0;
+let manualMode = false;
+
+function newGame(){
+  G = {
+    screen: 'play', // 'title' | 'play' | 'ending'
+    monthIdx: 0,    // 0..11 (Apr..Mar)
+    phase: 'weekday', // 'weekday' | 'holiday' | 'confess'
+    stats: { intel:20, sport:20, charm:20, care:20, hp:100, stress:10, money:15000 },
+    aff: { h1:10, h2:10, h3:10 },
+    spDone: { h1:0, h2:0, h3:0 }, // 0 -> 1 -> 2 special events seen
+    examsPassed: 0,
+    examFails: 0,
+    queue: [],      // dialogue queue: { sp, txt, hid, expr, bg, fx, onDone }
+    choices: null,  // current interactive buttons: { label, hint, col1, items:[{txt,sub,cls,tag,disabled,fn}] }
+    ending: null
+  };
+  $('titleOv').hidden = true;
+  $('endOv').hidden = true;
+  $('heroOv').hidden = true;
+  $('assetOv').hidden = true;
+  setBg('campus');
+  showHeroine(null);
+  updateHud();
+
+  pushTalk([
+    { sp:'ナレーション', txt:'4月――大学4年生、ラスト1年の幕が開いた！\n彼女いない歴＝年齢、残り単位もギリギリ……。', bg:'campus', hid:null },
+    { sp:'主人公', txt:'「このままじゃ『女″ぁぁぁ！！』と叫んで卒業……いや、最悪留年だ！\n学業・テニス・バイトを両立して、絶対に彼女をつくって卒業してみせる！」', bg:'campus', hid:null }
+  ], () => openTurn());
+}
+
+function clampStat(v){ return Math.max(0, Math.min(100, Math.round(v))); }
+
+function updateHud(){
+  if (!G) return;
+  const mo = MONTHS[Math.min(11, G.monthIdx)];
+  $('dateBadge').textContent = `${mo.label}（${mo.season}）`;
+  $('phaseBadge').textContent = G.phase === 'weekday' ? '📅 平日：育成' : G.phase === 'holiday' ? '✨ 休日：交流' : '🌸 卒業式';
+  $('moneyTxt').textContent = `💰 ${G.stats.money.toLocaleString()}円`;
+
+  const items = [
+    { k:'intel', n:'🧠知力', col:'#4a8ce8', v:G.stats.intel },
+    { k:'sport', n:'🏃運動', col:'#ff7b54', v:G.stats.sport },
+    { k:'charm', n:'✨魅力', col:'#ff4f86', v:G.stats.charm },
+    { k:'care',  n:'🤝気配', col:'#2eb872', v:G.stats.care },
+    { k:'hp',    n:'❤️体力', col:'#f0a820', v:G.stats.hp },
+    { k:'stress',n:'💢ｽﾄﾚｽ', col:G.stats.stress >= 70 ? '#e84855' : '#8a5ae0', v:G.stats.stress, stress:1 }
+  ];
+  $('statBars').innerHTML = items.map(it =>
+    `<div class="st${it.stress && it.v >= 70 ? ' stress-hi' : ''}">
+      <div class="sh"><span>${it.n}</span><b>${it.v}</b></div>
+      <div class="sb"><i style="width:${it.v}%;background:${it.col}"></i></div>
+    </div>`
+  ).join('');
+}
+
+/* ===================== Dialogue & Choice Engine ===================== */
+function pushTalk(lines, onFinish){
+  G.queue = lines.map((l, i) => ({
+    sp: l.sp || '',
+    txt: l.txt || '',
+    hid: l.hid !== undefined ? l.hid : null,
+    expr: l.expr || 'normal',
+    bg: l.bg || null,
+    fx: l.fx || null,
+    onDone: i === lines.length - 1 ? onFinish : null
+  }));
+  G.choices = null;
+  cmdWrap.hidden = true;
+  advanceTalk();
+}
+
+function advanceTalk(){
+  if (!G || G.screen !== 'play') return;
+  if (G.queue.length === 0) return;
+  const cur = G.queue.shift();
+  if (cur.bg) setBg(cur.bg);
+  if (cur.hid !== undefined) showHeroine(cur.hid, cur.expr, !!cur.fx);
+  if (cur.fx) popFx(cur.fx);
+  speakerEl.textContent = cur.sp;
+  msgEl.textContent = cur.txt;
+  updateHud();
+
+  if (G.queue.length > 0 || cur.onDone) {
+    nxEl.hidden = false;
+    G._pendingDone = cur.onDone || null;
+  } else {
+    nxEl.hidden = true;
+    G._pendingDone = null;
+  }
+}
+
+function onTapText(){
+  if (!G || G.screen !== 'play') return;
+  if (G.choices) return;
+  SFX.tap();
+  if (G.queue.length > 0) {
+    advanceTalk();
+  } else if (G._pendingDone) {
+    const fn = G._pendingDone;
+    G._pendingDone = null;
+    nxEl.hidden = true;
+    fn();
+  }
+}
+
+function showChoices(cfg){
+  G.choices = cfg;
+  nxEl.hidden = true;
+  cmdWrap.hidden = false;
+  cmdLabel.textContent = cfg.label || '選ぼう';
+  cmdHint.textContent = cfg.hint || '';
+  cmdsEl.className = cfg.col1 ? 'col1' : '';
+  cmdsEl.innerHTML = '';
+  cfg.items.forEach((it, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cbtn' + (it.cls ? ' ' + it.cls : '');
+    b.disabled = !!it.disabled;
+    b.innerHTML = `${it.tag ? `<span class="tag">${it.tag}</span>` : ''}<span>${it.txt}</span>${it.sub ? `<small>${it.sub}</small>` : ''}`;
+    b.onclick = () => {
+      userAct();
+      SFX.tap();
+      G.choices = null;
+      cmdWrap.hidden = true;
+      it.fn();
+    };
+    b.dataset.idx = idx;
+    cmdsEl.appendChild(b);
+  });
+}
+
+/* ===================== Turn Flow ===================== */
+function openTurn(){
+  const mo = MONTHS[G.monthIdx];
+  updateHud();
+  if (mo.final) {
+    G.phase = 'confess';
+    updateHud();
+    startGraduation();
+    return;
+  }
+  if (G.phase === 'weekday') {
+    setBg('campus');
+    showHeroine(null);
+    speakerEl.textContent = `${mo.label}・平日`;
+    msgEl.textContent = `${mo.note}\n今月のメイン行動を決めよう！（ストレスが高いと失敗しやすくなるぞ）`;
+    const failRate = G.stats.stress >= 90 ? 75 : G.stats.stress >= 70 ? 40 : G.stats.stress >= 50 ? 15 : 0;
+    showChoices({
+      label: '📅 平日：育成コマンド',
+      hint: failRate > 0 ? `⚠️ 失敗率 ${failRate}%` : '好調！',
+      items: [
+        { txt:'📚 学業（講義・図書館）', sub:'知力++ / ストレス+ / 栞と遭遇UP', cls:'blue', fn:()=>doWeekday('study') },
+        { txt:'🎾 テニスサークル',       sub:'運動++ 魅力+ / ひなたと遭遇UP', cls:'pink', fn:()=>doWeekday('tennis') },
+        { txt:'☕ アルバイト',           sub:'所持金+8,000 気配り++ / くるみUP', cls:'gold', fn:()=>doWeekday('baito') },
+        { txt:'🛌 休養・遊び',           sub:'体力++ ストレス大幅回復！', cls:'green', fn:()=>doWeekday('rest') }
+      ]
+    });
+  } else {
+    setBg('campus');
+    showHeroine(null);
+    speakerEl.textContent = `${mo.label}・休日`;
+    msgEl.textContent = '待ちに待った休日！ ヒロインにアプローチするか、資金や体力を整えよう。';
+    showChoices({
+      label: '✨ 休日コマンド',
+      hint: `所持金 ${G.stats.money.toLocaleString()}円`,
+      items: [
+        { txt:'💌 デートに誘う',   sub:'好感度大UP＆会話イベント！', cls:'pink', fn:()=>pickHeroine('date') },
+        { txt:'📱 連絡する',       sub:'0円で好感度UP＆ストレス微減', cls:'blue', fn:()=>pickHeroine('msg') },
+        { txt:'💼 休日シフト',     sub:'所持金+7,000 / 気配り+4', cls:'gold', fn:()=>doHolidayWork() },
+        { txt:'🎮 ゴロゴロ休養',   sub:'体力+35 / ストレス-30', cls:'green', fn:()=>doHolidayRest() }
+      ]
+    });
+  }
+}
+
+function checkFailure(){
+  const st = G.stats.stress;
+  const prob = st >= 90 ? 0.75 : st >= 70 ? 0.40 : st >= 50 ? 0.15 : 0;
+  return Math.random() < prob;
+}
+
+function doWeekday(kind){
+  const st = G.stats;
+  if (kind === 'rest') {
+    st.hp = clampStat(st.hp + 40);
+    st.stress = clampStat(st.stress - 38);
+    st.charm = clampStat(st.charm + 2);
+    SFX.up();
+    pushTalk([
+      { sp:'休養・遊び', txt:'昼まで爆睡してカラオケ＆温泉へ！\n「やっぱ大学生の特権はこれだよな……！」\n体力＋40、ストレス－38！', bg:'campus', hid:null, fx:'✨リフレッシュ' }
+    ], () => afterWeekday());
+    return;
+  }
+
+  if (checkFailure()) {
+    st.stress = clampStat(st.stress + 8);
+    st.hp = clampStat(st.hp - 12);
+    SFX.bad();
+    const jokes = {
+      study: '講義中に爆睡してしまい、起きたら知らない他学部の教室だった……！\nストレスが溜まりすぎている！ 休養しよう。',
+      tennis:'気合を入れて空振りし、ラケットだけ見事にネットを越えていった……！\nストレスが溜まりすぎている！ 休養しよう。',
+      baito: 'ホットコーヒーに氷を山盛りにしてしまい店長に土下座した……！\nストレスが溜まりすぎている！ 休養しよう。'
+    };
+    pushTalk([{ sp:'ドジ発動！', txt:jokes[kind], bg: kind === 'tennis' ? 'tennis' : kind === 'baito' ? 'baito' : 'campus', hid:null, fx:'💦失敗…' }], () => afterWeekday());
+    return;
+  }
+
+  if (kind === 'study') {
+    const gain = 11 + Math.floor(Math.random() * 5);
+    st.intel = clampStat(st.intel + gain);
+    st.care = clampStat(st.care + 3);
+    st.hp = clampStat(st.hp - 14);
+    st.stress = clampStat(st.stress + 14);
+    G.aff.h3 = clampStat(G.aff.h3 + 7);
+    SFX.up();
+    const lines = [
+      { sp:'学業（図書館）', txt:`集中してノートをまとめた！ 知力＋${gain}、気配り＋3。`, bg:'campus', hid:null, fx:`🧠+${gain}` }
+    ];
+    if (Math.random() < 0.72) {
+      const h = HEROINES[2], lv = Math.min(3, Math.floor(G.aff.h3 / 25));
+      G.aff.h3 = clampStat(G.aff.h3 + 5);
+      lines.push({ sp:h.name, txt:h.greet[lv] + '\n（栞の好感度が上がった！）', bg:'campus', hid:'h3', expr: lv >= 2 ? 'smile' : 'normal', fx:'♥UP' });
+    }
+    pushTalk(lines, () => checkSpecialAndContinue('h3', () => afterWeekday()));
+  } else if (kind === 'tennis') {
+    const gSp = 11 + Math.floor(Math.random() * 5);
+    const gCh = 7 + Math.floor(Math.random() * 4);
+    st.sport = clampStat(st.sport + gSp);
+    st.charm = clampStat(st.charm + gCh);
+    st.hp = clampStat(st.hp - 16);
+    st.stress = clampStat(st.stress + 10);
+    G.aff.h1 = clampStat(G.aff.h1 + 7);
+    SFX.up();
+    const lines = [
+      { sp:'テニスサークル', txt:`汗だくでラリー練習！ 運動＋${gSp}、魅力＋${gCh}。`, bg:'tennis', hid:null, fx:`🎾+${gSp}` }
+    ];
+    if (Math.random() < 0.75) {
+      const h = HEROINES[0], lv = Math.min(3, Math.floor(G.aff.h1 / 25));
+      G.aff.h1 = clampStat(G.aff.h1 + 5);
+      lines.push({ sp:h.name, txt:h.greet[lv] + '\n（ひなたの好感度が上がった！）', bg:'tennis', hid:'h1', expr: lv >= 2 ? 'smile' : 'normal', fx:'♥UP' });
+    }
+    pushTalk(lines, () => checkSpecialAndContinue('h1', () => afterWeekday()));
+  } else if (kind === 'baito') {
+    const pay = 8000 + Math.floor(st.care / 20) * 1000;
+    const gCa = 10 + Math.floor(Math.random() * 5);
+    st.money += pay;
+    st.care = clampStat(st.care + gCa);
+    st.charm = clampStat(st.charm + 3);
+    st.hp = clampStat(st.hp - 15);
+    st.stress = clampStat(st.stress + 13);
+    G.aff.h2 = clampStat(G.aff.h2 + 7);
+    SFX.up();
+    const lines = [
+      { sp:'アルバイト（駅前カフェ）', txt:`笑顔で接客をこなした！ 所持金＋${pay.toLocaleString()}円、気配り＋${gCa}。`, bg:'baito', hid:null, fx:`💰+${pay}` }
+    ];
+    if (Math.random() < 0.75) {
+      const h = HEROINES[1], lv = Math.min(3, Math.floor(G.aff.h2 / 25));
+      G.aff.h2 = clampStat(G.aff.h2 + 5);
+      lines.push({ sp:h.name, txt:h.greet[lv] + '\n（くるみの好感度が上がった！）', bg:'baito', hid:'h2', expr: lv >= 2 ? 'smile' : 'normal', fx:'♥UP' });
+    }
+    pushTalk(lines, () => checkSpecialAndContinue('h2', () => afterWeekday()));
+  }
+}
+
+function afterWeekday(){
+  const mo = MONTHS[G.monthIdx];
+  if (mo.exam) {
+    runExam(mo.exam, () => { G.phase = 'holiday'; openTurn(); });
+  } else {
+    G.phase = 'holiday';
+    openTurn();
+  }
+}
+
+function runExam(num, next){
+  const req = num === 1 ? 35 : 60;
+  const score = Math.min(100, Math.round(G.stats.intel * 1.15 + (G.stats.stress < 50 ? 8 : -8)));
+  const pass = G.stats.intel >= req || score >= 60;
+  if (pass) {
+    G.examsPassed++;
+    G.stats.charm = clampStat(G.stats.charm + 6);
+    G.aff.h3 = clampStat(G.aff.h3 + (score >= 85 ? 12 : 6));
+    SFX.love();
+    const lines = [
+      { sp:`📝 ${num === 1 ? '前期' : '後期'}期末試験 結果発表`, txt:`結果は…… ${score}点！！ 見事合格だ！\n${score >= 85 ? '学年トップクラスの高得点にキャンパスがざわめく！ 魅力＋6、栞の好感度＋12！' : '無事に単位を確保した！ 魅力＋6、栞の好感度＋6！'}`, bg:'campus', hid: score >= 80 ? 'h3' : null, expr:'smile', fx:`💯${score}点!` }
+    ];
+    if (score >= 80) lines.push({ sp:'黒川 栞', txt:'「やるじゃない。見直したわ……今度、私のおすすめの本を貸してあげる。」', bg:'campus', hid:'h3', expr:'blush' });
+    pushTalk(lines, next);
+  } else {
+    G.examFails++;
+    G.stats.stress = clampStat(G.stats.stress + 15);
+    SFX.bad();
+    pushTalk([
+      { sp:`📝 ${num === 1 ? '前期' : '後期'}期末試験 結果発表`, txt:`結果は…… ${score}点（赤点）……！\n「やばい、単位が……！」\n${num === 1 ? '後期試験までに知力を60以上にしないと留年の危機だ！' : '卒業単位が足りず、暗雲が立ちこめる……！'}`, bg:'campus', hid:null, fx:'😱赤点' }
+    ], next);
+  }
+}
+
+/* ===================== Holiday Actions (Date / Message / Work / Rest) ===================== */
+function pickHeroine(mode){
+  speakerEl.textContent = mode === 'date' ? '💌 デートに誘う' : '📱 連絡する';
+  msgEl.textContent = mode === 'date' ? '誰をデートに誘う？（好みステータスが高いと好感度ボーナス！）' : '誰にメッセージを送ろう？';
+  showChoices({
+    label: mode === 'date' ? 'デート相手を選ぼう' : '連絡相手を選ぼう',
+    col1: true,
+    items: [
+      ...HEROINES.map(h => {
+        const cost = mode === 'date' ? h.dateSpots[0].cost : 0;
+        const lv = G.aff[h.id];
+        return {
+          txt: `${h.icon} ${h.name}（好感度 ${lv}）`,
+          sub: `${h.role} ／ 好み：${h.prefText}` + (mode === 'date' ? ` ／ 費用：0〜${Math.max(...h.dateSpots.map(s=>s.cost)).toLocaleString()}円` : ' ／ 無料'),
+          cls: h.id === 'h1' ? 'pink' : h.id === 'h2' ? 'gold' : 'blue',
+          fn: () => mode === 'date' ? startDate(h) : sendMsg(h)
+        };
+      }),
+      { txt:'← もどる', sub:'休日コマンド選択へ', fn:()=>openTurn() }
+    ]
+  });
+}
+
+function startDate(h){
+  const spot = (G.stats.money >= h.dateSpots[1].cost && Math.random() < 0.65) ? h.dateSpots[1]
+             : (G.stats.money >= h.dateSpots[0].cost ? h.dateSpots[0] : h.dateSpots.find(s => s.cost === 0) || h.dateSpots[0]);
+  if (G.stats.money < spot.cost) {
+    SFX.bad();
+    pushTalk([{ sp:'財布ピンチ！', txt:`財布を開いたらレシートとポイントカードしかなかった……！（必要：${spot.cost.toLocaleString()}円）\nまずはバイトでデート代を稼ごう！`, bg:'campus', hid:null, fx:'💸金欠' }], () => openTurn());
+    return;
+  }
+  G.stats.money -= spot.cost;
+  G.stats.stress = clampStat(G.stats.stress - 14);
+  G.stats.hp = clampStat(G.stats.hp - 8);
+  setBg(spot.bg);
+  showHeroine(h.id, 'smile', true);
+  const ev = h.dateEvents[Math.floor(Math.random() * h.dateEvents.length)];
+  speakerEl.textContent = `${h.name}（${spot.name}）`;
+  msgEl.textContent = ev.q;
+  showChoices({
+    label: '💬 会話の返事を選ぼう',
+    col1: true,
+    items: ev.opts.map(op => ({
+      txt: op.txt,
+      cls: 'pink',
+      fn: () => {
+        const statBonus = Math.floor((G.stats[h.prefStat] + G.stats.charm) / 38);
+        const gain = op.delta > 0 ? op.delta + statBonus : op.delta;
+        G.aff[h.id] = clampStat(G.aff[h.id] + gain);
+        if (gain > 0) SFX.love(); else SFX.bad();
+        pushTalk([
+          { sp:h.name, txt:op.res + `\n（好感度 ${gain >= 0 ? '+' : ''}${gain}！）`, bg:spot.bg, hid:h.id, expr:op.expr, fx: gain > 0 ? `♥+${gain}` : `💔${gain}` }
+        ], () => checkSpecialAndContinue(h.id, () => finishMonth()));
+      }
+    }))
+  });
+}
+
+function sendMsg(h){
+  G.stats.stress = clampStat(G.stats.stress - 10);
+  setBg('campus');
+  showHeroine(h.id, 'normal', true);
+  speakerEl.textContent = `📱 ${h.name}へのメッセージ`;
+  msgEl.textContent = `${h.name}にメッセージを送る。どんな文面にする？`;
+  const choices = [
+    { txt:'「お疲れさま！今度おすすめのお店行かない？」（王道）', d:8, ex:'smile', rep:`${h.name}から即レスが来た！\n「わっ、ぜひ行こう！ 楽しみにしてるね！」` },
+    { txt:'「空が青いね。君のことも思い出してた」（ちょっとポエム）', d:5, ex:'blush', rep:`${h.name}から返信が来た！\n「ふふ、急になに？ でもちょっと照れるかも……」` },
+    { txt:'「『女″ぁ！』とだけ送る」（謎の送信ミス）', d:-2, ex:'normal', rep:`${h.name}から既読スルーのあと「？ 乗っ取り？」と返ってきた……！` }
+  ];
+  showChoices({
+    label: '📱 送信内容を選ぼう',
+    col1: true,
+    items: choices.map(c => ({
+      txt: c.txt,
+      cls: 'blue',
+      fn: () => {
+        G.aff[h.id] = clampStat(G.aff[h.id] + c.d);
+        if (c.d > 0) SFX.up(); else SFX.bad();
+        pushTalk([{ sp:'返信あり！', txt:c.rep + `\n（好感度 ${c.d >= 0 ? '+' : ''}${c.d}、ストレス－10）`, bg:'campus', hid:h.id, expr:c.ex, fx: c.d > 0 ? `♥+${c.d}` : '💦既読' }], () => checkSpecialAndContinue(h.id, () => finishMonth()));
+      }
+    }))
+  });
+}
+
+function doHolidayWork(){
+  G.stats.money += 7000;
+  G.stats.care = clampStat(G.stats.care + 4);
+  G.stats.stress = clampStat(G.stats.stress + 8);
+  G.stats.hp = clampStat(G.stats.hp - 10);
+  SFX.up();
+  pushTalk([{ sp:'休日シフト', txt:'休日の単発バイトでしっかり稼いだ！\n所持金＋7,000円、気配り＋4！', bg:'baito', hid:null, fx:'💰+7000' }], () => finishMonth());
+}
+
+function doHolidayRest(){
+  G.stats.hp = clampStat(G.stats.hp + 35);
+  G.stats.stress = clampStat(G.stats.stress - 30);
+  SFX.up();
+  pushTalk([{ sp:'休養', txt:'部屋でゴロゴロして英気を養った！\n体力＋35、ストレス－30！', bg:'campus', hid:null, fx:'🛌回復' }], () => finishMonth());
+}
+
+function checkSpecialAndContinue(hid, next){
+  const h = HEROINES.find(x => x.id === hid);
+  const lv = G.aff[hid];
+  if (lv >= 45 && G.spDone[hid] < 1) {
+    G.spDone[hid] = 1;
+    SFX.love();
+    showToast(`✨ ${h.special1.title}`);
+    pushTalk(
+      h.special1.lines.map(([sp, txt, ex]) => ({ sp, txt, bg:h.special1.bg, hid: sp === '主人公' ? hid : hid, expr:ex })),
+      next
+    );
+    return;
+  }
+  if (lv >= 75 && G.spDone[hid] < 2) {
+    G.spDone[hid] = 2;
+    SFX.love();
+    showToast(`💖 ${h.special2.title}`);
+    pushTalk(
+      h.special2.lines.map(([sp, txt, ex]) => ({ sp, txt, bg:h.special2.bg, hid, expr:ex })),
+      next
+    );
+    return;
+  }
+  next();
+}
+
+function finishMonth(){
+  const mo = MONTHS[G.monthIdx];
+  // Seasonal bonus event with top heroine!
+  if (mo.special) {
+    const top = [...HEROINES].sort((a, b) => G.aff[b.id] - G.aff[a.id])[0];
+    if (G.aff[top.id] >= 30) {
+      const evMap = {
+        summer: { title:'🎆 夏祭りイベント', bg:'cafe',  txt:`浴衣姿の${top.name}と花火大会へ！\n夜空の大輪の下、2人の距離が一気に縮まった！（好感度＋10）` },
+        fes:    { title:'🎪 学園祭イベント', bg:'campus',txt:`${top.name}と模擬店を回って大はしゃぎ！\n「来年もまた一緒に来たいね」と笑い合った！（好感度＋10）` },
+        xmas:   { title:'🎄 聖夜イベント',   bg:'cafe',  txt:`イルミネーションの下で${top.name}とプレゼント交換！\n「今日のこと、一生忘れないよ」（好感度＋12）` },
+        val:    { title:'🍫 バレンタイン',   bg:'campus',txt:`${top.name}から手作りチョコを受け取った！\n「……卒業式の日、話したいことがあるの」（好感度＋12）` }
+      };
+      const ev = evMap[mo.special];
+      const add = (mo.special === 'xmas' || mo.special === 'val') ? 12 : 10;
+      G.aff[top.id] = clampStat(G.aff[top.id] + add);
+      SFX.love();
+      pushTalk([{ sp:ev.title, txt:ev.txt, bg:ev.bg, hid:top.id, expr:'blush', fx:`💖+${add}` }], () => {
+        G.monthIdx++;
+        G.phase = 'weekday';
+        openTurn();
+      });
+      return;
+    }
+  }
+  G.monthIdx++;
+  G.phase = 'weekday';
+  openTurn();
+}
+
+/* ===================== Graduation & Multi-Endings ===================== */
+function startGraduation(){
+  setBg('campus');
+  showHeroine(null);
+  // Check graduation credit requirement (must not have failed both exams and need intel >= 45 or passed exam 2)
+  const failedGrad = (G.examFails >= 2) || (G.stats.intel < 40 && G.examsPassed === 0);
+  if (failedGrad) {
+    pushTalk([
+      { sp:'3月・単位発表掲示板', txt:'卒業判定の掲示板の前――。\n俺の学籍番号を探すが……どこにも見当たらない！！', bg:'campus', hid:null },
+      { sp:'教授', txt:'「あぁ前田くん、卒業単位が4単位足りてないよ。来年もよろしくね！」', bg:'campus', hid:null, fx:'😱留年!' }
+    ], () => triggerEnding('bad_repeat'));
+    return;
+  }
+
+  pushTalk([
+    { sp:'3月・卒業式当日', txt:'ついにやってきた卒業式――単位も無事クリアした！\nあとは……この1年間で想いを寄せた相手に、告白するだけだ！', bg:'campus', hid:null }
+  ], () => {
+    speakerEl.textContent = '🌸 運命の告白';
+    msgEl.textContent = '誰に想いを伝える？（好感度80以上＋好みステータス50以上で成功！）';
+    showChoices({
+      label: '💖 告白する相手を選ぼう',
+      col1: true,
+      items: [
+        ...HEROINES.map(h => {
+          const lv = G.aff[h.id];
+          const ok = lv >= 80 && G.stats[h.prefStat] >= 45;
+          return {
+            txt: `${h.icon} ${h.name} に告白する`,
+            sub: `好感度 ${lv}/80 ／ ${h.prefText} ${G.stats[h.prefStat]}/45`,
+            cls: ok ? 'pink' : '',
+            tag: ok ? '勝算あり!' : '',
+            fn: () => attemptConfess(h)
+          };
+        }),
+        { txt:'🍂 誰にも告白せず、一人で帰る', sub:'清々しくぼっち卒業する', fn:()=>triggerEnding('bad_alone') }
+      ]
+    });
+  });
+}
+
+function attemptConfess(h){
+  const ok = G.aff[h.id] >= 80 && G.stats[h.prefStat] >= 45;
+  if (ok) {
+    SFX.happy();
+    pushTalk([
+      { sp:'主人公', txt:`「${h.name}さん！ ずっと好きでした！ 俺と付き合ってください！」`, bg:h.spot, hid:h.id, expr:'blush' },
+      { sp:h.name, txt:'「……はいっ！ 私も、ずっとその言葉を待ってました！」', bg:h.spot, hid:h.id, expr:'smile', fx:'💖成立!' }
+    ], () => triggerEnding(h.id));
+  } else {
+    SFX.bad();
+    pushTalk([
+      { sp:'主人公', txt:`「${h.name}さん！ 俺と付き合ってください！」`, bg:h.spot, hid:h.id, expr:'normal' },
+      { sp:h.name, txt:'「えっ……ごめんなさい、いいお友達だと思ってました……！」', bg:h.spot, hid:h.id, expr:'normal', fx:'💔撃沈' }
+    ], () => triggerEnding('bad_alone'));
+  }
+}
+
+function triggerEnding(endId){
+  G.screen = 'ending';
+  G.ending = endId;
+  save.plays = (save.plays || 0) + 1;
+  save.endings[endId] = (save.endings[endId] || 0) + 1;
+  storeSave();
+
+  const isHappy = endId === 'h1' || endId === 'h2' || endId === 'h3';
+  const badge = $('endBadge');
+  badge.className = 'endBadge ' + (isHappy ? 'happy' : 'bad');
+  badge.textContent = isHappy ? '💖 HAPPY ENDING' : '🍂 BAD ENDING';
+
+  if (isHappy) {
+    const h = HEROINES.find(x => x.id === endId);
+    showHeroine(h.id, 'blush', true);
+    $('endTitle').textContent = h.endTitle;
+    $('endShout').hidden = true;
+    $('endStory').textContent = h.endText;
+    SFX.happy();
+  } else if (endId === 'bad_repeat') {
+    showHeroine(null);
+    $('endTitle').textContent = 'BAD END「大学5年生へようこそ！」';
+    $('endShout').hidden = false;
+    $('endShout').textContent = '留年だぁぁ！！';
+    $('endStory').textContent = '卒業式でみんなが袴やスーツで笑い合う中、俺だけが履修登録シラバスを握りしめていた。\n\n「……もう1年、青春できるってことだよな！！」\n\nキャンパスの春風に、むなしい強がりが吸い込まれていった。';
+    SFX.shout();
+  } else {
+    showHeroine(null);
+    $('endTitle').textContent = 'BAD END「ぼっち卒業エンド」';
+    $('endShout').hidden = false;
+    $('endShout').textContent = '女″ぁぁぁ！！';
+    $('endStory').textContent = '単位は取った。卒業証書も受け取った。……だが、となりには誰もいない。\n\n桜並木の下で、カップルたちを横目に俺は空へ向かって叫んだ。\n\n「女″ぁぁぁぁぁ！！！」\n\n……こうして伝説は、38歳の婚活（『女゛ぁ！3』）へと続くのかもしれない。';
+    SFX.shout();
+  }
+
+  const collected = Object.keys(save.endings).length;
+  $('endStats').innerHTML = `
+    <div>知力/運動<b>${G.stats.intel} / ${G.stats.sport}</b></div>
+    <div>魅力/気配<b>${G.stats.charm} / ${G.stats.care}</b></div>
+    <div>ED回収<b>${collected} / 5種</b></div>
+  `;
+  $('endOv').hidden = false;
+  autoTimer = 0;
+}
+
+/* ===================== TAS Auto Mode (Clears all 3 Heroines in Rotation!) ===================== */
+function tickAuto(dt){
+  if (!auto) return;
+  autoTimer += dt;
+
+  // Title screen -> start immediately
+  if (!$('titleOv').hidden) {
+    if (autoTimer >= 0.35) { autoTimer = 0; newGame(); }
+    return;
+  }
+  // Ending screen -> advance to next heroine target automatically
+  if (!$('endOv').hidden) {
+    if (autoTimer >= 2.4) {
+      autoTimer = 0;
+      autoTargetIdx = (autoTargetIdx + 1) % 3;
+      save.autoIdx = autoTargetIdx;
+      newGame();
+    }
+    return;
+  }
+  if (!G || G.screen !== 'play') return;
+
+  // Fast dialogue progression
+  if (!G.choices) {
+    if (autoTimer >= 0.22) { autoTimer = 0; onTapText(); }
+    return;
+  }
+
+  // Smart optimal choice for current target heroine (h1, h2, or h3)!
+  if (autoTimer < 0.28) return;
+  autoTimer = 0;
+
+  const target = HEROINES[autoTargetIdx];
+  const items = G.choices.items;
+  const pickIdx = chooseBestAutoIdx(target, items);
+  const chosen = items[pickIdx] || items[0];
+  if (chosen && !chosen.disabled) {
+    G.choices = null;
+    cmdWrap.hidden = true;
+    chosen.fn();
+  }
+}
+
+function chooseBestAutoIdx(target, items){
+  const lbl = G.choices.label || '';
+  const st = G.stats;
+
+  // 1) Weekday育成: keep stress < 50, pass exams (intel >= 40 by Jul, >= 62 by Jan), then raise target's spot!
+  if (lbl.includes('平日')) {
+    if (st.stress >= 52 || st.hp <= 25) return 3; // rest
+    if (G.monthIdx <= 3 && st.intel < 40) return 0; // pass exam 1
+    if (G.monthIdx >= 6 && G.monthIdx <= 9 && st.intel < 62) return 0; // pass exam 2
+    if (st.money < 4000) return 2; // earn date money
+    if (target.id === 'h1') return 1; // tennis
+    if (target.id === 'h2') return 2; // baito
+    return 0; // study
+  }
+  // 2) Holiday: date target if affordable, else work or rest
+  if (lbl.includes('休日')) {
+    if (st.stress >= 58) return 3; // rest
+    if (st.money < 4000) return 2; // holiday work
+    return 0; // date!
+  }
+  // 3) Pick heroine (Date / Message / Confess)
+  if (lbl.includes('相手を選ぼう')) {
+    const idx = HEROINES.findIndex(x => x.id === target.id);
+    if (idx >= 0 && items[idx] && !items[idx].disabled) return idx;
+  }
+  // 4) Conversation choices: always pick index 0 (the optimal response!)
+  return 0;
+}
+
+/* ===================== Modals & UI Rendering ===================== */
+function renderTitleRec(){
+  const cnt = Object.keys(save.endings || {}).length;
+  const labels = { h1:'🎾ひなた', h2:'☕くるみ', h3:'📚栞', bad_repeat:'📉留年', bad_alone:'🍂ぼっち' };
+  const got = Object.keys(save.endings || {}).map(k => labels[k]).filter(Boolean).join(' ');
+  $('titleRec').innerHTML = `エンディング回収：<b>${cnt} / 5種</b>（プレイ ${save.plays || 0}回）${got ? `<br>${got}` : ''}`;
+}
+
+function openHeroModal(){
+  if (!G) return;
+  $('heroList').innerHTML = HEROINES.map(h => {
+    const lv = G.aff[h.id] || 0;
+    const hearts = '♥'.repeat(Math.min(5, Math.floor(lv / 20))) + '♡'.repeat(5 - Math.min(5, Math.floor(lv / 20)));
+    const file = `${h.key}_normal.png`;
+    return `<div class="hItem">
+      <div class="hAv" style="background:linear-gradient(135deg,${h.colors[0]},${h.colors[1]})">
+        <span>${h.icon}</span>
+        <img src="${file}" alt="" onerror="this.style.display='none'">
+      </div>
+      <div class="hInfo">
+        <b>${h.name}</b> <span style="color:var(--pink);font-size:12px">${hearts} (${lv})</span>
+        <small>${h.role} ／ 出現：${h.spotName} ／ 好み：${h.prefText}</small>
+        <div class="hBar"><i style="width:${lv}%"></i></div>
+      </div>
+    </div>`;
+  }).join('');
+  $('heroOv').hidden = false;
+}
+
+function openAssetModal(){
+  $('assetTbl').innerHTML = `<tr><th>ファイル名</th><th>用途</th><th>状態</th></tr>` +
+    ASSET_LIST.map(([f, desc]) => {
+      const st = assetStatus[f] === 'ok' ? '✅ 読込済' : '🎨 仮表示';
+      return `<tr><td><code>${f}</code></td><td>${desc}</td><td>${st}</td></tr>`;
+    }).join('');
+  $('assetOv').hidden = false;
+}
+
+function syncSnd(){
+  $('sndBtn').setAttribute('aria-pressed', save.snd ? 'true' : 'false');
+  $('sndBtn').textContent = save.snd ? '🔊' : '🔇';
+}
+function setAuto(on){
+  auto = !!on;
+  $('autoBtn').setAttribute('aria-pressed', auto ? 'true' : 'false');
+  autoTimer = 0;
+  if (auto) {
+    showToast(`🤖 オート ON（目標：${HEROINES[autoTargetIdx].name}）`);
+    if (!$('titleOv').hidden) newGame();
+  } else {
+    showToast('👤 手動モード');
+  }
+}
+function userAct(){
+  ensureAudio();
+  if (auto) setAuto(false);
+}
+
+/* ===================== Event Listeners ===================== */
+$('startBtn').onclick = () => { userAct(); SFX.tap(); newGame(); };
+$('autoStartBtn').onclick = () => { ensureAudio(); setAuto(true); };
+$('assetGuideBtn').onclick = () => { SFX.tap(); openAssetModal(); };
+$('assetClose').onclick = $('assetClose2').onclick = () => { $('assetOv').hidden = true; };
+$('heroBtn').onclick = () => { userAct(); SFX.tap(); openHeroModal(); };
+$('heroClose').onclick = $('heroClose2').onclick = () => { $('heroOv').hidden = true; };
+$('autoBtn').onclick = () => { ensureAudio(); setAuto(!auto); };
+$('sndBtn').onclick = () => { save.snd = save.snd ? 0 : 1; storeSave(); syncSnd(); if (save.snd) ensureAudio(); };
+$('tbox').onclick = () => { userAct(); onTapText(); };
+$('endRetryBtn').onclick = () => { userAct(); SFX.tap(); newGame(); };
+$('endTitleBtn').onclick = () => { userAct(); $('endOv').hidden = true; $('titleOv').hidden = false; renderTitleRec(); };
+
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'o') { ensureAudio(); setAuto(!auto); return; }
+  if (k === 'm') { $('sndBtn').click(); return; }
+  if (k === ' ' || k === 'enter') {
+    if (!$('titleOv').hidden) { $('startBtn').click(); return; }
+    if (G && G.screen === 'play' && !G.choices) { e.preventDefault(); userAct(); onTapText(); }
+  }
+  if (G && G.choices && k >= '1' && k <= '4') {
+    const idx = Number(k) - 1;
+    const btn = cmdsEl.children[idx];
+    if (btn && !btn.disabled) btn.click();
+  }
+});
+
+/* ===================== Test Hook ===================== */
+window.__onna4 = {
+  state(){
+    return {
+      auto, autoTarget: HEROINES[autoTargetIdx].id,
+      titleOpen: !$('titleOv').hidden,
+      endOpen: !$('endOv').hidden,
+      screen: G ? G.screen : 'title',
+      month: G ? MONTHS[Math.min(11, G.monthIdx)].label : null,
+      phase: G ? G.phase : null,
+      stats: G ? { ...G.stats } : null,
+      aff: G ? { ...G.aff } : null,
+      examsPassed: G ? G.examsPassed : 0,
+      examFails: G ? G.examFails : 0,
+      ending: G ? G.ending : null,
+      endingsCollected: Object.keys(save.endings || {}),
+      assetStatus: { ...assetStatus }
+    };
+  },
+  step(totalSec, dt=0.05){
+    let rem = totalSec;
+    while (rem > 0) {
+      const d = Math.min(dt, rem);
+      tickAuto(d);
+      rem -= d;
+    }
+    return this.state();
+  },
+  setAuto,
+  setAutoTarget(i){ autoTargetIdx = ((i % 3) + 3) % 3; },
+  manual(v=true){ manualMode = v; },
+  start: newGame,
+  resetSave(){ save = { snd:1, endings:{}, plays:0, autoIdx:0 }; storeSave(); renderTitleRec(); }
+};
+
+/* ===================== Boot ===================== */
+preloadAssets();
+syncSnd();
+renderTitleRec();
+setBg('campus');
+
+let lastTs = 0;
+function loop(ts){
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  if (!manualMode) tickAuto(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  // iPhone Safari: a touch that starts at the left/right edge would become the "go back" swipe
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  // back gesture / back button: the first one stays in the game, a second one within 2.5s leaves
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
