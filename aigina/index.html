@@ -1,0 +1,2336 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>バルバルークの星 ― アイギーナ風探索アクション ―</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+:root{
+  --bg:#0d1024;
+  --panel:#171c3a;
+  --panel2:#222952;
+  --ink:#f7f4eb;
+  --mute:#9aa6cf;
+  --gold:#ffd24c;
+  --cyan:#5ce1e6;
+  --rose:#ff6b81;
+  --mint:#5de39a;
+  --line:#343f78;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{
+  margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  touch-action:manipulation;overflow-x:hidden;
+}
+.app{
+  max-width:760px;margin:0 auto;padding:8px 10px 16px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:6px 10px;
+}
+.hdr-left{display:flex;align-items:center;gap:8px;min-width:0}
+.back-btn{
+  display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+  color:var(--gold);background:var(--panel2);border:1.5px solid var(--line);
+  padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;
+}
+.title{
+  font-size:15px;font-weight:900;letter-spacing:.03em;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;color:#fff;
+}
+.title small{font-size:11px;color:var(--cyan);font-weight:700;margin-left:4px}
+.hdr-right{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.pill-btn{
+  appearance:none;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-family:inherit;
+}
+.pill-btn[aria-pressed="true"]{
+  background:linear-gradient(135deg,#2a5470,#1e7e6c);border-color:var(--mint);color:#fff;
+  box-shadow:0 0 10px rgba(93,227,154,.35);
+}
+.pill-btn:active{transform:scale(.96)}
+
+.hud{
+  display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px 10px;
+  font-size:12px;font-weight:800;
+}
+.hud-stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stat-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(13,16,36,.65);padding:3px 8px;border-radius:8px;border:1px solid #2b3568}
+.hp-bar{display:inline-flex;gap:3px;align-items:center}
+.hp-pip{width:9px;height:11px;border-radius:2px;background:#2f365e;border:1px solid #4d588e}
+.hp-pip.on{background:linear-gradient(180deg,#ff8095,#e83c59);border-color:#ffb3c0;box-shadow:0 0 4px rgba(255,107,129,.55)}
+.hud-collect{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.slot-row{display:flex;align-items:center;gap:3px;background:rgba(13,16,36,.65);padding:3px 7px;border-radius:8px;border:1px solid #2b3568}
+.slot-label{font-size:10px;color:var(--mute);margin-right:2px}
+.slot-icon{
+  width:20px;height:20px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;background:#1d2448;border:1px solid #35417a;opacity:.32;filter:grayscale(1);
+}
+.slot-icon.got{opacity:1;filter:none;border-color:var(--gold);background:#2d3469;box-shadow:0 0 6px rgba(255,210,76,.35)}
+
+.stage-wrap{
+  position:relative;width:100%;aspect-ratio:5/3;background:#070914;
+  border:2px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 10px 28px rgba(0,0,0,.45);
+}
+canvas#cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+
+.msg-bar{
+  background:var(--panel);border:1.5px solid var(--line);border-radius:10px;
+  padding:6px 10px;font-size:12.5px;font-weight:700;color:var(--ink);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;
+}
+.msg-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.area-badge{
+  font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;
+  background:var(--panel2);color:var(--gold);border:1px solid var(--line);white-space:nowrap;
+}
+
+.controls{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:4px 2px;
+}
+.pad-left,.pad-right{display:flex;align-items:center;gap:8px}
+.ctrl-btn{
+  appearance:none;border:2px solid #445299;background:linear-gradient(180deg,#293368,#1b2248);
+  color:#fff;font-family:inherit;font-weight:900;border-radius:14px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;
+  box-shadow:0 4px 0 #10142e;touch-action:none;
+}
+.ctrl-btn:active,.ctrl-btn.active{transform:translateY(3px);box-shadow:0 1px 0 #10142e;border-color:var(--cyan);background:#2d3d7a}
+.btn-dir{width:64px;height:54px;font-size:20px}
+.btn-act{width:66px;height:54px;font-size:12px;border-color:#786832;background:linear-gradient(180deg,#4a3f1e,#2c2511)}
+.btn-act.active{border-color:var(--gold)}
+.btn-jmp{width:68px;height:54px;font-size:13px;border-color:#347d67;background:linear-gradient(180deg,#23594a,#15382e)}
+.btn-hi{width:64px;height:54px;font-size:13px;border-color:#7a4365;background:linear-gradient(180deg,#5b2d4a,#36192c)}
+.ctrl-btn small{font-size:9.5px;color:rgba(255,255,255,.7);font-weight:700;margin-top:2px}
+
+.key-hint{
+  text-align:center;font-size:11px;color:var(--mute);line-height:1.4;
+}
+
+/* Overlays */
+.overlay{
+  position:absolute;inset:0;background:rgba(9,12,28,.88);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:12px;z-index:10;
+}
+.overlay[hidden]{display:none}
+.card{
+  width:100%;max-width:520px;max-height:100%;overflow-y:auto;
+  background:linear-gradient(180deg,#1b2247,#121734);border:2px solid var(--gold);
+  border-radius:16px;padding:14px 16px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.6);
+}
+.card h1,.card h2{margin:0 0 6px;font-size:21px;color:var(--gold);line-height:1.25}
+.card p{margin:6px 0;font-size:12.5px;line-height:1.55;color:#e6ebff}
+.rule-box{
+  text-align:left;background:rgba(10,14,32,.65);border:1px solid var(--line);
+  border-radius:10px;padding:8px 10px;margin:8px 0;font-size:11.5px;line-height:1.5;color:#d6defa;
+}
+.rule-box b{color:var(--cyan)}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.main-btn{
+  appearance:none;border:0;border-radius:999px;padding:9px 20px;font-size:14px;font-weight:900;
+  cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#ffd85b,#eba823);color:#1d1504;
+  box-shadow:0 4px 0 #8d6109;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.main-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8d6109}
+.sub-btn{
+  appearance:none;border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;
+  font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;background:var(--panel2);
+  color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.best-line{font-size:11.5px;color:var(--mint);font-weight:800;margin-top:4px}
+
+.modal-list{display:flex;flex-direction:column;gap:6px;margin:8px 0;text-align:left}
+.shop-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:rgba(13,17,38,.78);border:1px solid var(--line);border-radius:10px;padding:7px 10px;
+}
+.shop-item .info{flex:1;min-width:0}
+.shop-item .info b{font-size:12.5px;color:#fff;display:block}
+.shop-item .info small{font-size:11px;color:var(--mute)}
+.shop-go{
+  appearance:none;border:0;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:900;
+  background:var(--gold);color:#201604;cursor:pointer;white-space:nowrap;font-family:inherit;
+}
+.shop-go:disabled{opacity:.4;cursor:not-allowed}
+
+.note-grid{display:grid;grid-template-columns:1fr;gap:5px;text-align:left;margin:8px 0;font-size:11.5px}
+.note-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:rgba(13,17,38,.75);border:1px solid var(--line);border-radius:8px;padding:6px 9px;
+}
+
+@media (max-width:480px){
+  .app{padding:6px 6px 12px;gap:6px}
+  .title{font-size:13.5px}
+  .title small{display:none}
+  .hdr{padding:5px 8px}
+  .hud{grid-template-columns:1fr;gap:4px;padding:5px 8px;font-size:11px}
+  .hud-collect{justify-content:flex-start}
+  .btn-dir{width:56px;height:54px;font-size:20px}
+  .btn-act,.btn-jmp,.btn-hi{width:64px;height:54px;font-size:13px;white-space:nowrap}
+  .ctrl-btn small{display:none}
+  .pad-left,.pad-right{gap:5px}
+  .key-hint{display:none}
+  .card h1,.card h2{font-size:18px}
+  .card p,.rule-box{font-size:11.5px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-left">
+      <a class="back-btn" href="../">← 一覧</a>
+      <div class="title">🌟 バルバルークの星<small>アイギーナ風探索アクション</small></div>
+    </div>
+    <div class="hdr-right">
+      <button class="pill-btn" id="btnNote" type="button" title="手帖を開く (M)">📖 手帖</button>
+      <button class="pill-btn" id="btnAuto" type="button" aria-pressed="false" title="オートプレイ切替 (O)">🤖 オート</button>
+      <button class="pill-btn" id="btnSnd" type="button" aria-pressed="true" title="音ON/OFF">🔊 音</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="ステータス">
+    <div class="hud-stats">
+      <span class="stat-chip">❤️ <span id="hudLives">3</span></span>
+      <span class="stat-chip">体力 <span class="hp-bar" id="hudHp"></span></span>
+      <span class="stat-chip">🔑 <span id="hudKeys">0</span></span>
+      <span class="stat-chip">🪙 <span id="hudMetal">0</span>M</span>
+      <span class="stat-chip" id="hudQuotaChip">👾 <span id="hudQuota">-</span></span>
+    </div>
+    <div class="hud-collect">
+      <div class="slot-row" title="オーラの神器"><span class="slot-label">神器</span><span id="hudRelics"></span></div>
+      <div class="slot-row" title="オーラスター"><span class="slot-label">星</span><span id="hudStars"></span></div>
+    </div>
+  </section>
+
+  <div class="stage-wrap">
+    <canvas id="cv" width="640" height="384"></canvas>
+
+    <!-- Title Overlay -->
+    <div class="overlay" id="ovTitle">
+      <div class="card">
+        <h1>🌟 バルバルークの星</h1>
+        <p>暗黒彗星ダールが地球に迫る！ 直接攻撃の武器はなし。<br><b>頭突き</b>で発射台（シューター）を呼び出し、その上で<b>ジャンプ発射</b>して道を切り拓け！</p>
+        <div class="rule-box">
+          <b>① 頭突きでシューター：</b>黄色の「？」ブロックを下から頭突きすると上に発射台が出現。<br>
+          <b>② シューター発射：</b>発射台の上でジャンプすると左右にツインショット！<br>
+          <b>③ 結界と宝箱：</b>規定数の敵を倒して結界を解き、敵が落とす🔑カギで宝箱（神器・古文書）を開けよう。<br>
+          <b>④ 5つのオーラスター：</b>別エリアで手に入る「神器」を祭壇に捧げ、神殿で彗星を砕け！
+        </div>
+        <div class="best-line" id="titleBest">まだクリア記録がありません</div>
+        <div class="btn-row">
+          <button class="main-btn" id="btnStart" type="button">▶ 冒険をはじめる</button>
+          <a class="sub-btn" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shrine Modal -->
+    <div class="overlay" id="ovShrine" hidden>
+      <div class="card">
+        <h2>⛩ ほこらの長老</h2>
+        <p id="shrineGreet">「よく来たな、勇者ジェイソンよ。メタルを捧げれば古の知恵と力を貸そう」</p>
+        <div class="modal-list" id="shrineList"></div>
+        <div class="btn-row">
+          <button class="main-btn" id="btnShrineClose" type="button">地上にもどる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notebook Modal -->
+    <div class="overlay" id="ovNote" hidden>
+      <div class="card">
+        <h2>📖 冒険の手帖</h2>
+        <p>古文書を「ほこら」で解読すると、どの神器がどの祭壇に必要か判明します（解読なしでも対応エリアの祭壇に持っていけば発動可能）。</p>
+        <div class="note-grid" id="noteGrid"></div>
+        <div class="btn-row">
+          <button class="main-btn" id="btnNoteClose" type="button">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result / GameOver Overlay -->
+    <div class="overlay" id="ovEnd" hidden>
+      <div class="card">
+        <h2 id="endTitle">🌟 地球は救われた！</h2>
+        <p id="endBody"></p>
+        <div class="best-line" id="endBest"></div>
+        <div class="btn-row">
+          <button class="main-btn" id="btnRetry" type="button">もういちど遊ぶ</button>
+          <a class="sub-btn" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="msg-bar">
+    <div class="msg-text" id="msgText">地上マップ：左右に歩いて拠点に入り、「しらべる」で探索開始！</div>
+    <div class="area-badge" id="areaBadge">地上マップ</div>
+  </div>
+
+  <div class="controls" aria-label="ゲーム操作">
+    <div class="pad-left">
+      <button class="ctrl-btn btn-dir" id="btnLeft" type="button">◀</button>
+      <button class="ctrl-btn btn-dir" id="btnRight" type="button">▶</button>
+    </div>
+    <div class="pad-right">
+      <button class="ctrl-btn btn-act" id="btnAct" type="button">しらべる<small>↓ / E</small></button>
+      <button class="ctrl-btn btn-jmp" id="btnJump" type="button">ジャンプ<small>Space/Z</small></button>
+      <button class="ctrl-btn btn-hi" id="btnHi" type="button">ハイ<small>X / Shift</small></button>
+    </div>
+  </div>
+
+  <div class="key-hint">
+    PC操作：移動 ←→ / A D ／ ジャンプ Space・Z・↑ ／ ハイジャンプ X・Shift ／ 入る・開ける ↓・E・Enter ／ 手帖 M ／ オート O
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ===================== Constants & Audio ===================== */
+const W = 640, H = 384, T = 32, COLS = 20, ROWS = 12;
+const PW = 20, PH = 28;
+const MOVE_SPD = 172;
+const VY_JUMP = -418;
+const VY_HI = -520;
+const GRAV = 1120;
+const SHOT_SPD = 390;
+const SAVE_KEY = 'aigina_v1';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv');
+const ctx = cv.getContext('2d');
+
+let save = { snd: 1, bestTime: null, clears: 0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = { ...save, ...JSON.parse(raw) };
+} catch (_) {}
+function storeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+}
+
+let actx = null;
+function ensureAudio() {
+  if (!save.snd) return null;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) actx = new AC();
+  }
+  if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+function tone(freq, dur = 0.08, type = 'square', vol = 0.07, slide = 0) {
+  const a = ensureAudio();
+  if (!a) return;
+  const now = a.currentTime;
+  const osc = a.createOscillator();
+  const g = a.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+  g.gain.setValueAtTime(vol, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(g); g.connect(a.destination);
+  osc.start(now); osc.stop(now + dur + 0.01);
+}
+const SFX = {
+  jump() { tone(330, 0.09, 'square', 0.06, 180); },
+  hiJump() { tone(440, 0.12, 'square', 0.065, 290); },
+  bump() { tone(190, 0.07, 'triangle', 0.09, -60); },
+  shooter() { tone(520, 0.08, 'square', 0.07, 260); setTimeout(() => tone(780, 0.09, 'square', 0.06), 45); },
+  shoot() { tone(680, 0.06, 'square', 0.055, -240); },
+  hit() { tone(260, 0.06, 'sawtooth', 0.07, -110); },
+  kill() { tone(480, 0.07, 'square', 0.07, 160); setTimeout(() => tone(720, 0.09, 'square', 0.06), 55); },
+  pickup() { tone(660, 0.06, 'square', 0.06); setTimeout(() => tone(990, 0.08, 'square', 0.06), 50); },
+  chest() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.11, 'square', 0.07), i * 70)); },
+  seal() { [392, 523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.12, 'triangle', 0.08), i * 80)); },
+  star() { [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'square', 0.075), i * 85)); },
+  hurt() { tone(160, 0.18, 'sawtooth', 0.09, -90); },
+  door() { tone(290, 0.07, 'triangle', 0.06, 90); },
+  finale() { [392, 494, 587, 784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'square', 0.08), i * 110)); },
+};
+
+/* ===================== Game Data & Stage Layouts ===================== */
+const RELICS = [
+  { id: 0, name: '太陽の指輪', icon: '💍', forArea: 'forest', hint: '「太陽の指輪は 緑深き森の祭壇に光をもたらす」' },
+  { id: 1, name: '風の腕輪',   icon: '🌀', forArea: 'grave',  hint: '「風の腕輪は いにしえの墓所の霧を払い 星を目覚めさせる」' },
+  { id: 2, name: '月の首飾り', icon: '🌙', forArea: 'lake',   hint: '「月の首飾りは 静寂の地底湖に眠る黄星を呼び覚ます」' },
+  { id: 3, name: '虹の竪琴',   icon: '🎵', forArea: 'town',   hint: '「虹の竪琴は 失われた地下都市の紫星に響き渡る」' },
+  { id: 4, name: '星屑の冠',   icon: '👑', forArea: 'cave',   hint: '「星屑の冠は 始まりの洞窟の奥で赤き星を灯す」' },
+];
+
+const STARS = [
+  { id: 0, name: '赤のオーラスター', color: '#ff5e6c', area: 'cave',   reqRelic: 4 },
+  { id: 1, name: '緑のオーラスター', color: '#47e39c', area: 'forest', reqRelic: 0 },
+  { id: 2, name: '青のオーラスター', color: '#58b4ff', area: 'grave',  reqRelic: 1 },
+  { id: 3, name: '黄のオーラスター', color: '#ffd24c', area: 'lake',   reqRelic: 2 },
+  { id: 4, name: '紫のオーラスター', color: '#d07aff', area: 'town',   reqRelic: 3 },
+];
+
+const OVERWORLD_NODES = [
+  { id: 'shrine', name: 'ほこら',     icon: '⛩️', x: 56,  color: '#ffd24c', desc: '古文書の解読・カギ購入・回復' },
+  { id: 'cave',   name: '始まりの洞窟', icon: '🪨', x: 144, color: '#e28856', desc: 'ノルマ4体 / 星は👑星屑の冠' },
+  { id: 'forest', name: 'ささやきの森', icon: '🌲', x: 232, color: '#47e39c', desc: 'ノルマ5体 / 星は💍太陽の指輪' },
+  { id: 'grave',  name: 'いにしえの墓所', icon: '🪦', x: 320, color: '#8ea4d2', desc: 'ノルマ6体 / 星は🌀風の腕輪' },
+  { id: 'lake',   name: '静寂の地底湖', icon: '💧', x: 408, color: '#5ce1e6', desc: 'ノルマ6体 / 星は🌙月の首飾り' },
+  { id: 'town',   name: '失われた地下都市', icon: '🏛️', x: 496, color: '#d07aff', desc: 'ノルマ7体 / 星は🎵虹の竪琴' },
+  { id: 'temple', name: 'バルバルーク神殿', icon: '🌟', x: 584, color: '#fff08a', desc: '5つのオーラスターを捧げる地' },
+];
+
+// Tile Legend (20 cols x 12 rows):
+// '#' solid wall/floor
+// 'B' headbuttable shooter block (bumps to spawn shooter on row-1)
+// 'S' enemy spawner gate
+// 'C' sealed treasure chest
+// 'A' sealed aura altar
+// 'E' exit door back to overworld
+// '.' empty air
+// Row heights for smooth 3-tier platforming:
+// Top ground = row 4 (stand y=128) | Mid ground = row 7 (stand y=224) | Low ground = row 10 (stand y=320) | Trench = row 11 (stand y=352)
+// From Low row 10 (head y=292) -> Mid row 7 bottom (y=256) diff=36px -> normal jump bumps B!
+// From Mid row 7 (head y=196) -> Top row 4 bottom (y=160) diff=36px -> normal jump bumps B!
+// From Trench row 11 (head y=324) -> Low row 10 bottom (y=352) or row 9 bottom (y=320) diff=4px -> tiny bump!
+// To reach Mid row 7 (y=224) from Low row 10 (y=320): diff=96px -> HighJump reaches 118px, or step stone at row 8/9!
+const AREAS = {
+  cave: {
+    id: 'cave',
+    name: '始まりの洞窟',
+    quota: 4,
+    chestRelic: 0, // 太陽の指輪
+    starId: 0,     // 赤のオーラスター (要: 星屑の冠 id=4)
+    enemyType: 'bat',
+    enemyHp: 1,
+    enemySpd: 68,
+    bg1: '#1a1110', bg2: '#2d1c18', brick: '#874c36', brickHi: '#b56e4d',
+    grid: [
+      '####################',
+      '#................S.#',
+      '#..................#',
+      '#..C............A..#',
+      '####..####B###..####',
+      '#..................#',
+      '#..................#',
+      '###..##B####B##..###',
+      '#..................#',
+      '#S................E#',
+      '######B#####B#######',
+      '#....#.#...#.#.....#',
+    ],
+    // Explicit shooter spots & hunting layers for TAS auto & fairness verification:
+    // Notice row 10 has B at col 6 and col 13 with trench '#' at row 11 underneath (row11 floor beneath col 6 & 13 is '.'! Let's ensure row 11 is '#' below B!)
+  },
+  forest: {
+    id: 'forest',
+    name: 'ささやきの森',
+    quota: 5,
+    chestRelic: 1, // 風の腕輪
+    starId: 1,     // 緑のオーラスター (要: 太陽の指輪 id=0)
+    enemyType: 'slime',
+    enemyHp: 1,
+    enemySpd: 72,
+    bg1: '#0b1c15', bg2: '#133024', brick: '#336e4b', brickHi: '#4f9e6f',
+    grid: [
+      '####################',
+      '#.S..............S.#',
+      '#..................#',
+      '#.......A...C......#',
+      '###..####B#####..###',
+      '#..................#',
+      '#..................#',
+      '####B##......##B####',
+      '#..................#',
+      '#E................S#',
+      '#####B########B#####',
+      '####################',
+    ],
+  },
+  grave: {
+    id: 'grave',
+    name: 'いにしえの墓所',
+    quota: 6,
+    chestRelic: 2, // 月の首飾り
+    starId: 2,     // 青のオーラスター (要: 風の腕輪 id=1)
+    enemyType: 'skull',
+    enemyHp: 1,
+    enemySpd: 78,
+    bg1: '#131426', bg2: '#212442', brick: '#56608c', brickHi: '#808cc2',
+    grid: [
+      '####################',
+      '#S................S#',
+      '#..................#',
+      '#..A............C..#',
+      '####B###....###B####',
+      '#..................#',
+      '#..................#',
+      '##..###B####B###..##',
+      '#..................#',
+      '#E.................#',
+      '#####B########B#####',
+      '####################',
+    ],
+  },
+  lake: {
+    id: 'lake',
+    name: '静寂の地底湖',
+    quota: 6,
+    chestRelic: 3, // 虹の竪琴
+    starId: 3,     // 黄のオーラスター (要: 月の首飾り id=2)
+    enemyType: 'fish',
+    enemyHp: 1,
+    enemySpd: 82,
+    bg1: '#091b2c', bg2: '#0f2d47', brick: '#2a6f8f', brickHi: '#4ca2c9',
+    grid: [
+      '####################',
+      '#.........S........#',
+      '#..................#',
+      '#....C........A....#',
+      '###B####....####B###',
+      '#..................#',
+      '#..................#',
+      '###...##B##B##...###',
+      '#..................#',
+      '#S................E#',
+      '#####B########B#####',
+      '####################',
+    ],
+  },
+  town: {
+    id: 'town',
+    name: '失われた地下都市',
+    quota: 7,
+    chestRelic: 4, // 星屑の冠
+    starId: 4,     // 紫のオーラスター (要: 虹の竪琴 id=3)
+    enemyType: 'guard',
+    enemyHp: 2,
+    enemySpd: 86,
+    bg1: '#1b1126', bg2: '#2f1c42', brick: '#754699', brickHi: '#a46bd1',
+    grid: [
+      '####################',
+      '#.S..............S.#',
+      '#..................#',
+      '#..A......C........#',
+      '####B###B##B###B####',
+      '#..................#',
+      '#..................#',
+      '###.##B######B##.###',
+      '#..................#',
+      '#E................S#',
+      '#####B########B#####',
+      '####################',
+    ],
+  },
+};
+
+// 3-tier platform geometry (row 11 = y352, row 8 = y256, row 5 = y160; diff = 96px < HiJump 120.7px):
+// row 8 spans cols 4..15 so cols 1..3 and 16..18 are open shafts; row 5 openings sit at cols 3..4 & 15..16 directly reachable from row 8 edges!
+AREAS.cave.grid = [
+  '####################',
+  '#..................#',
+  '#..S............S..#',
+  '#..................#',
+  '#.A..............C.#',
+  '###..##B####B##..###',
+  '#..................#',
+  '#..................#',
+  '#...###B####B###...#',
+  '#..................#',
+  '#E................##',
+  '####################',
+];
+
+AREAS.forest.grid = [
+  '####################',
+  '#..................#',
+  '#.S..............S.#',
+  '#..................#',
+  '#......A....C......#',
+  '###..###B##B###..###',
+  '#..................#',
+  '#..................#',
+  '#...###B####B###...#',
+  '#..................#',
+  '##................E#',
+  '####################',
+];
+
+AREAS.grave.grid = [
+  '####################',
+  '#..................#',
+  '#S................S#',
+  '#..................#',
+  '#.A..............C.#',
+  '###..##B####B##..###',
+  '#..................#',
+  '#..................#',
+  '#...###B####B###...#',
+  '#..................#',
+  '#E................##',
+  '####################',
+];
+
+AREAS.lake.grid = [
+  '####################',
+  '#..................#',
+  '#........S.........#',
+  '#..................#',
+  '#.C..............A.#',
+  '###..##B####B##..###',
+  '#..................#',
+  '#..................#',
+  '#...###B####B###...#',
+  '#..................#',
+  '##..S............E##',
+  '####################',
+];
+
+AREAS.town.grid = [
+  '####################',
+  '#..................#',
+  '#.S......S.......S.#',
+  '#..................#',
+  '#.A..............C.#',
+  '###..##B#BB#B##..###',
+  '#..................#',
+  '#..................#',
+  '#...###B####B###...#',
+  '#..................#',
+  '##...............E##',
+  '####################',
+];
+
+/* ===================== Game State ===================== */
+const G = {
+  screen: 'title', // title | overworld | dungeon | cutscene | ending | gameover
+  auto: false,
+  areaId: null,
+  overX: 144,
+  overDir: 1,
+  lives: 3,
+  hp: 4,
+  maxHp: 4,
+  keys: 0,
+  metal: 0,
+  score: 0,
+  elapsed: 0,
+  relics: [false, false, false, false, false],
+  scrolls: [false, false, false, false, false], // found scroll
+  decoded: [false, false, false, false, false], // deciphered at shrine
+  stars: [false, false, false, false, false],
+  areaProgress: {}, // { cave: { kills:0, unsealed:false, chestOpen:false, starGot:false }, ... }
+  msg: '地上マップ：左右に歩いて拠点に入り、「しらべる」で探索開始！',
+  msgTimer: 0,
+  bumpTiles: [], // { col, row, t }
+  shooters: [],  // { x, y, col, row, cd, flash }
+  shots: [],     // { x, y, vx, alive, color }
+  enemies: [],   // { id, x, y, vx, vy, hp, maxHp, type, hitFlash, aiT, onGround }
+  drops: [],     // { x, y, vy, kind:'key'|'metal'|'heart', val, life }
+  particles: [], // { x, y, vx, vy, life, maxLife, color, size }
+  floats: [],    // { x, y, text, color, life }
+  spawners: [],  // { col, row, x, y, timer }
+  spawnedCount: 0,
+  enemySeq: 1,
+  noKeyKills: 0,
+  player: {
+    x: 96, y: 320, vx: 0, vy: 0, dir: 1,
+    onGround: false, invuln: 0, anim: 0, actFlash: 0,
+    prevGround: false
+  },
+  cutscene: { t: 0, dur: 3.6, phase: 0 },
+  autoEndTimer: 0,
+  autoState: { stuckT: 0, lastX: 0, lastY: 0, escapeT: 0, escapeDir: 1, wantHi: false, waitShotT: 0, visitedShrineOnce: false },
+};
+
+const input = { left: false, right: false, jump: false, hi: false, act: false };
+const prevInput = { jump: false, hi: false, act: false };
+
+function setMsg(txt, dur = 4.0) {
+  G.msg = txt;
+  G.msgTimer = dur;
+  $('msgText').textContent = txt;
+}
+
+function initAreaProgress() {
+  G.areaProgress = {};
+  for (const k of Object.keys(AREAS)) {
+    G.areaProgress[k] = { kills: 0, unsealed: false, chestOpen: false, starGot: false };
+  }
+}
+
+function clearInputs() {
+  input.left = input.right = input.jump = input.hi = input.act = false;
+  prevInput.jump = prevInput.hi = prevInput.act = false;
+}
+
+function startNewGame(keepAuto = false) {
+  ensureAudio();
+  clearInputs();
+  G.screen = 'overworld';
+  G.areaId = null;
+  G.overX = 144; // start right near 始まりの洞窟
+  G.overDir = 1;
+  G.lives = 3;
+  G.maxHp = 4;
+  G.hp = 4;
+  G.keys = 0;
+  G.metal = 10; // little starter metal so shrine is approachable early
+  G.score = 0;
+  G.elapsed = 0;
+  G.relics = [false, false, false, false, false];
+  G.scrolls = [false, false, false, false, false];
+  G.decoded = [false, false, false, false, false];
+  G.stars = [false, false, false, false, false];
+  initAreaProgress();
+  G.shooters = [];
+  G.shots = [];
+  G.enemies = [];
+  G.drops = [];
+  G.particles = [];
+  G.floats = [];
+  G.bumpTiles = [];
+  G.autoEndTimer = 0;
+  G.autoState = { stuckT: 0, lastX: 0, lastY: 0, escapeT: 0, escapeDir: 1, wantHi: false, waitShotT: 0, visitedShrineOnce: false };
+  if (!keepAuto) { /* preserve G.auto as toggled */ }
+  $('ovTitle').hidden = true;
+  $('ovEnd').hidden = true;
+  $('ovShrine').hidden = true;
+  $('ovNote').hidden = true;
+  setMsg('「始まりの洞窟」の前だ！ 「しらべる (↓/E)」で地下へ入ろう！');
+  syncHUD();
+}
+
+/* ===================== Dungeon Loading & Grid Helpers ===================== */
+function getTile(col, row) {
+  if (!G.areaId) return '.';
+  if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return '#';
+  return AREAS[G.areaId].grid[row][col];
+}
+function isSolid(col, row) {
+  const t = getTile(col, row);
+  return t === '#' || t === 'B';
+}
+
+function findTilePos(ch) {
+  const res = [];
+  const grid = AREAS[G.areaId].grid;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] === ch) res.push({ col: c, row: r, x: c * T + T / 2, y: (r + 1) * T });
+    }
+  }
+  return res;
+}
+
+function enterDungeon(areaId) {
+  SFX.door();
+  clearInputs();
+  G.screen = 'dungeon';
+  G.areaId = areaId;
+  G.shooters = [];
+  G.shots = [];
+  G.enemies = [];
+  G.drops = [];
+  G.particles = [];
+  G.floats = [];
+  G.bumpTiles = [];
+  G.noKeyKills = 0;
+
+  const exits = findTilePos('E');
+  const ex = exits[0] || { col: 1, row: 9, x: 48, y: 320 };
+  G.player.x = ex.x;
+  G.player.y = ex.y;
+  G.player.vx = 0;
+  G.player.vy = 0;
+  G.player.onGround = true;
+  G.player.invuln = 0.8;
+  G.player.dir = ex.col < COLS / 2 ? 1 : -1;
+
+  const sp = findTilePos('S');
+  G.spawners = sp.map((s, i) => ({ ...s, timer: 0.4 + i * 0.7 }));
+
+  // Pre-spawn 2 enemies right away for snappy action
+  for (let i = 0; i < Math.min(2, G.spawners.length); i++) {
+    spawnEnemy(G.spawners[i]);
+  }
+  const area = AREAS[areaId];
+  const prog = G.areaProgress[areaId];
+  if (prog.unsealed) {
+    setMsg(`${area.name}：結界は解除済み！宝箱や祭壇を調べよう`);
+  } else {
+    setMsg(`${area.name}：「？」を下から頭突き→台の上でジャンプ発射！敵を${area.quota}体倒そう`);
+  }
+  syncHUD();
+}
+
+function leaveDungeon() {
+  SFX.door();
+  clearInputs();
+  const prevId = G.areaId;
+  G.screen = 'overworld';
+  G.areaId = null;
+  const node = OVERWORLD_NODES.find(n => n.id === prevId);
+  if (node) G.overX = node.x;
+  G.shooters = [];
+  G.shots = [];
+  G.enemies = [];
+  G.drops = [];
+  setMsg('地上マップへ戻った。次の拠点へ向かおう！');
+  syncHUD();
+}
+
+/* ===================== Entities & Mechanics ===================== */
+function addParticles(x, y, color, count = 8, spd = 120) {
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+    const v = spd * (0.4 + Math.random() * 0.7);
+    G.particles.push({
+      x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30,
+      life: 0.35 + Math.random() * 0.25, maxLife: 0.6,
+      color, size: 2 + Math.floor(Math.random() * 3)
+    });
+  }
+}
+function addFloat(x, y, text, color = '#ffd24c') {
+  G.floats.push({ x, y, text, color, life: 0.95 });
+}
+
+function spawnShooter(col, row) {
+  // Spawns on top of block (col, row), occupying (col, row - 1)
+  if (row <= 1 || isSolid(col, row - 1)) return false;
+  const sx = col * T + T / 2;
+  const sy = row * T; // bottom of shooter rests on top edge of row
+  // If already exists at same spot, refresh flash
+  const existing = G.shooters.find(s => s.col === col && s.row === row);
+  if (existing) {
+    existing.flash = 0.25;
+    SFX.bump();
+    return false;
+  }
+  if (G.shooters.length >= 4) {
+    const old = G.shooters.shift();
+    addParticles(old.x, old.y - 8, '#ffd24c', 6, 80);
+  }
+  G.shooters.push({ x: sx, y: sy, col, row, cd: 0, flash: 0.35 });
+  G.bumpTiles.push({ col, row, t: 0.16 });
+  addParticles(sx, sy - 6, '#5ce1e6', 10, 110);
+  SFX.shooter();
+  return true;
+}
+
+function fireNearShooters(forceAuto = false) {
+  const p = G.player;
+  let fired = 0;
+  for (const s of G.shooters) {
+    if (s.cd > 0) continue;
+    const dx = Math.abs(p.x - s.x);
+    const dy = p.y - s.y; // 0 when standing directly on block row
+    if (dx <= 26 && dy >= -28 && dy <= 14) {
+      s.cd = 0.22;
+      s.flash = 0.2;
+      const fireY = s.y - 10;
+      G.shots.push({ x: s.x - 10, y: fireY, vx: -SHOT_SPD, alive: true, color: '#5ce1e6' });
+      G.shots.push({ x: s.x + 10, y: fireY, vx: SHOT_SPD, alive: true, color: '#ffd24c' });
+      addParticles(s.x - 10, fireY, '#5ce1e6', 4, 70);
+      addParticles(s.x + 10, fireY, '#ffd24c', 4, 70);
+      fired++;
+    }
+  }
+  if (fired > 0) SFX.shoot();
+  return fired;
+}
+
+function spawnEnemy(spawner) {
+  if (!G.areaId) return;
+  const area = AREAS[G.areaId];
+  const dir = spawner.col < COLS / 2 ? 1 : -1;
+  G.enemies.push({
+    id: G.enemySeq++,
+    x: spawner.x,
+    y: spawner.y,
+    vx: dir * area.enemySpd,
+    vy: 0,
+    hp: area.enemyHp,
+    maxHp: area.enemyHp,
+    type: area.enemyType,
+    hitFlash: 0,
+    spawnGrace: 0.65,
+    aiT: 0.8 + Math.random() * 1.4,
+    onGround: false
+  });
+}
+
+function killEnemy(e) {
+  const area = AREAS[G.areaId];
+  const prog = G.areaProgress[G.areaId];
+  prog.kills++;
+  G.score += 100;
+  SFX.kill();
+  addParticles(e.x, e.y - 12, '#ff7b89', 12, 140);
+  addFloat(e.x, e.y - 24, '+100', '#fff');
+
+  // Metal drop
+  const mVal = 6 + Math.floor(Math.random() * 5);
+  G.drops.push({ x: e.x - 6, y: e.y - 14, vy: -120, kind: 'metal', val: mVal, life: 16 });
+
+  // Key drop guarantee: if chest unopened & keys===0, drop key within 2 kills or on quota!
+  const needKey = !prog.chestOpen && G.keys === 0;
+  G.noKeyKills++;
+  if ((needKey && (G.noKeyKills >= 2 || prog.kills >= area.quota || Math.random() < 0.6)) || (!needKey && Math.random() < 0.25)) {
+    G.noKeyKills = 0;
+    G.drops.push({ x: e.x + 6, y: e.y - 14, vy: -150, kind: 'key', val: 1, life: 18 });
+  } else if (G.hp < G.maxHp && Math.random() < 0.28) {
+    G.drops.push({ x: e.x + 6, y: e.y - 14, vy: -130, kind: 'heart', val: 1, life: 14 });
+  }
+
+  if (!prog.unsealed && prog.kills >= area.quota) {
+    prog.unsealed = true;
+    SFX.seal();
+    setMsg(`結界が解けた！ 宝箱とオーラの祭壇が使えるようになった！`);
+    addFloat(W / 2, 72, '結界解除！', '#5de39a');
+  }
+  syncHUD();
+}
+
+function hurtPlayer() {
+  const p = G.player;
+  if (p.invuln > 0 || G.screen !== 'dungeon') return;
+  G.hp--;
+  p.invuln = 1.4;
+  p.vy = -210;
+  SFX.hurt();
+  addParticles(p.x, p.y - 14, '#ff5e6c', 10, 120);
+  if (G.hp <= 0) {
+    G.lives--;
+    if (G.lives <= 0) {
+      triggerGameOver();
+      return;
+    }
+    G.hp = G.maxHp;
+    const exits = findTilePos('E');
+    const ex = exits[0] || { x: 48, y: 320 };
+    p.x = ex.x; p.y = ex.y; p.vx = 0; p.vy = 0;
+    setMsg(`やられた！ 残りライフ ${G.lives}`);
+  } else {
+    setMsg(`ダメージを受けた！ (体力 ${G.hp}/${G.maxHp})`);
+  }
+  syncHUD();
+}
+
+function triggerGameOver() {
+  G.screen = 'gameover';
+  $('endTitle').textContent = '💀 冒険は途絶えた…';
+  $('endBody').textContent = `オーラスター ${G.stars.filter(Boolean).length}/5個、スコア ${G.score} で力尽きた。`;
+  $('endBest').textContent = save.bestTime ? `ベストタイム: ${save.bestTime.toFixed(1)}秒 (クリア ${save.clears}回)` : '';
+  $('ovEnd').hidden = false;
+  G.autoEndTimer = 3.0;
+}
+
+function triggerEnding() {
+  G.screen = 'ending';
+  SFX.finale();
+  save.clears++;
+  if (save.bestTime === null || G.elapsed < save.bestTime) {
+    save.bestTime = G.elapsed;
+  }
+  storeSave();
+  $('endTitle').textContent = '🌟 暗黒彗星ダールを破壊！地球は救われた！';
+  $('endBody').textContent = `5つのオーラスターがバルバルーク神殿で共鳴し、地球に平和が戻った！ クリアタイム ${G.elapsed.toFixed(1)}秒 ／ スコア ${G.score}`;
+  $('endBest').textContent = `🏆 最速記録: ${save.bestTime.toFixed(1)}秒 ／ 累計クリア ${save.clears}回`;
+  $('ovEnd').hidden = false;
+  G.autoEndTimer = 3.5;
+  syncHUD();
+}
+
+/* ===================== Interactions ===================== */
+function handleInteract() {
+  if (G.screen === 'overworld') {
+    const node = nearestOverworldNode(28);
+    if (!node) {
+      setMsg('入口の前で「しらべる (↓/E)」を押そう');
+      return false;
+    }
+    if (node.id === 'shrine') {
+      openShrine();
+      return true;
+    }
+    if (node.id === 'temple') {
+      const cnt = G.stars.filter(Boolean).length;
+      if (cnt < 5) {
+        setMsg(`バルバルーク神殿：オーラスターがあと${5 - cnt}個必要だ！`);
+        SFX.bump();
+        return false;
+      }
+      G.screen = 'cutscene';
+      G.cutscene = { t: 0, dur: 3.4, phase: 0 };
+      SFX.finale();
+      setMsg('5つのオーラスターが神殿の上空へ解き放たれた！！');
+      return true;
+    }
+    enterDungeon(node.id);
+    return true;
+  }
+
+  if (G.screen === 'dungeon') {
+    const p = G.player;
+    const area = AREAS[G.areaId];
+    const prog = G.areaProgress[G.areaId];
+
+    // Check Chest 'C'
+    for (const c of findTilePos('C')) {
+      if (Math.hypot(p.x - c.x, p.y - c.y) < 34) {
+        if (!prog.unsealed) {
+          setMsg(`結界が張られている！ あと${Math.max(0, area.quota - prog.kills)}体敵を倒そう`);
+          SFX.bump();
+          return false;
+        }
+        if (prog.chestOpen) {
+          setMsg('この宝箱はすでに開いている。');
+          return false;
+        }
+        if (G.keys <= 0) {
+          setMsg('🔑カギがない！ 敵を倒してカギを拾うか、ほこらで買おう');
+          SFX.bump();
+          return false;
+        }
+        G.keys--;
+        prog.chestOpen = true;
+        const r = RELICS[area.chestRelic];
+        G.relics[r.id] = true;
+        G.scrolls[r.id] = true;
+        G.score += 500;
+        SFX.chest();
+        addParticles(c.x, c.y - 16, '#ffd24c', 16, 150);
+        addFloat(c.x, c.y - 30, `${r.icon}${r.name}！`, '#ffd24c');
+        setMsg(`宝箱から【${r.icon} ${r.name}】と【古文書${r.id + 1}】を手に入れた！`);
+        syncHUD();
+        return true;
+      }
+    }
+
+    // Check Altar 'A'
+    for (const a of findTilePos('A')) {
+      if (Math.hypot(p.x - a.x, p.y - a.y) < 36) {
+        if (!prog.unsealed) {
+          setMsg(`結界が張られている！ あと${Math.max(0, area.quota - prog.kills)}体敵を倒そう`);
+          SFX.bump();
+          return false;
+        }
+        if (prog.starGot) {
+          setMsg('ここのオーラスターはすでに手に入れた！');
+          return false;
+        }
+        const star = STARS[area.starId];
+        const req = RELICS[star.reqRelic];
+        if (!G.relics[req.id]) {
+          setMsg(`反応しない… 別のエリアの宝箱から【${req.icon} ${req.name}】を探してこよう！`);
+          SFX.bump();
+          return false;
+        }
+        prog.starGot = true;
+        G.stars[star.id] = true;
+        G.score += 1000;
+        SFX.star();
+        addParticles(a.x, a.y - 18, star.color, 22, 170);
+        addFloat(a.x, a.y - 32, `★${star.name}！`, star.color);
+        setMsg(`【${req.icon}${req.name}】が共鳴し、【★${star.name}】を手に入れた！ (${G.stars.filter(Boolean).length}/5)`);
+        syncHUD();
+        return true;
+      }
+    }
+
+    // Check Exit 'E'
+    for (const e of findTilePos('E')) {
+      if (Math.hypot(p.x - e.x, p.y - e.y) < 34) {
+        leaveDungeon();
+        return true;
+      }
+    }
+    setMsg('近くで「しらべる」対象（宝箱・祭壇・出口）がない');
+  }
+  return false;
+}
+
+function nearestOverworldNode(maxDist = 28) {
+  let best = null, bd = maxDist;
+  for (const n of OVERWORLD_NODES) {
+    const d = Math.abs(G.overX - n.x);
+    if (d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+
+/* ===================== Shrine & Notebook UI ===================== */
+function openShrine() {
+  renderShrine();
+  $('ovShrine').hidden = false;
+}
+function renderShrine() {
+  const list = $('shrineList');
+  const nextUndecoded = G.scrolls.findIndex((s, i) => s && !G.decoded[i]);
+  list.innerHTML = '';
+
+  const items = [
+    {
+      title: '📜 古文書を解読する (10M)',
+      desc: nextUndecoded >= 0 ? `未解読の古文書${nextUndecoded + 1}を読み解く` : '未解読の古文書はありません',
+      cost: 10,
+      ok: nextUndecoded >= 0 && G.metal >= 10,
+      onClick: () => {
+        G.metal -= 10;
+        G.decoded[nextUndecoded] = true;
+        SFX.chest();
+        $('shrineGreet').textContent = `長老「ほほう… ${RELICS[nextUndecoded].hint}」`;
+        setMsg(`古文書を解読した！ ${RELICS[nextUndecoded].hint}`);
+        renderShrine(); syncHUD();
+      }
+    },
+    {
+      title: '🔑 カギを買う (15M)',
+      desc: '宝箱を開けるカギを1つ購入',
+      cost: 15,
+      ok: G.metal >= 15,
+      onClick: () => {
+        G.metal -= 15; G.keys++; SFX.pickup();
+        $('shrineGreet').textContent = '長老「カギを授けよう。宝箱を見逃すでないぞ」';
+        renderShrine(); syncHUD();
+      }
+    },
+    {
+      title: '❤️ 体力を全回復 (10M)',
+      desc: `体力を最大値(${G.maxHp})まで回復`,
+      cost: 10,
+      ok: G.metal >= 10 && G.hp < G.maxHp,
+      onClick: () => {
+        G.metal -= 10; G.hp = G.maxHp; SFX.pickup();
+        $('shrineGreet').textContent = '長老「生命の泉で傷を癒やしたぞ」';
+        renderShrine(); syncHUD();
+      }
+    },
+    {
+      title: '🌟 ライフオブスター (30M)',
+      desc: '残機を +1 増やす',
+      cost: 30,
+      ok: G.metal >= 30,
+      onClick: () => {
+        G.metal -= 30; G.lives++; SFX.star();
+        $('shrineGreet').textContent = '長老「星の加護が汝に宿った！」';
+        renderShrine(); syncHUD();
+      }
+    },
+  ];
+
+  for (const it of items) {
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.innerHTML = `<div class="info"><b>${it.title}</b><small>${it.desc}</small></div>`;
+    const b = document.createElement('button');
+    b.className = 'shop-go';
+    b.textContent = `実行`;
+    b.disabled = !it.ok;
+    b.onclick = it.onClick;
+    row.appendChild(b);
+    list.appendChild(row);
+  }
+}
+
+function openNotebook() {
+  const grid = $('noteGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const r = RELICS[i];
+    const targetArea = AREAS[r.forArea];
+    const row = document.createElement('div');
+    row.className = 'note-row';
+    const gotTxt = G.relics[i] ? `✅ 所持` : `未入手`;
+    let hintTxt = '???（対応エリアの宝箱で古文書を見つけ、ほこらで解読）';
+    if (G.decoded[i]) hintTxt = `📜 ${r.hint}`;
+    else if (G.scrolls[i]) hintTxt = `📜 古文書${i + 1} 所持中（ほこらで10M解読）`;
+    row.innerHTML = `<div><b>${r.icon} ${r.name}</b> <small style="color:var(--mint)">${gotTxt}</small><br><span style="color:var(--mute)">${hintTxt}</span></div>`;
+    grid.appendChild(row);
+  }
+  $('ovNote').hidden = false;
+}
+
+/* ===================== Physics & Step ===================== */
+function movePlayerDungeon(dt) {
+  const p = G.player;
+  const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  p.vx = move * MOVE_SPD;
+  if (move !== 0) {
+    p.dir = move;
+    p.anim += dt * 10;
+  }
+
+  const jumpPressed = input.jump && !prevInput.jump;
+  const hiPressed = input.hi && !prevInput.hi;
+
+  // Shooting when pressing jump/hi on or very near a Shooter!
+  if (jumpPressed || hiPressed) {
+    fireNearShooters();
+  }
+
+  if (p.onGround && (jumpPressed || hiPressed)) {
+    p.vy = hiPressed ? VY_HI : VY_JUMP;
+    p.onGround = false;
+    if (hiPressed) SFX.hiJump();
+    else SFX.jump();
+  }
+
+  p.vy = Math.min(620, p.vy + GRAV * dt);
+
+  // Horizontal move + collision
+  p.x += p.vx * dt;
+  const halfW = PW / 2;
+  const topR = Math.floor((p.y - PH + 2) / T);
+  const botR = Math.floor((p.y - 2) / T);
+  if (p.vx > 0) {
+    const rightC = Math.floor((p.x + halfW) / T);
+    for (let r = topR; r <= botR; r++) {
+      if (isSolid(rightC, r)) {
+        p.x = rightC * T - halfW - 0.01;
+        break;
+      }
+    }
+  } else if (p.vx < 0) {
+    const leftC = Math.floor((p.x - halfW) / T);
+    for (let r = topR; r <= botR; r++) {
+      if (isSolid(leftC, r)) {
+        p.x = (leftC + 1) * T + halfW + 0.01;
+        break;
+      }
+    }
+  }
+
+  // Vertical move + collision + Headbutt shooter spawn
+  p.prevGround = p.onGround;
+  p.onGround = false;
+  p.y += p.vy * dt;
+  const leftC = Math.floor((p.x - halfW + 2) / T);
+  const rightC = Math.floor((p.x + halfW - 2) / T);
+
+  if (p.vy > 0) {
+    const footR = Math.floor(p.y / T);
+    for (let c = leftC; c <= rightC; c++) {
+      if (isSolid(c, footR)) {
+        p.y = footR * T;
+        p.vy = 0;
+        p.onGround = true;
+        break;
+      }
+    }
+  } else if (p.vy < 0) {
+    const headR = Math.floor((p.y - PH) / T);
+    let hitAny = false;
+    const centerC = Math.floor(p.x / T);
+    const colsToCheck = [centerC];
+    for (let c = leftC; c <= rightC; c++) if (c !== centerC) colsToCheck.push(c);
+
+    // Corner correction: if only one edge clips a '#' (not 'B') while center is open, nudge out slightly
+    if (!isSolid(centerC, headR)) {
+      if (isSolid(leftC, headR) && getTile(leftC, headR) !== 'B' && !isSolid(rightC, headR)) {
+        const overlap = (leftC + 1) * T - (p.x - halfW + 2);
+        if (overlap > 0 && overlap <= 10) { p.x += overlap + 0.5; }
+      } else if (isSolid(rightC, headR) && getTile(rightC, headR) !== 'B' && !isSolid(leftC, headR)) {
+        const overlap = (p.x + halfW - 2) - rightC * T;
+        if (overlap > 0 && overlap <= 10) { p.x -= overlap + 0.5; }
+      }
+    }
+
+    const nLeftC = Math.floor((p.x - halfW + 2) / T);
+    const nRightC = Math.floor((p.x + halfW - 2) / T);
+    const nCols = [Math.floor(p.x / T)];
+    for (let c = nLeftC; c <= nRightC; c++) if (!nCols.includes(c)) nCols.push(c);
+
+    for (const c of nCols) {
+      if (isSolid(c, headR)) {
+        if (getTile(c, headR) === 'B') {
+          spawnShooter(c, headR);
+        } else {
+          SFX.bump();
+        }
+        p.y = (headR + 1) * T + PH + 0.01;
+        p.vy = 20;
+        hitAny = true;
+        break;
+      }
+    }
+    if (hitAny) p.actFlash = 0.14;
+  }
+
+  if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+  if (p.actFlash > 0) p.actFlash = Math.max(0, p.actFlash - dt);
+}
+
+function stepDungeon(dt) {
+  movePlayerDungeon(dt);
+
+  // Auto-open/pick up drops when touching
+  const p = G.player;
+  for (let i = G.drops.length - 1; i >= 0; i--) {
+    const d = G.drops[i];
+    d.life -= dt;
+    d.vy = Math.min(500, d.vy + GRAV * dt);
+    d.y += d.vy * dt;
+    const fc = Math.floor(d.x / T), fr = Math.floor(d.y / T);
+    if (d.vy > 0 && isSolid(fc, fr)) {
+      d.y = fr * T;
+      d.vy = 0;
+    }
+    if (Math.abs(p.x - d.x) < 22 && Math.abs((p.y - 12) - (d.y - 6)) < 22) {
+      if (d.kind === 'key') {
+        G.keys += d.val;
+        addFloat(d.x, d.y - 18, '+🔑カギ', '#ffd24c');
+        setMsg(`🔑 カギを拾った！（所持 ${G.keys}個）`);
+      } else if (d.kind === 'metal') {
+        G.metal += d.val;
+        addFloat(d.x, d.y - 18, `+${d.val}M`, '#5ce1e6');
+      } else if (d.kind === 'heart') {
+        G.hp = Math.min(G.maxHp, G.hp + 1);
+        addFloat(d.x, d.y - 18, '+❤️回復', '#ff8095');
+      }
+      SFX.pickup();
+      G.drops.splice(i, 1);
+      syncHUD();
+      continue;
+    }
+    if (d.life <= 0) G.drops.splice(i, 1);
+  }
+
+  // Shooters cooldown & flash
+  for (const s of G.shooters) {
+    if (s.cd > 0) s.cd = Math.max(0, s.cd - dt);
+    if (s.flash > 0) s.flash = Math.max(0, s.flash - dt);
+  }
+
+  // Bump tiles
+  for (let i = G.bumpTiles.length - 1; i >= 0; i--) {
+    G.bumpTiles[i].t -= dt;
+    if (G.bumpTiles[i].t <= 0) G.bumpTiles.splice(i, 1);
+  }
+
+  // Shots update & enemy hit
+  for (let i = G.shots.length - 1; i >= 0; i--) {
+    const sh = G.shots[i];
+    sh.x += sh.vx * dt;
+    const sc = Math.floor(sh.x / T), sr = Math.floor(sh.y / T);
+    if (isSolid(sc, sr)) {
+      addParticles(sh.x, sh.y, sh.color, 4, 60);
+      G.shots.splice(i, 1);
+      continue;
+    }
+    let hit = false;
+    for (let j = G.enemies.length - 1; j >= 0; j--) {
+      const e = G.enemies[j];
+      if (Math.abs(sh.x - e.x) < 18 && Math.abs(sh.y - (e.y - 12)) < 20) {
+        e.hp--;
+        e.hitFlash = 0.14;
+        hit = true;
+        if (e.hp <= 0) {
+          G.enemies.splice(j, 1);
+          killEnemy(e);
+        } else {
+          SFX.hit();
+          addParticles(e.x, e.y - 12, '#fff', 6, 90);
+        }
+        break;
+      }
+    }
+    if (hit) G.shots.splice(i, 1);
+  }
+
+  // Spawners (pause spawning once unsealed unless player has 0 keys for an unopened chest)
+  const progNow = G.areaProgress[G.areaId];
+  const allowSpawn = !progNow.unsealed || (!progNow.chestOpen && G.keys === 0);
+  const maxEnemies = G.areaId === 'town' ? 4 : 3;
+  for (const sp of G.spawners) {
+    sp.timer -= dt;
+    if (sp.timer <= 0) {
+      sp.timer = progNow.unsealed ? 3.8 : 2.6;
+      if (allowSpawn && G.enemies.length < maxEnemies) {
+        spawnEnemy(sp);
+      }
+    }
+  }
+
+  // Enemies update
+  for (const e of G.enemies) {
+    if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+    if (e.spawnGrace > 0) e.spawnGrace = Math.max(0, e.spawnGrace - dt);
+    e.aiT -= dt;
+    if (e.aiT <= 0) {
+      e.aiT = 0.75 + Math.random() * 0.9;
+      if (e.onGround && (e.y >= 340 ? Math.random() < 0.85 : Math.random() < 0.45)) {
+        e.vy = e.y >= 340 ? -465 : -390;
+      }
+    }
+    e.vy = Math.min(540, e.vy + GRAV * dt);
+    e.x += e.vx * dt;
+    const ecL = Math.floor((e.x - 10) / T), ecR = Math.floor((e.x + 10) / T);
+    const erM = Math.floor((e.y - 12) / T);
+    if (e.vx > 0 && isSolid(ecR, erM)) {
+      e.x = ecR * T - 10.5;
+      e.vx = -Math.abs(e.vx);
+    } else if (e.vx < 0 && isSolid(ecL, erM)) {
+      e.x = (ecL + 1) * T + 10.5;
+      e.vx = Math.abs(e.vx);
+    }
+
+    // Also turn back at ledges 35% of the time, or walk off 65% of the time so enemies circulate to lower/mid tiers
+    e.y += e.vy * dt;
+    e.onGround = false;
+    const ecC = Math.floor(e.x / T);
+    const efR = Math.floor(e.y / T);
+    if (e.vy > 0 && isSolid(ecC, efR)) {
+      e.y = efR * T;
+      e.vy = 0;
+      e.onGround = true;
+    } else if (e.vy < 0 && isSolid(ecC, Math.floor((e.y - 22) / T))) {
+      e.y = (Math.floor((e.y - 22) / T) + 1) * T + 22;
+      e.vy = 0;
+    }
+
+    // Player collision
+    if (e.spawnGrace <= 0 && Math.abs(e.x - p.x) < 17 && Math.abs((e.y - 12) - (p.y - 14)) < 20) {
+      hurtPlayer();
+    }
+  }
+
+  // Interact key edge trigger
+  if (input.act && !prevInput.act) {
+    handleInteract();
+  }
+}
+
+/* ===================== TAS Auto Pilot ===================== */
+function dungeonAutoTarget() {
+  const p = G.player;
+  const area = AREAS[G.areaId];
+  const prog = G.areaProgress[G.areaId];
+
+  // 1. Pick up needed key or close drop on same row
+  const keyDrop = G.drops.find(d => d.kind === 'key');
+  if (keyDrop && !prog.chestOpen && G.keys === 0) {
+    return { x: keyDrop.x, y: keyDrop.y, kind: 'drop' };
+  }
+  const closeDrop = G.drops.find(d => Math.abs(d.y - p.y) < 36 && Math.abs(d.x - p.x) < 120);
+  if (closeDrop) {
+    return { x: closeDrop.x, y: closeDrop.y, kind: 'drop' };
+  }
+
+  // 2. If unsealed & chest unopened & we have a key -> open chest
+  if (prog.unsealed && !prog.chestOpen && G.keys > 0) {
+    const c = findTilePos('C')[0];
+    if (c) return { x: c.x, y: c.y, kind: 'interact' };
+  }
+
+  // 3. If unsealed & star not got & we have matching relic -> claim star
+  if (prog.unsealed && !prog.starGot) {
+    const star = STARS[area.starId];
+    if (G.relics[star.reqRelic]) {
+      const a = findTilePos('A')[0];
+      if (a) return { x: a.x, y: a.y, kind: 'interact' };
+    }
+  }
+
+  // 4. If unsealed & nothing left we can collect right now -> leave via Exit (unless we still need a key for chest!)
+  const stillNeedsKey = prog.unsealed && !prog.chestOpen && G.keys === 0;
+  if (prog.unsealed && !stillNeedsKey) {
+    const e = findTilePos('E')[0];
+    if (e) return { x: e.x, y: e.y, kind: 'interact' };
+  }
+
+  // 5. Combat mode (need kills or need key):
+  const bList = findTilePos('B');
+  let bestB = null, bestScore = -1e9;
+  for (const b of bList) {
+    const shootStandY = b.y - T; // standing y on top of B: row 8 -> 256, row 5 -> 160
+    const tierEnemies = G.enemies.filter(e => Math.abs(e.y - shootStandY) < 42).length;
+    const hasShooter = G.shooters.some(s => s.col === b.col && s.row === b.row);
+    const dist = Math.abs(p.x - b.x) + Math.abs(p.y - shootStandY) * 1.1;
+    const tierBonus = b.row === 8 ? 140 : 40;
+    const sc = tierEnemies * 350 + (hasShooter ? 90 : 0) + tierBonus - dist * 0.35;
+    if (sc > bestScore) { bestScore = sc; bestB = b; }
+  }
+  if (bestB) {
+    const hasShooter = G.shooters.find(s => s.col === bestB.col && s.row === bestB.row);
+    if (!hasShooter) {
+      // row 8 'B' bumped from row 11 (y=352); row 5 'B' bumped from row 8 (y=256)
+      const underY = bestB.row === 5 ? 8 * T : 11 * T;
+      return { x: bestB.x, y: underY, kind: 'bump', b: bestB };
+    }
+    return { x: hasShooter.x, y: hasShooter.y, kind: 'shoot', s: hasShooter, b: bestB };
+  }
+  return null;
+}
+
+function chooseOverworldTarget() {
+  if (G.hp <= 3 && G.metal >= 10) return 'shrine';
+  if (G.lives <= 2 && G.metal >= 30) return 'shrine';
+  const pCave = G.areaProgress.cave;
+  const pForest = G.areaProgress.forest;
+  const pGrave = G.areaProgress.grave;
+  const pLake = G.areaProgress.lake;
+  const pTown = G.areaProgress.town;
+
+  if (!pCave.chestOpen) return 'cave';
+  if (!pForest.chestOpen || !pForest.starGot) return 'forest';
+  if (!pGrave.chestOpen || !pGrave.starGot) return 'grave';
+  if (!pLake.chestOpen || !pLake.starGot) return 'lake';
+  if (!pTown.chestOpen || !pTown.starGot) return 'town';
+  if (!G.autoState.visitedShrineOnce && G.metal >= 10 && G.scrolls.some((s, i) => s && !G.decoded[i])) return 'shrine';
+  if (!pCave.starGot) return 'cave';
+  return 'temple';
+}
+
+function stepAuto(dt) {
+  input.left = false; input.right = false; input.jump = false; input.hi = false; input.act = false;
+
+  // Auto heal / buy key if somehow injured or soft-stuck on keys
+  if (G.screen === 'overworld') {
+    const tgtId = chooseOverworldTarget();
+    const node = OVERWORLD_NODES.find(n => n.id === tgtId);
+    if (!node) return;
+    if (Math.abs(G.overX - node.x) <= 6) {
+      G.overX = node.x;
+      if (node.id === 'shrine') {
+        if (G.hp < G.maxHp && G.metal >= 10) {
+          G.metal -= 10;
+          G.hp = G.maxHp;
+          SFX.pickup();
+          setMsg('ほこらの長老：傷を癒やしたぞ！');
+          syncHUD();
+          return;
+        }
+        if (G.lives <= 2 && G.metal >= 30) {
+          G.metal -= 30;
+          G.lives++;
+          SFX.star();
+          setMsg('ほこらの長老：ライフオブスターを授けたぞ！');
+          syncHUD();
+          return;
+        }
+        G.autoState.visitedShrineOnce = true;
+        // Decipher one scroll cleanly without blocking modal
+        const idx = G.scrolls.findIndex((s, i) => s && !G.decoded[i]);
+        if (idx >= 0 && G.metal >= 10) {
+          G.metal -= 10;
+          G.decoded[idx] = true;
+          SFX.chest();
+          setMsg(`ほこらの長老：古文書${idx + 1}を解読！ ${RELICS[idx].hint}`);
+          syncHUD();
+        }
+        return;
+      }
+      input.act = !prevInput.act;
+    } else if (G.overX < node.x) {
+      input.right = true;
+    } else {
+      input.left = true;
+    }
+    return;
+  }
+
+  if (G.screen !== 'dungeon') return;
+
+  const p = G.player;
+  const as = G.autoState;
+
+  // Stuck detector
+  if (Math.hypot(p.x - as.lastX, p.y - as.lastY) < 6) {
+    as.stuckT += dt;
+  } else {
+    as.stuckT = 0;
+    as.lastX = p.x;
+    as.lastY = p.y;
+  }
+  if (as.stuckT > 1.8) {
+    as.stuckT = 0;
+    as.escapeT = 0.55;
+    as.escapeDir = p.x < W / 2 ? 1 : -1;
+  }
+  if (as.escapeT > 0) {
+    as.escapeT -= dt;
+    if (as.escapeDir > 0) input.right = true;
+    else input.left = true;
+    if (p.onGround) input.hi = true;
+    return;
+  }
+
+  // Danger dodge: if enemy is right next to us on same tier, hop over it!
+  const danger = G.enemies.find(e => Math.abs(e.x - p.x) < 28 && Math.abs(e.y - p.y) < 26);
+  if (danger && p.onGround && Math.random() < 0.8) {
+    input.hi = true;
+  }
+
+  const tgt = dungeonAutoTarget();
+  if (!tgt) return;
+
+  // If close to interact target, trigger interact!
+  if (tgt.kind === 'interact' && Math.hypot(p.x - tgt.x, p.y - tgt.y) < 22) {
+    input.act = true;
+    return;
+  }
+
+  // Vertical tier navigation:
+  // Standable Y tiers: 128 (row 4), 224 (row 7), 320 (row 10), 352 (row 11)
+  // Auto-hop over low 1-tile obstacles when walking horizontally
+  const hopCheck = dir => {
+    if (!p.onGround) return;
+    const aheadC = Math.floor((p.x + dir * 18) / T);
+    const feetR = Math.floor((p.y - 6) / T);
+    if (isSolid(aheadC, feetR) && !isSolid(aheadC, feetR - 1)) {
+      input.jump = true;
+    }
+  };
+
+  let effTgtX = tgt.x, effTgtY = tgt.y;
+  // If jumping directly from y=352 to y<=176 (row 5 = 160), route via row 8 (y=256) first!
+  if (p.y - tgt.y > 115) {
+    const midRow = 8;
+    let bestMidX = null, bd = 1e9;
+    for (let c = 1; c < COLS - 1; c++) {
+      if (isSolid(c, midRow) && !isSolid(c, midRow - 1)) {
+        const cx = c * T + T / 2;
+        const d = Math.abs(cx - p.x) + Math.abs(cx - tgt.x) * 0.4;
+        if (d < bd) { bd = d; bestMidX = cx; }
+      }
+    }
+    if (bestMidX !== null) {
+      effTgtX = bestMidX;
+      effTgtY = midRow * T; // 256!
+    }
+  }
+
+  const dy = effTgtY - p.y; // negative means target is higher up
+  if (dy < -20) {
+    // Target is HIGHER than player! Find nearest wide opening (at least 2 adjacent clear cols) to jump cleanly
+    const pRow = Math.floor((p.y - 2) / T);
+    const tgtRow = Math.floor(effTgtY / T);
+    const colClear = c => {
+      for (let r = Math.max(1, tgtRow - 1); r <= pRow; r++) if (isSolid(c, r)) return false;
+      return true;
+    };
+    let climbX = null, bestD = 1e9;
+    for (let c = 1; c < COLS - 2; c++) {
+      if (colClear(c) && colClear(c + 1)) {
+        const cx = (c + 1) * T; // center of 2 clear tiles!
+        const d = Math.abs(cx - p.x) * 0.6 + Math.abs(cx - effTgtX);
+        if (d < bestD) { bestD = d; climbX = cx; }
+      }
+    }
+    if (climbX === null) {
+      for (let c = 1; c < COLS - 1; c++) {
+        if (colClear(c)) {
+          const cx = c * T + T / 2;
+          const d = Math.abs(cx - p.x) * 0.6 + Math.abs(cx - effTgtX);
+          if (d < bestD) { bestD = d; climbX = cx; }
+        }
+      }
+    }
+    if (p.onGround) {
+      if (climbX !== null && Math.abs(p.x - climbX) > 12) {
+        const dir = p.x < climbX ? 1 : -1;
+        if (dir > 0) input.right = true; else input.left = true;
+        hopCheck(dir);
+      } else {
+        if (Math.abs(dy) <= 44) input.jump = true;
+        else input.hi = true;
+      }
+    } else {
+      // Airborne: steer toward target ONLY once feet are strictly above target platform top!
+      if (p.y <= effTgtY - 2) {
+        if (p.x < effTgtX - 3) input.right = true;
+        else if (p.x > effTgtX + 3) input.left = true;
+      } else if (climbX !== null && Math.abs(p.x - climbX) > 6) {
+        if (p.x < climbX) input.right = true;
+        else input.left = true;
+      }
+    }
+    return;
+  }
+
+  if (dy > 26) {
+    // Target is LOWER than player -> find nearest open gap in current floor
+    const floorRow = Math.floor(p.y / T);
+    let gapX = null, bestD = 1e9;
+    for (let c = 1; c < COLS - 1; c++) {
+      if (!isSolid(c, floorRow)) {
+        const cx = c * T + T / 2;
+        const d = Math.abs(cx - p.x) + Math.abs(cx - tgt.x) * 0.35;
+        if (d < bestD) { bestD = d; gapX = cx; }
+      }
+    }
+    if (gapX !== null) {
+      if (p.x < gapX - 2) { input.right = true; hopCheck(1); }
+      else if (p.x > gapX + 2) { input.left = true; hopCheck(-1); }
+    } else {
+      if (p.x < tgt.x) { input.right = true; hopCheck(1); }
+      else { input.left = true; hopCheck(-1); }
+    }
+    return;
+  }
+
+  // Danger dodge on same tier when an enemy gets close
+  const closeEnemy = G.enemies.find(e => Math.abs(e.x - p.x) < 36 && Math.abs(e.y - p.y) < 30);
+  if (closeEnemy && p.onGround) {
+    if (closeEnemy.x >= p.x) input.left = true;
+    else input.right = true;
+    input.jump = true;
+    return;
+  }
+
+  // Same vertical tier!
+  if (tgt.kind === 'bump') {
+    if (Math.abs(p.x - tgt.x) > 8) {
+      const dir = p.x < tgt.x ? 1 : -1;
+      if (dir > 0) input.right = true; else input.left = true;
+      hopCheck(dir);
+    } else if (p.onGround) {
+      input.jump = true;
+    }
+    return;
+  }
+
+  if (tgt.kind === 'shoot') {
+    if (Math.abs(p.x - tgt.x) > 12) {
+      const dir = p.x < tgt.x ? 1 : -1;
+      if (dir > 0) input.right = true; else input.left = true;
+      hopCheck(dir);
+    } else {
+      as.waitShotT += dt;
+      const linedUp = G.enemies.some(e => Math.abs(e.y - tgt.y) < 36);
+      if (p.onGround && (linedUp || as.waitShotT > 0.45)) {
+        as.waitShotT = 0;
+        input.jump = true;
+      }
+    }
+    return;
+  }
+
+  // Generic walk to X (drop / interact)
+  if (p.x < tgt.x - 6) { input.right = true; hopCheck(1); }
+  else if (p.x > tgt.x + 6) { input.left = true; hopCheck(-1); }
+}
+
+/* ===================== Master Step ===================== */
+function stepGame(dt) {
+  // Always sync previous edge state at end
+  if (G.screen === 'title') {
+    prevInput.jump = input.jump; prevInput.hi = input.hi; prevInput.act = input.act;
+    return;
+  }
+  if (G.screen === 'ending' || G.screen === 'gameover') {
+    if (G.auto) {
+      G.autoEndTimer -= dt;
+      if (G.autoEndTimer <= 0) startNewGame(true);
+    }
+    prevInput.jump = input.jump; prevInput.hi = input.hi; prevInput.act = input.act;
+    return;
+  }
+  if (!$('ovShrine').hidden || !$('ovNote').hidden) {
+    prevInput.jump = input.jump; prevInput.hi = input.hi; prevInput.act = input.act;
+    return;
+  }
+
+  if (G.screen === 'cutscene') {
+    G.cutscene.t += dt;
+    if (Math.random() < 0.5) {
+      addParticles(584 + (Math.random() - 0.5) * 20, 60 + Math.random() * 80, ['#ff5e6c','#47e39c','#58b4ff','#ffd24c','#d07aff'][Math.floor(Math.random()*5)], 2, 90);
+    }
+    updateParticles(dt);
+    if (G.cutscene.t >= G.cutscene.dur) {
+      triggerEnding();
+    }
+    return;
+  }
+
+  G.elapsed += dt;
+
+  if (G.auto) {
+    stepAuto(dt);
+  }
+
+  if (G.screen === 'overworld') {
+    const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (move !== 0) {
+      G.overDir = move;
+      G.overX = Math.max(24, Math.min(W - 24, G.overX + move * 185 * dt));
+      G.player.anim += dt * 10;
+    }
+    if (input.act && !prevInput.act) {
+      handleInteract();
+    }
+  } else if (G.screen === 'dungeon') {
+    stepDungeon(dt);
+  }
+
+  updateParticles(dt);
+
+  if (G.msgTimer > 0) G.msgTimer = Math.max(0, G.msgTimer - dt);
+
+  prevInput.jump = input.jump;
+  prevInput.hi = input.hi;
+  prevInput.act = input.act;
+}
+
+function updateParticles(dt) {
+  for (let i = G.particles.length - 1; i >= 0; i--) {
+    const pt = G.particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vy += 260 * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) G.particles.splice(i, 1);
+  }
+  for (let i = G.floats.length - 1; i >= 0; i--) {
+    const f = G.floats[i];
+    f.y -= 26 * dt;
+    f.life -= dt;
+    if (f.life <= 0) G.floats.splice(i, 1);
+  }
+}
+
+/* ===================== Rendering ===================== */
+function drawHero(g, x, y, dir, anim, invuln, airborne) {
+  if (invuln > 0 && Math.floor(invuln * 16) % 2 === 0) return;
+  g.save();
+  g.translate(Math.round(x), Math.round(y));
+  g.scale(dir, 1);
+
+  const stride = airborne ? 3 : Math.sin(anim) * 3;
+  // Boots
+  g.fillStyle = '#5c3118';
+  g.fillRect(-5 + stride, -4, 4, 4);
+  g.fillRect(1 - stride, -4, 4, 4);
+  // Cape
+  g.fillStyle = '#e04258';
+  g.fillRect(-8, -20, 4, 14);
+  // Tunic
+  g.fillStyle = '#3898ff';
+  g.fillRect(-5, -18, 10, 14);
+  g.fillStyle = '#ffd24c';
+  g.fillRect(-5, -9, 10, 2);
+  // Head
+  g.fillStyle = '#ffdcb8';
+  g.fillRect(-4, -26, 9, 8);
+  g.fillStyle = '#111';
+  g.fillRect(2, -23, 2, 2);
+  // Explorer Helmet/Cap
+  g.fillStyle = '#f2b729';
+  g.fillRect(-6, -29, 12, 4);
+  g.fillStyle = '#fff3b0';
+  g.fillRect(-2, -31, 6, 2);
+
+  g.restore();
+}
+
+function renderOverworld(t) {
+  // Sky gradient + stars
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#090b22');
+  grad.addColorStop(0.62, '#1b204d');
+  grad.addColorStop(1, '#263932');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  for (let i = 0; i < 40; i++) {
+    const sx = (i * 97 + 19) % W, sy = (i * 53 + 11) % 220;
+    ctx.fillStyle = (i % 4 === 0) ? '#ffd24c' : 'rgba(255,255,255,.75)';
+    ctx.fillRect(sx, sy, (i % 5 === 0) ? 2 : 1, (i % 5 === 0) ? 2 : 1);
+  }
+
+  // Dark Comet Darl!
+  const starCount = G.stars.filter(Boolean).length;
+  const cx = 480, cy = 78;
+  if (G.screen === 'cutscene') {
+    const prog = Math.min(1, G.cutscene.t / G.cutscene.dur);
+    // 5 colorful aura beams rising from Temple x=584, y=288 toward comet
+    for (let i = 0; i < 5; i++) {
+      ctx.strokeStyle = STARS[i].color;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(584 + (i - 2) * 8, 286);
+      ctx.lineTo(584 + (cx - 584) * prog, 286 + (cy - 286) * prog);
+      ctx.stroke();
+    }
+    if (prog > 0.7) {
+      ctx.fillStyle = `rgba(255,245,160,${1 - (prog - 0.7) * 2})`;
+      ctx.beginPath(); ctx.arc(cx, cy, 45 * (prog - 0.6) * 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (G.screen !== 'cutscene' || G.cutscene.t < G.cutscene.dur * 0.82) {
+    // Comet tail
+    const cg = ctx.createLinearGradient(cx, cy, cx + 140, cy - 60);
+    cg.addColorStop(0, 'rgba(255,70,95,0.95)');
+    cg.addColorStop(1, 'rgba(255,70,95,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.moveTo(cx - 8, cy - 12); ctx.lineTo(cx + 150, cy - 75); ctx.lineTo(cx + 140, cy - 30); ctx.lineTo(cx + 8, cy + 12); ctx.fill();
+    ctx.fillStyle = '#330d19';
+    ctx.beginPath(); ctx.arc(cx, cy, 18 + Math.sin(t * 6) * 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ff99aa'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('☄️ 暗黒彗星ダール', cx, cy + 32);
+  }
+
+  // Distant mountains
+  ctx.fillStyle = '#151b3d';
+  for (let i = 0; i < 7; i++) {
+    ctx.beginPath(); ctx.moveTo(i * 110 - 20, 290); ctx.lineTo(i * 110 + 45, 205 + (i % 2) * 25); ctx.lineTo(i * 110 + 115, 290); ctx.fill();
+  }
+
+  // Ground road
+  ctx.fillStyle = '#2d6e4e';
+  ctx.fillRect(0, 288, W, 14);
+  ctx.fillStyle = '#4c3322';
+  ctx.fillRect(0, 302, W, 82);
+  ctx.fillStyle = '#735036';
+  for (let x = 8; x < W; x += 28) ctx.fillRect(x, 306, 16, 4);
+
+  // 7 Locations
+  for (const n of OVERWORLD_NODES) {
+    const near = Math.abs(G.overX - n.x) < 28;
+    const isArea = AREAS[n.id];
+    const prog = isArea ? G.areaProgress[n.id] : null;
+    // Building silhouette
+    ctx.fillStyle = near ? '#3a4678' : '#232b4f';
+    ctx.fillRect(n.x - 24, 240, 48, 48);
+    ctx.strokeStyle = near ? '#ffd24c' : n.color;
+    ctx.lineWidth = near ? 2.5 : 1.5;
+    ctx.strokeRect(n.x - 24, 240, 48, 48);
+    // Archway door
+    ctx.fillStyle = '#0b0e1e';
+    ctx.fillRect(n.x - 10, 260, 20, 28);
+    // Icon & label
+    ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(n.icon, n.x, 232);
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillStyle = near ? '#ffd24c' : '#d8e0ff';
+    ctx.fillText(n.name, n.x, 330);
+
+    // Status pills above area
+    if (prog) {
+      let badge = '';
+      if (prog.chestOpen && prog.starGot) badge = '✅ 完了';
+      else if (prog.chestOpen) badge = '📦済 ☆残';
+      else badge = '未探索';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillStyle = (prog.chestOpen && prog.starGot) ? '#5de39a' : '#ffcf66';
+      ctx.fillText(badge, n.x, 206);
+    } else if (n.id === 'temple') {
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillStyle = starCount === 5 ? '#ffd24c' : '#9aa6cf';
+      ctx.fillText(`★ ${starCount}/5`, n.x, 206);
+    }
+
+    if (near && G.screen === 'overworld') {
+      ctx.fillStyle = 'rgba(0,0,0,.78)';
+      ctx.fillRect(n.x - 34, 174, 68, 17);
+      ctx.fillStyle = '#ffd24c';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('↓ しらべる', n.x, 186);
+    }
+  }
+
+  // Hero on overworld
+  drawHero(ctx, G.overX, 288, G.overDir, G.player.anim, 0, false);
+}
+
+function renderDungeon(t) {
+  const area = AREAS[G.areaId];
+  const prog = G.areaProgress[G.areaId];
+
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, area.bg1);
+  grad.addColorStop(1, area.bg2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle dungeon brick backdrop grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += T) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += T) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  const grid = area.grid;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const ch = grid[r][c];
+      const x = c * T, y = r * T;
+      if (ch === '#') {
+        ctx.fillStyle = area.brick;
+        ctx.fillRect(x, y, T, T);
+        ctx.fillStyle = area.brickHi;
+        ctx.fillRect(x, y, T, 4);
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+      } else if (ch === 'B') {
+        const b = G.bumpTiles.find(bt => bt.col === c && bt.row === r);
+        const off = b ? -Math.sin((b.t / 0.16) * Math.PI) * 5 : 0;
+        ctx.fillStyle = '#d99526';
+        ctx.fillRect(x + 1, y + 1 + off, T - 2, T - 2);
+        ctx.fillStyle = '#ffe173';
+        ctx.fillRect(x + 3, y + 3 + off, T - 6, 4);
+        ctx.strokeStyle = '#633c09';
+        ctx.strokeRect(x + 1, y + 1 + off, T - 2, T - 2);
+        ctx.fillStyle = '#5c3405';
+        ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('?', x + 16, y + 22 + off);
+      } else if (ch === 'S') {
+        ctx.fillStyle = '#291529';
+        ctx.fillRect(x + 4, y + 4, T - 8, T - 4);
+        ctx.strokeStyle = '#ff5e8a'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 4, y + 4, T - 8, T - 4);
+        ctx.fillStyle = '#ff6b98'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('門', x + 16, y + 20);
+      } else if (ch === 'E') {
+        ctx.fillStyle = '#12182b';
+        ctx.fillRect(x + 4, y + 2, T - 8, T - 2);
+        ctx.strokeStyle = '#5ce1e6'; ctx.lineWidth = 2;
+        ctx.strokeRect(x + 4, y + 2, T - 8, T - 2);
+        ctx.fillStyle = '#5ce1e6'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('EXIT', x + 16, y + 18);
+      } else if (ch === 'C') {
+        const opened = prog.chestOpen;
+        ctx.fillStyle = opened ? '#594228' : '#b87b28';
+        ctx.fillRect(x + 4, y + 10, T - 8, T - 10);
+        ctx.fillStyle = opened ? '#22170a' : '#ffd24c';
+        ctx.fillRect(x + 4, y + 10, T - 8, 5);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(opened ? '空' : '箱', x + 16, y + 27);
+        if (!prog.unsealed) {
+          ctx.strokeStyle = `rgba(255,94,108,${0.5 + 0.4 * Math.sin(t * 7)})`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, y + 4, T - 2, T - 4);
+        }
+      } else if (ch === 'A') {
+        const star = STARS[area.starId];
+        ctx.fillStyle = '#3c4569';
+        ctx.fillRect(x + 6, y + 16, T - 12, T - 16);
+        ctx.fillStyle = prog.starGot ? '#555e82' : star.color;
+        ctx.beginPath(); ctx.arc(x + 16, y + 10 + Math.sin(t * 4) * 2, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(prog.starGot ? '済' : '★', x + 16, y + 13 + Math.sin(t * 4) * 2);
+        if (!prog.unsealed) {
+          ctx.strokeStyle = `rgba(255,94,108,${0.5 + 0.4 * Math.sin(t * 7)})`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, y + 2, T - 2, T - 2);
+        }
+      }
+    }
+  }
+
+  // Shooters (bottle-opener style glowing launchers)
+  for (const s of G.shooters) {
+    const sx = Math.round(s.x), sy = Math.round(s.y);
+    ctx.fillStyle = s.flash > 0 ? '#ffffff' : '#40d8e0';
+    ctx.fillRect(sx - 9, sy - 6, 18, 6);
+    ctx.fillRect(sx - 4, sy - 16, 8, 10);
+    ctx.fillStyle = s.flash > 0 ? '#ffd24c' : '#ffd24c';
+    ctx.fillRect(sx - 12, sy - 14, 24, 5);
+    ctx.fillStyle = '#0e2c3d';
+    ctx.fillRect(sx - 2, sy - 13, 4, 3);
+  }
+
+  // Drops
+  for (const d of G.drops) {
+    const dx = Math.round(d.x), dy = Math.round(d.y);
+    ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+    const icon = d.kind === 'key' ? '🔑' : d.kind === 'heart' ? '❤️' : '🪙';
+    ctx.fillText(icon, dx, dy - 2);
+  }
+
+  // Enemies
+  for (const e of G.enemies) {
+    const ex = Math.round(e.x), ey = Math.round(e.y);
+    ctx.save();
+    ctx.translate(ex, ey);
+    if (e.hitFlash > 0) ctx.filter = 'brightness(2.5)';
+    const col = e.type === 'bat' ? '#c96eff' : e.type === 'slime' ? '#58e37b' : e.type === 'skull' ? '#e3e8ff' : e.type === 'fish' ? '#4ed3ff' : '#ff6b81';
+    ctx.fillStyle = col;
+    ctx.fillRect(-10, -22, 20, 18);
+    ctx.fillStyle = '#181326';
+    ctx.fillRect(-6, -18, 4, 4);
+    ctx.fillRect(2, -18, 4, 4);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-5, -17, 2, 2);
+    ctx.fillRect(3, -17, 2, 2);
+    if (e.maxHp > 1) {
+      ctx.fillStyle = '#ffd24c';
+      ctx.fillRect(-8, -26, (16 * e.hp) / e.maxHp, 2);
+    }
+    ctx.restore();
+  }
+
+  // Shots
+  for (const sh of G.shots) {
+    ctx.fillStyle = sh.color;
+    ctx.fillRect(Math.round(sh.x) - 7, Math.round(sh.y) - 3, 14, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(Math.round(sh.x) - 4, Math.round(sh.y) - 1, 8, 2);
+  }
+
+  // Player
+  drawHero(ctx, G.player.x, G.player.y, G.player.dir, G.player.anim, G.player.invuln, !G.player.onGround);
+
+  // Particles & Floating Texts
+  for (const pt of G.particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  for (const f of G.floats) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
+    ctx.fillStyle = '#000'; ctx.fillText(f.text, f.x + 1, f.y + 1);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function render() {
+  const t = performance.now() / 1000;
+  if (G.screen === 'dungeon') renderDungeon(t);
+  else renderOverworld(t);
+}
+
+/* ===================== HUD Sync ===================== */
+function syncHUD() {
+  $('hudLives').textContent = String(G.lives);
+  $('hudKeys').textContent = String(G.keys);
+  $('hudMetal').textContent = String(G.metal);
+
+  const hpWrap = $('hudHp');
+  hpWrap.innerHTML = '';
+  for (let i = 0; i < G.maxHp; i++) {
+    const sp = document.createElement('span');
+    sp.className = 'hp-pip' + (i < G.hp ? ' on' : '');
+    hpWrap.appendChild(sp);
+  }
+
+  const rWrap = $('hudRelics');
+  rWrap.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const sp = document.createElement('span');
+    sp.className = 'slot-icon' + (G.relics[i] ? ' got' : '');
+    sp.title = RELICS[i].name;
+    sp.textContent = RELICS[i].icon;
+    rWrap.appendChild(sp);
+  }
+
+  const sWrap = $('hudStars');
+  sWrap.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const sp = document.createElement('span');
+    sp.className = 'slot-icon' + (G.stars[i] ? ' got' : '');
+    sp.title = STARS[i].name;
+    sp.style.color = G.stars[i] ? STARS[i].color : '#888';
+    sp.textContent = '★';
+    sWrap.appendChild(sp);
+  }
+
+  if (G.areaId) {
+    const area = AREAS[G.areaId];
+    const prog = G.areaProgress[G.areaId];
+    $('areaBadge').textContent = area.name;
+    $('hudQuota').textContent = prog.unsealed ? '結界解除!' : `${prog.kills}/${area.quota}`;
+  } else {
+    $('areaBadge').textContent = '地上マップ';
+    $('hudQuota').textContent = `★${G.stars.filter(Boolean).length}/5`;
+  }
+
+  if (save.bestTime !== null) {
+    $('titleBest').textContent = `🏆 ベストタイム: ${save.bestTime.toFixed(1)}秒（クリア ${save.clears}回）`;
+  }
+}
+
+/* ===================== Event Binding & Controls ===================== */
+function toggleAuto(force) {
+  G.auto = typeof force === 'boolean' ? force : !G.auto;
+  $('btnAuto').setAttribute('aria-pressed', String(G.auto));
+  if (G.auto && G.screen === 'title') {
+    startNewGame(true);
+  }
+  if (G.auto) {
+    setMsg('🤖 オートモード ON：TAS風の最適ルートで攻略中（操作で解除）');
+  } else {
+    setMsg('🤖 オートモード OFF：手動操作に戻りました');
+  }
+}
+
+function disableAutoOnManual() {
+  if (G.auto) {
+    G.auto = false;
+    $('btnAuto').setAttribute('aria-pressed', 'false');
+    input.left = input.right = input.jump = input.hi = input.act = false;
+  }
+}
+
+function syncSndBtn() {
+  $('btnSnd').setAttribute('aria-pressed', String(!!save.snd));
+  $('btnSnd').textContent = save.snd ? '🔊 音' : '🔇 消音';
+}
+
+$('btnStart').addEventListener('click', () => startNewGame(false));
+$('btnRetry').addEventListener('click', () => startNewGame(false));
+$('btnAuto').addEventListener('click', () => { ensureAudio(); toggleAuto(); });
+$('btnSnd').addEventListener('click', () => {
+  save.snd = save.snd ? 0 : 1;
+  storeSave();
+  syncSndBtn();
+  if (save.snd) SFX.pickup();
+});
+$('btnNote').addEventListener('click', () => { ensureAudio(); openNotebook(); });
+$('btnNoteClose').addEventListener('click', () => { $('ovNote').hidden = true; });
+$('btnShrineClose').addEventListener('click', () => { $('ovShrine').hidden = true; });
+
+function bindHoldButton(el, key) {
+  const down = e => {
+    e.preventDefault();
+    ensureAudio();
+    disableAutoOnManual();
+    input[key] = true;
+    el.classList.add('active');
+  };
+  const up = e => {
+    e.preventDefault();
+    input[key] = false;
+    el.classList.remove('active');
+  };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+}
+
+bindHoldButton($('btnLeft'), 'left');
+bindHoldButton($('btnRight'), 'right');
+bindHoldButton($('btnJump'), 'jump');
+bindHoldButton($('btnHi'), 'hi');
+bindHoldButton($('btnAct'), 'act');
+
+window.addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+  ensureAudio();
+  if (e.code === 'KeyO') { toggleAuto(); return; }
+  if (e.code === 'KeyM') {
+    if ($('ovNote').hidden) openNotebook(); else $('ovNote').hidden = true;
+    return;
+  }
+  disableAutoOnManual();
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+  if (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'ArrowUp') {
+    if (e.shiftKey) input.hi = true;
+    else input.jump = true;
+  }
+  if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.hi = true;
+  if (e.code === 'ArrowDown' || e.code === 'KeyE' || e.code === 'Enter') input.act = true;
+});
+
+window.addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+  if (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'ArrowUp') {
+    input.jump = false;
+    input.hi = false;
+  }
+  if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.hi = false;
+  if (e.code === 'ArrowDown' || e.code === 'KeyE' || e.code === 'Enter') input.act = false;
+});
+
+/* ===================== Test Hook ===================== */
+window.__aigina = {
+  state() {
+    return {
+      screen: G.screen,
+      auto: G.auto,
+      areaId: G.areaId,
+      overX: Math.round(G.overX),
+      lives: G.lives,
+      hp: G.hp,
+      keys: G.keys,
+      metal: G.metal,
+      score: G.score,
+      elapsed: Number(G.elapsed.toFixed(2)),
+      relics: [...G.relics],
+      stars: [...G.stars],
+      shooters: G.shooters.length,
+      shots: G.shots.length,
+      enemies: G.enemies.length,
+      player: { x: Math.round(G.player.x), y: Math.round(G.player.y), onGround: G.player.onGround },
+      areaProgress: JSON.parse(JSON.stringify(G.areaProgress)),
+      save: { ...save }
+    };
+  },
+  step(dt = 1 / 60) {
+    stepGame(dt);
+    return this.state();
+  },
+  setAuto(on) { toggleAuto(!!on); return this.state(); },
+  start() { startNewGame(false); return this.state(); },
+  enter(id) { enterDungeon(id); return this.state(); },
+  input(k, v) { input[k] = !!v; },
+  interact() { return handleInteract(); },
+  areas: AREAS,
+};
+
+/* ===================== Boot & Loop ===================== */
+initAreaProgress();
+syncSndBtn();
+syncHUD();
+
+let lastTs = 0;
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  stepGame(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  // iPhone Safari: a touch that starts at the left/right edge would become the "go back" swipe
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  // back gesture / back button: the first one stays in the game, a second one within 2.5s leaves
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
