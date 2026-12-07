@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="3つのステージを踊りぬけ！オリジナル3曲×衣装チェンジのコーギー音ゲー第2弾">
+<title>コギ・ステップ！2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<style>
+html,body{touch-action:manipulation}
+:root{
+  --bg:#0E0A24; --panel:#1B1540; --line:#3D327A; --ink:#F6F2FF; --mute:#ACA0DA;
+  --pink:#FF5FA2; --blue:#4FB7FF; --lemon:#FFE14D; --mint:#4FE3A6; --coral:#FF7E5F;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  overscroll-behavior:none;-webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
+.disp{font-family:"Dela Gothic One",sans-serif;font-weight:400}
+#app{
+  height:100dvh;box-sizing:border-box;max-width:560px;margin:0 auto;
+  padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px;
+}
+#top{display:flex;align-items:center;gap:6px;flex:none}
+#top a{color:var(--mute);text-decoration:none;font-size:13px;font-weight:800;white-space:nowrap}
+#top h1{flex:1;margin:0;text-align:center;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#top h1 b{color:var(--lemon)}
+.mini{
+  font:inherit;font-size:12px;font-weight:800;border:1.5px solid var(--line);border-radius:999px;
+  padding:5px 10px;background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap;
+}
+.mini[aria-pressed=true]{background:var(--pink);border-color:#FF9CC6;color:#fff;box-shadow:0 0 10px rgba(255,95,162,.45)}
+.mini:focus-visible{outline:2px solid var(--lemon);outline-offset:2px}
+#stage{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#080518;border:1.5px solid var(--line)}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:none}
+.pad{
+  font:inherit;font-size:28px;font-weight:800;height:68px;border:2px solid var(--line);
+  border-radius:16px;background:linear-gradient(#2D2366,#19123E);color:var(--ink);
+  cursor:pointer;touch-action:none;box-shadow:0 4px 0 #08051A;transition:transform .04s;
+}
+.pad[data-l="0"]{border-color:#5089E6}
+.pad[data-l="1"]{border-color:#4CC49A}
+.pad[data-l="2"]{border-color:#E8B938}
+.pad[data-l="3"]{border-color:#E65C99}
+.pad.on{transform:translateY(3px);box-shadow:0 1px 0 #08051A;background:linear-gradient(#FF5FA2,#AE2E72);border-color:#FFB3D5;color:#fff}
+.pad:focus-visible{outline:2px solid var(--lemon);outline-offset:2px}
+
+.ov{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:10px;box-sizing:border-box;background:rgba(9,6,24,.88);overflow-y:auto;z-index:5;
+}
+.card{
+  background:#F8F4FF;color:#1C1438;border-radius:18px;padding:14px;width:100%;
+  max-width:430px;margin:auto;box-shadow:0 12px 34px rgba(0,0,0,.55);
+}
+.card h2{margin:0 0 2px;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:23px;text-align:center;color:#DF3381}
+.card .sub{text-align:center;font-size:11.5px;color:#62588A;margin:0 0 8px;font-weight:700}
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.mode-tab{
+  font:inherit;font-weight:800;font-size:12.5px;padding:7px 6px;border:2px solid #D9CEF4;
+  border-radius:11px;background:#fff;color:#392E63;cursor:pointer;line-height:1.25;
+}
+.mode-tab span{display:block;font-size:10px;font-weight:500;opacity:.8}
+.mode-tab[aria-pressed=true]{background:#1D153B;border-color:#1D153B;color:#FFE14D}
+
+.songs{display:grid;gap:6px;margin:6px 0}
+.song{
+  display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;
+  font:inherit;text-align:left;border:2px solid #DCD3F5;border-radius:12px;
+  background:#fff;color:#1C1438;padding:7px 9px;cursor:pointer;
+}
+.song .st-badge{
+  grid-row:1/3;font-size:10px;font-weight:800;padding:4px 6px;border-radius:8px;
+  background:#EFE9FC;color:#4B3D80;text-align:center;line-height:1.15;
+}
+.song b{font-size:14px;display:block}
+.song span{font-size:10.5px;color:#665D8C}
+.song i{grid-row:1/3;grid-column:3;font-style:normal;font-size:10.5px;color:#8472C9;text-align:right;white-space:nowrap}
+.song[aria-pressed=true]{border-color:#DF3381;background:#FFE8F3}
+.song[aria-pressed=true] .st-badge{background:#DF3381;color:#fff}
+
+.row{display:flex;gap:6px;align-items:center;margin:5px 0;font-size:11.5px;font-weight:800;color:#62588A}
+.row .lab{width:64px;flex:none}
+.seg{display:flex;gap:4px;flex:1}
+.seg button{
+  flex:1;font:inherit;font-weight:800;font-size:11.5px;padding:6px 2px;
+  border:2px solid #DCD3F5;border-radius:9px;background:#fff;color:#1C1438;cursor:pointer;
+}
+.seg button[aria-pressed=true]{background:#1C1438;border-color:#1C1438;color:#fff}
+.seg button span{display:block;font-size:9.5px;font-weight:500;opacity:.75}
+
+.btn-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.go{
+  font:inherit;font-weight:800;font-size:15.5px;width:100%;min-height:46px;border:0;
+  border-radius:13px;cursor:pointer;margin-top:7px;background:#DF3381;color:#fff;
+  box-shadow:0 4px 0 #951A53;
+}
+.btn-pair .go{margin-top:0}
+.go:active{transform:translateY(2px);box-shadow:0 2px 0 #951A53}
+.go.alt{background:#E6DFF8;color:#1C1438;box-shadow:0 4px 0 #BDB0DF}
+.go.dl{font-size:12.5px;min-height:36px;margin:4px 0 6px}
+.go:disabled{opacity:.7;cursor:default}
+.note{font-size:10.5px;color:#665D8C;text-align:center;margin:5px 0 0;line-height:1.4}
+.grade{font-family:"Dela Gothic One",sans-serif;font-size:56px;text-align:center;line-height:1;margin:2px 0;color:#DF3381}
+.rows{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12.5px;margin:7px 0}
+.rows b{text-align:right;font-variant-numeric:tabular-nums}
+.tour-list{display:grid;gap:5px;margin:8px 0}
+.tour-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:#EFEAFD;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;
+}
+.back{display:block;text-align:center;margin-top:8px;font-size:12.5px;font-weight:800;color:#62588A;text-decoration:none}
+
+@media (max-width:440px){
+  #app{padding:6px 6px 8px;gap:5px}
+  .pad{height:60px;font-size:25px}
+  .card{padding:11px}
+  .card h2{font-size:20px}
+  .song{padding:6px 8px}
+  .song b{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <a href="../">← 一覧</a>
+    <h1 class="disp">コギ・ステップ！<b>2</b></h1>
+    <button class="mini" id="autoBtn" aria-pressed="false">🤖 オート</button>
+    <button class="mini" id="muteBtn">音 ON</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="cv"></canvas>
+
+    <!-- メニュー -->
+    <div class="ov" id="menuOv">
+      <div class="card">
+        <h2>コギ・ステップ！2</h2>
+        <p class="sub">Gemini作曲のオリジナル3面！ ⭐スターノーツで 🔥FEVER を決めよう</p>
+
+        <div class="mode-tabs" role="group" aria-label="プレイモード">
+          <button class="mode-tab" id="modeTourBtn" aria-pressed="true">🏆 3面通しツアー<span>STAGE 1→2→3 連続制覇</span></button>
+          <button class="mode-tab" id="modeFreeBtn" aria-pressed="false">🎵 フリープレイ<span>好きな曲を1曲えらぶ</span></button>
+        </div>
+
+        <div class="songs" id="songs"></div>
+        <button class="go alt dl" id="dlBtn">⬇ 「シブヤ・コーギー・ディスコ」をダウンロード</button>
+
+        <div class="row"><span class="lab">むずかしさ</span><div class="seg" id="diffs"></div></div>
+        <div class="row"><span class="lab">スピード</span><div class="seg" id="speeds"></div></div>
+        <div class="row"><span class="lab">タイミング</span><div class="seg" id="offs"><button data-o="-10">−10ms</button><button id="offVal" disabled style="opacity:1">0ms</button><button data-o="10">＋10ms</button></div></div>
+
+        <div class="btn-pair">
+          <button class="go" id="startBtn">▶ スタート</button>
+          <button class="go alt" id="autoStartBtn">🤖 オートで見る</button>
+        </div>
+
+        <p class="note">操作：← ↓ ↑ →（D F J K）／ O オート ／ P ポーズ<br>金色の⭐矢印でFEVERゲージ急上昇！ 長押し（フリーズ）は最後までおそう</p>
+        <a class="back" href="../">← ゲーム一覧にもどる</a>
+      </div>
+    </div>
+
+    <!-- 単曲リザルト -->
+    <div class="ov" id="resultOv" hidden>
+      <div class="card">
+        <p class="sub" id="resSong"></p>
+        <div class="grade" id="resGrade">AAA</div>
+        <p class="note" id="resMsg" style="font-size:13px;font-weight:800;color:#1C1438"></p>
+        <div class="rows" id="resRows"></div>
+        <button class="go" id="nextOrAgainBtn">つぎのステージへ ▶</button>
+        <button class="go alt" id="toMenuBtn">メニューにもどる</button>
+        <a class="back" href="../">← ゲーム一覧にもどる</a>
+      </div>
+    </div>
+
+    <!-- 3面通しツアー フィナーレ -->
+    <div class="ov" id="tourOv" hidden>
+      <div class="card">
+        <h2>🏆 TOUR COMPLETE!!</h2>
+        <p class="sub" id="tourSub">全3ステージ制覇！</p>
+        <div class="grade" id="tourGrade">SSS</div>
+        <div class="tour-list" id="tourList"></div>
+        <div class="rows" id="tourTotals"></div>
+        <button class="go" id="tourAgainBtn">もう一回ツアーに出る</button>
+        <button class="go alt" id="tourMenuBtn">メニューにもどる</button>
+        <a class="back" href="../">← ゲーム一覧にもどる</a>
+      </div>
+    </div>
+
+    <!-- ポーズ -->
+    <div class="ov" id="pauseOv" hidden>
+      <div class="card" style="max-width:300px">
+        <h2>ポーズ</h2>
+        <button class="go" id="resumeBtn">つづける</button>
+        <button class="go alt" id="quitBtn">メニューにもどる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pads">
+    <button class="pad" data-l="0" aria-label="左">←</button>
+    <button class="pad" data-l="1" aria-label="下">↓</button>
+    <button class="pad" data-l="2" aria-label="上">↑</button>
+    <button class="pad" data-l="3" aria-label="右">→</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), g = cv.getContext('2d');
+const FONT = '"M PLUS Rounded 1c",sans-serif';
+const DISP = '"Dela Gothic One",sans-serif';
+const LANES = 4;
+const ROT = [-Math.PI / 2, Math.PI, 0, Math.PI / 2]; // ← ↓ ↑ →
+const WIN = { marvelous: 0.028, perfect: 0.052, great: 0.092, good: 0.135 };
+const LEAD = 2.0;
+
+/* ===================== Deterministic PRNG ===================== */
+function rng(seed) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ===================== Original 3 Stages Music Composition ===================== */
+const SONGS = [
+  {
+    id: 'shibuya',
+    stageLabel: 'STAGE 1',
+    title: 'シブヤ・コーギー・ディスコ',
+    genre: 'シティ・フューチャーファンク',
+    bpm: 124,
+    bars: 32,
+    costume: 'disco', // neon shades & headphones
+    color: '#FF5FA2',
+    accent: '#4FB7FF',
+    bgTop: '#24114A',
+    bgBot: '#09061A',
+    seed: 101,
+  },
+  {
+    id: 'starlight',
+    stageLabel: 'STAGE 2',
+    title: '星降る夜のワンダーワルツ',
+    genre: 'エレクトロ・シンセウェーブ',
+    bpm: 142,
+    bars: 36,
+    costume: 'space', // astronaut visor & star cape
+    color: '#4FB7FF',
+    accent: '#FFE14D',
+    bgTop: '#0B1D47',
+    bgBot: '#05081A',
+    seed: 202,
+  },
+  {
+    id: 'festival',
+    stageLabel: 'FINAL',
+    title: 'ハイパー・コーギー・フェスティバル！',
+    genre: '和風ブレイクビーツ（終盤転調！）',
+    bpm: 168,
+    bars: 44,
+    costume: 'matsuri', // happi & hachimaki
+    color: '#FF7E5F',
+    accent: '#FFE14D',
+    bgTop: '#3B111C',
+    bgBot: '#0D0612',
+    seed: 303,
+  }
+];
+
+const DIFFS = [{ name: 'かんたん' }, { name: 'ふつう' }, { name: 'むずかしい' }];
+
+function sectionOf(song, bar) {
+  if (song.id === 'shibuya') {
+    if (bar < 4) return 'INTRO';
+    if (bar < 12) return 'VERSE';
+    if (bar < 16) return 'PRE-CHORUS';
+    if (bar < 24) return 'CHORUS!!';
+    if (bar < 28) return 'FUNK BREAK';
+    return 'FINAL DROP!!';
+  }
+  if (song.id === 'starlight') {
+    if (bar < 4) return 'INTRO';
+    if (bar < 12) return 'VERSE';
+    if (bar < 16) return 'BUILD-UP!';
+    if (bar < 24) return 'CHORUS!!';
+    if (bar < 28) return 'STARLIGHT BREAK';
+    return 'FINAL CHORUS!!';
+  }
+  if (bar < 4) return 'TAIKO INTRO';
+  if (bar < 12) return 'VERSE';
+  if (bar < 20) return 'PRE-CHORUS';
+  if (bar < 28) return 'CHORUS!!';
+  if (bar < 32) return 'MATSURI BREAK';
+  return 'MODULATION!!';
+}
+
+// Hand-crafted catchy motifs: [offset_in_bar_beats, midi, dur_beats, starFlag]
+function composeShibuya(song) {
+  const ev = [], mel = [];
+  // Key: F major (F=65, G=67, A=69, Bb=70, C=72, D=74, E=76, F=77)
+  const CHORDS = [
+    { root: 46, notes: [58, 62, 65, 69] }, // Bbmaj7
+    { root: 48, notes: [60, 64, 67, 70] }, // C7
+    { root: 45, notes: [57, 60, 64, 67] }, // Am7
+    { root: 50, notes: [62, 65, 69, 72] }, // Dm7
+    { root: 43, notes: [55, 58, 62, 65] }, // Gm7
+    { root: 48, notes: [60, 64, 67, 70] }, // C7
+    { root: 41, notes: [53, 57, 60, 64] }, // Fmaj7
+    { root: 41, notes: [53, 57, 60, 69] }, // F6
+  ];
+  const VERSE_M = [
+    [[0, 69, .75], [1, 72, .75], [2, 74, .5], [2.5, 72, .5], [3, 69, 1]],
+    [[0, 67, .75], [1, 70, .75], [2, 72, 1], [3, 74, .75]],
+    [[0, 77, 1, 1], [1.5, 76, .5], [2, 74, .75], [3, 72, .75]],
+    [[0, 69, 1.5], [2, 72, .5], [2.5, 74, .5], [3, 72, 1]],
+  ];
+  const PRE_M = [
+    [[0, 70, .75], [1, 72, .75], [2, 74, 1], [3, 77, 1]],
+    [[0, 76, .75], [1, 74, .75], [2, 72, 1.5]],
+    [[0, 74, .75], [1, 76, .75], [2, 77, 1], [3, 79, 1]],
+    [[0, 81, 1.5, 1], [2, 79, .5], [2.5, 77, .5], [3, 76, 1]],
+  ];
+  const CHORUS_M = [
+    [[0, 77, .75, 1], [1, 74, .5], [1.5, 77, .5], [2, 81, 1], [3, 79, .75]],
+    [[0, 77, .75], [1, 76, .5], [1.5, 74, .5], [2, 72, 1.5]],
+    [[0, 72, .5], [0.5, 74, .5], [1, 77, .75], [2, 76, .75], [3, 74, .75]],
+    [[0, 72, 1.5], [2, 74, .5], [2.5, 76, .5], [3, 77, 1]],
+    [[0, 79, .75, 1], [1, 77, .5], [1.5, 74, .5], [2, 77, 1], [3, 81, .75]],
+    [[0, 82, .75], [1, 81, .5], [1.5, 79, .5], [2, 77, 1.5]],
+    [[0, 74, .75], [1, 76, .75], [2, 77, 1], [3, 79, .75]],
+    [[0, 77, 2.5, 1], [3, 72, .5], [3.5, 74, .5]],
+  ];
+
+  for (let bar = 0; bar < song.bars; bar++) {
+    const b0 = bar * 4;
+    const ch = CHORDS[bar % 8];
+    const sec = sectionOf(song, bar);
+
+    // Drums: 4-on-the-floor disco groove
+    for (let q = 0; q < 4; q++) {
+      const t = b0 + q;
+      if (sec !== 'FUNK BREAK' || q === 0) ev.push({ t, type: 'kick', vol: sec === 'CHORUS!!' || sec === 'FINAL DROP!!' ? 1.05 : 0.85 });
+      if ((sec !== 'INTRO' && sec !== 'FUNK BREAK') && (q === 1 || q === 3)) ev.push({ t, type: 'clap', vol: 0.9 });
+      if (sec !== 'FUNK BREAK') {
+        ev.push({ t, type: 'hat', vol: 0.35 });
+        ev.push({ t: t + 0.5, type: 'hat', open: 1, vol: 0.72 });
+      } else {
+        ev.push({ t: t + 0.5, type: 'hat', vol: 0.45 });
+        if (q === 3) ev.push({ t: t + 0.5, type: 'snare', vol: 0.8 });
+      }
+    }
+
+    // Slap / Octave Disco Bass
+    if (sec !== 'INTRO' && sec !== 'FUNK BREAK') {
+      const pat = [0, 0.75, 1.5, 2, 2.5, 3, 3.5];
+      for (let i = 0; i < pat.length; i++) {
+        const oct = (i % 2 === 1) ? 12 : 0;
+        ev.push({ t: b0 + pat[i], type: 'bass', midi: ch.root - 12 + oct, dur: 0.36, wave: 'sawtooth', vol: 0.9 });
+      }
+    } else if (sec === 'FUNK BREAK' && bar % 2 === 0) {
+      ev.push({ t: b0, type: 'bass', midi: ch.root - 12, dur: 1.5, wave: 'sawtooth', vol: 0.95 });
+    }
+
+    // Electric Piano Funky Chords
+    const epHits = sec === 'CHORUS!!' || sec === 'FINAL DROP!!' ? [0, 0.75, 1.5, 2.5, 3.25] : [0, 1.5, 2.75];
+    for (const h of epHits) {
+      ev.push({ t: b0 + h, type: 'ep', notes: ch.notes, dur: 0.45, vol: sec === 'INTRO' ? 0.65 : 0.9 });
+    }
+
+    // Brass stab on chorus hits
+    if ((sec === 'CHORUS!!' || sec === 'FINAL DROP!!') && bar % 2 === 0) {
+      ev.push({ t: b0, type: 'brass', notes: ch.notes.map(n => n + 12), dur: 0.55, vol: 0.8 });
+    }
+
+    // Melody
+    let mot = null;
+    if (sec === 'VERSE') mot = VERSE_M[bar % 4];
+    else if (sec === 'PRE-CHORUS') mot = PRE_M[bar % 4];
+    else if (sec === 'CHORUS!!') mot = CHORUS_M[(bar - 16) % 8];
+    else if (sec === 'FINAL DROP!!') mot = CHORUS_M[4 + (bar % 4)];
+    else if (sec === 'FUNK BREAK') mot = [[0, ch.notes[3] + 12, 0.5], [1, ch.notes[2] + 12, 0.5], [2, ch.notes[1] + 12, 0.5], [3, ch.notes[0] + 12, 0.5]];
+
+    if (mot) {
+      for (const [off, midi, dur, star] of mot) {
+        const t = b0 + off;
+        ev.push({ t, type: 'lead', midi, dur, wave: 'square', vol: 0.95 });
+        mel.push({ t, midi, dur, star: !!star });
+      }
+    }
+  }
+  return { ev: ev.sort((a, b) => a.t - b.t), mel, beats: song.bars * 4 };
+}
+
+function composeStarlight(song) {
+  const ev = [], mel = [];
+  // Key: A minor (A=69, B=71, C=72, D=74, E=76, F=77, G=79, A=81)
+  const CHORDS = [
+    { root: 45, notes: [57, 60, 64, 67] }, // Am7
+    { root: 41, notes: [53, 57, 60, 64] }, // Fmaj7
+    { root: 48, notes: [60, 64, 67, 71] }, // Cmaj7
+    { root: 43, notes: [55, 59, 62, 64] }, // G6
+  ];
+  const VERSE_M = [
+    [[0, 76, 1], [1.5, 72, .5], [2, 74, 1], [3, 72, 1]],
+    [[0, 69, 1.5], [2, 72, .75], [3, 74, .75]],
+    [[0, 76, 1, 1], [1.5, 79, .5], [2, 76, 1], [3, 74, 1]],
+    [[0, 72, 2], [2.5, 71, .75], [3.25, 72, .75]],
+  ];
+  const CHORUS_M = [
+    [[0, 81, 1, 1], [1.5, 79, .5], [2, 76, 1], [3, 77, 1]],
+    [[0, 79, 1.5], [2, 76, .75], [3, 74, .75]],
+    [[0, 72, .75], [1, 74, .75], [2, 76, 1], [3, 79, 1]],
+    [[0, 76, 2], [2.5, 74, .75], [3.25, 72, .75]],
+    [[0, 81, .75, 1], [1, 83, .75], [2, 84, 1], [3, 83, 1]],
+    [[0, 81, 1], [1.5, 79, .5], [2, 76, 1.5]],
+    [[0, 77, .75], [1, 79, .75], [2, 81, 1], [3, 79, .75]],
+    [[0, 76, 2.5, 1], [3, 74, .5], [3.5, 72, .5]],
+  ];
+
+  for (let bar = 0; bar < song.bars; bar++) {
+    const b0 = bar * 4;
+    const ch = CHORDS[bar % 4];
+    const sec = sectionOf(song, bar);
+
+    // Drums
+    if (sec === 'BUILD-UP!') {
+      const subdiv = bar < 14 ? 2 : 4;
+      for (let i = 0; i < 4 * subdiv; i++) {
+        ev.push({ t: b0 + i / subdiv, type: 'snare', vol: 0.35 + (bar - 12) * 0.16 });
+      }
+      if (bar === 12) ev.push({ t: b0, type: 'riser', dur: 16, vol: 0.7 });
+    } else if (sec === 'STARLIGHT BREAK') {
+      ev.push({ t: b0, type: 'kick', vol: 0.7 });
+      ev.push({ t: b0 + 2, type: 'hat', open: 1, vol: 0.65 });
+    } else {
+      for (let q = 0; q < 4; q++) {
+        const t = b0 + q;
+        ev.push({ t, type: 'kick', vol: sec.includes('CHORUS') ? 1.0 : 0.8 });
+        if (sec !== 'INTRO' && (q === 1 || q === 3)) ev.push({ t, type: 'snare', vol: 0.9 });
+        for (let s = 0; s < 2; s++) ev.push({ t: t + s * 0.5, type: 'hat', open: q === 3 && s === 1, vol: 0.45 });
+      }
+    }
+
+    // Driving 8th synthwave bass
+    if (sec !== 'INTRO' && sec !== 'STARLIGHT BREAK') {
+      for (let e = 0; e < 8; e++) {
+        ev.push({ t: b0 + e * 0.5, type: 'bass', midi: ch.root - 12, dur: 0.4, wave: 'sawtooth', vol: 0.85 });
+      }
+    }
+
+    // Sparkling 16th cosmic arpeggio
+    if (sec !== 'BUILD-UP!') {
+      const arpNotes = ch.notes;
+      const stepCount = sec === 'INTRO' ? 8 : 16;
+      const stepLen = 4 / stepCount;
+      for (let i = 0; i < stepCount; i++) {
+        const m = arpNotes[i % arpNotes.length] + 12;
+        ev.push({ t: b0 + i * stepLen, type: 'arp', midi: m, dur: stepLen * 0.85, vol: sec.includes('CHORUS') ? 0.68 : 0.46 });
+      }
+    }
+
+    // Warm pad
+    ev.push({ t: b0, type: 'pad', notes: ch.notes, dur: 4, vol: sec.includes('CHORUS') ? 1.0 : 0.65 });
+
+    // Lead supersaw
+    let mot = null;
+    if (sec === 'VERSE') mot = VERSE_M[bar % 4];
+    else if (sec === 'CHORUS!!' || sec === 'FINAL CHORUS!!') mot = CHORUS_M[bar % 8];
+    else if (sec === 'STARLIGHT BREAK') mot = [[0, ch.notes[3] + 12, 1.5], [2, ch.notes[2] + 12, 1.5]];
+
+    if (mot) {
+      for (const [off, midi, dur, star] of mot) {
+        const t = b0 + off;
+        ev.push({ t, type: 'supersaw', midi, dur, vol: 0.92 });
+        mel.push({ t, midi, dur, star: !!star });
+      }
+    }
+  }
+  return { ev: ev.sort((a, b) => a.t - b.t), mel, beats: song.bars * 4 };
+}
+
+function composeFestival(song) {
+  const ev = [], mel = [];
+  // Key: Em (E=64, G=67, A=69, B=71, D=74, E=76) -> modulates +2 semitones at bar 32 to F#m!
+  const CHORDS = [
+    { root: 40, notes: [52, 55, 59] }, // Em
+    { root: 36, notes: [48, 52, 55] }, // C
+    { root: 38, notes: [50, 54, 57] }, // D
+    { root: 47, notes: [59, 62, 66] }, // Bm
+  ];
+  const VERSE_M = [
+    [[0, 76, .5], [.5, 74, .5], [1, 71, .75], [2, 69, .75], [3, 67, 1]],
+    [[0, 64, .75], [1, 67, .5], [1.5, 69, .5], [2, 71, 1.5]],
+    [[0, 74, .75, 1], [1, 76, .5], [1.5, 74, .5], [2, 71, 1], [3, 69, .75]],
+    [[0, 67, 1], [1.5, 69, .5], [2, 71, 1.5]],
+  ];
+  const PRE_M = [
+    [[0, 69, .5], [.5, 71, .5], [1, 74, .5], [1.5, 76, .5], [2, 79, 1], [3, 76, .75]],
+    [[0, 74, .75], [1, 71, .75], [2, 74, 1.5]],
+    [[0, 76, .5], [.5, 79, .5], [1, 81, .75, 1], [2, 79, .75], [3, 76, .75]],
+    [[0, 74, 1], [1.5, 76, .5], [2, 79, .75], [3, 76, 1]],
+  ];
+  const CHORUS_M = [
+    [[0, 76, .75, 1], [1, 79, .5], [1.5, 81, .5], [2, 83, 1], [3, 81, .75]],
+    [[0, 79, .75], [1, 76, .5], [1.5, 74, .5], [2, 76, 1.5]],
+    [[0, 71, .5], [.5, 74, .5], [1, 76, .75], [2, 79, .75], [3, 81, .75]],
+    [[0, 79, 1.5], [2, 76, .5], [2.5, 74, .5], [3, 71, 1]],
+    [[0, 76, .5, 1], [.5, 79, .5], [1, 81, .75], [2, 83, .75], [3, 86, .75]],
+    [[0, 83, 1], [1.5, 81, .5], [2, 79, 1.5]],
+    [[0, 76, .5], [.5, 74, .5], [1, 71, .75], [2, 74, .75], [3, 76, .75]],
+    [[0, 76, 2.5, 1], [3, 74, .5], [3.5, 76, .5]],
+  ];
+
+  for (let bar = 0; bar < song.bars; bar++) {
+    const b0 = bar * 4;
+    const mod = bar >= 32 ? 2 : 0; // Key change +2 semitones for Final Chorus!
+    const ch = CHORDS[bar % 4];
+    const sec = sectionOf(song, bar);
+
+    // Taiko & Matsuri Drums
+    if (sec === 'MATSURI BREAK') {
+      ev.push({ t: b0, type: 'taiko', vol: 1.15 });
+      ev.push({ t: b0 + 1, type: 'rim', vol: 1.0 });
+      ev.push({ t: b0 + 1.5, type: 'rim', vol: 1.0 });
+      ev.push({ t: b0 + 2, type: 'taiko', vol: 1.15 });
+      ev.push({ t: b0 + 2.5, type: 'rim', vol: 0.9 });
+      ev.push({ t: b0 + 3, type: 'taiko', vol: 1.1 });
+      if (bar === 31) {
+        for (let s = 0; s < 8; s++) ev.push({ t: b0 + s * 0.5, type: 'snare', vol: 0.5 + s * 0.08 });
+      }
+    } else {
+      for (let q = 0; q < 4; q++) {
+        const t = b0 + q;
+        ev.push({ t, type: 'kick', vol: sec.includes('CHORUS') || sec.includes('MODULATION') ? 1.0 : 0.8 });
+        if (q === 0 || q === 2.5) ev.push({ t, type: 'taiko', vol: 0.85 });
+        if (q === 1 || q === 3) {
+          ev.push({ t, type: 'snare', vol: 0.85 });
+          ev.push({ t: t + 0.5, type: 'rim', vol: 0.6 });
+        }
+        if (sec !== 'TAIKO INTRO') {
+          ev.push({ t, type: 'hat', vol: 0.35 });
+          ev.push({ t: t + 0.5, type: 'hat', open: q === 3, vol: 0.55 });
+        }
+      }
+    }
+
+    // Bass & Shamisen fast pluck
+    if (sec !== 'TAIKO INTRO' && sec !== 'MATSURI BREAK') {
+      for (let e = 0; e < 8; e++) {
+        ev.push({ t: b0 + e * 0.5, type: 'bass', midi: ch.root + mod, dur: 0.38, wave: 'sawtooth', vol: 0.9 });
+        const shNote = ch.notes[e % ch.notes.length] + 12 + mod;
+        ev.push({ t: b0 + e * 0.5, type: 'shamisen', midi: shNote, dur: 0.3, vol: sec.includes('VERSE') ? 0.55 : 0.78 });
+      }
+    }
+
+    // Matsuri Flute Lead
+    let mot = null;
+    if (sec === 'VERSE') mot = VERSE_M[bar % 4];
+    else if (sec === 'PRE-CHORUS') mot = PRE_M[bar % 4];
+    else if (sec === 'CHORUS!!' || sec === 'MODULATION!!') mot = CHORUS_M[bar % 8];
+    else if (sec === 'TAIKO INTRO' && bar >= 2) mot = [[0, 76, 1], [1.5, 79, .5], [2, 83, 1.5]];
+
+    if (mot) {
+      for (const [off, midi, dur, star] of mot) {
+        const t = b0 + off;
+        const m = midi + mod;
+        const isFirstMod = bar === 32 && off === 0;
+        ev.push({ t, type: 'flute', midi: m, dur, vol: 0.95 });
+        mel.push({ t, midi: m, dur, star: !!(star || isFirstMod) });
+      }
+    }
+  }
+  return { ev: ev.sort((a, b) => a.t - b.t), mel, beats: song.bars * 4 };
+}
+
+function composeSong(song) {
+  if (song.id === 'shibuya') return composeShibuya(song);
+  if (song.id === 'starlight') return composeStarlight(song);
+  return composeFestival(song);
+}
+
+/* ===================== Chart Generator (Overlap-Safe) ===================== */
+function makeChart(song, comp, diff) {
+  const r = rng(song.seed * 13 + diff * 31);
+  const spb = 60 / song.bpm;
+  const minGap = [1.0, 0.5, 0.25][diff];
+  const cand = [];
+
+  // Quarter-beat skeleton (skipping first 4 intro beats & last 4 outro beats)
+  for (let b = 4; b < comp.beats - 4; b++) {
+    const bar = Math.floor(b / 4);
+    const sec = sectionOf(song, bar);
+    if (sec === 'INTRO' || sec === 'TAIKO INTRO') continue;
+    if (diff === 0 && b % 2 !== 0) continue;
+    cand.push({ t: b, pri: 1, midi: null, dur: 0.5, star: false });
+    if (diff === 2 && (sec.includes('CHORUS') || sec.includes('DROP') || sec.includes('MODULATION')) && r() < 0.55) {
+      cand.push({ t: b + 0.5, pri: 2, midi: null, dur: 0.5, star: false });
+    }
+  }
+
+  // Overlay melody notes
+  for (const m of comp.mel) {
+    if (m.t < 4 || m.t >= comp.beats - 4) continue;
+    const isQuarter = Math.abs(m.t - Math.round(m.t)) < 1e-6;
+    const isEighth = Math.abs(m.t * 2 - Math.round(m.t * 2)) < 1e-6;
+    if (diff === 0 && !isQuarter) continue;
+    if (diff === 1 && !isQuarter && !isEighth) continue;
+    if (diff === 1 && !isQuarter && r() < 0.32 && !m.star) continue;
+    const existing = cand.find(c => Math.abs(c.t - m.t) < 1e-6);
+    if (existing) {
+      existing.midi = m.midi;
+      existing.dur = m.dur;
+      existing.star = existing.star || m.star;
+    } else {
+      cand.push({ t: m.t, pri: 3, midi: m.midi, dur: m.dur, star: m.star });
+    }
+  }
+
+  cand.sort((a, b) => a.t - b.t);
+
+  // Deduplicate timestamps cleanly
+  const uniq = [];
+  for (const c of cand) {
+    if (!uniq.length || c.t - uniq[uniq.length - 1].t > 1e-5) uniq.push(c);
+    else if (c.midi != null) { uniq[uniq.length - 1].midi = c.midi; uniq[uniq.length - 1].dur = c.dur; uniq[uniq.length - 1].star = uniq[uniq.length - 1].star || c.star; }
+  }
+
+  const notes = [];
+  const laneBusyUntil = [-9, -9, -9, -9]; // beat time until which lane cannot receive new notes
+  let lastBeat = -9, lastLane = 1, prev2Lane = -1, lastMidi = 72;
+
+  for (const c of uniq) {
+    if (c.t - lastBeat < minGap - 1e-6) continue;
+
+    // Pick preferred lane from melodic contour
+    let pref;
+    if (c.midi != null) {
+      if (c.midi > lastMidi) pref = r() < 0.5 ? 2 : 3;
+      else if (c.midi < lastMidi) pref = r() < 0.5 ? 0 : 1;
+      else pref = (lastLane + 1) % 4;
+      lastMidi = c.midi;
+    } else {
+      pref = (r() * 4) | 0;
+    }
+    if ((pref === lastLane && c.t - lastBeat < 1) || (pref === prev2Lane && diff === 2 && r() < 0.5)) {
+      pref = (pref + 1 + ((r() * 3) | 0)) % 4;
+    }
+
+    // Find a free lane (not currently holding)
+    let lane = -1;
+    for (let k = 0; k < 4; k++) {
+      const tryL = (pref + k) % 4;
+      if (c.t >= laneBusyUntil[tryL] - 1e-6) { lane = tryL; break; }
+    }
+    if (lane === -1) continue; // all lanes busy
+
+    let holdBeats = 0;
+    if (diff >= 1 && c.dur >= 1.5 && r() < (diff === 2 ? 0.55 : 0.4)) {
+      holdBeats = Math.min(2, c.dur - 0.25);
+    }
+
+    const tSec = LEAD + c.t * spb;
+    notes.push({
+      t: tSec,
+      lane,
+      beat: c.t,
+      len: holdBeats * spb,
+      star: !!c.star,
+    });
+    laneBusyUntil[lane] = c.t + holdBeats + minGap;
+
+    // Optional double-step jump on major section downbeats (only if a second lane is free)
+    const bar = Math.floor(c.t / 4);
+    const sec = sectionOf(song, bar);
+    if (diff >= 1 && c.t % 4 === 0 && bar % 4 === 0 && (sec.includes('CHORUS') || sec.includes('MODULATION') || sec.includes('DROP'))) {
+      const l2 = (lane + 2) % 4;
+      if (c.t >= laneBusyUntil[l2] - 1e-6) {
+        notes.push({ t: tSec, lane: l2, beat: c.t, len: 0, star: false });
+        laneBusyUntil[l2] = c.t + minGap;
+      }
+    }
+
+    prev2Lane = lastLane;
+    lastLane = lane;
+    lastBeat = c.t;
+  }
+
+  // Ensure at least 3 star notes exist on any chart
+  if (notes.filter(n => n.star).length < 3 && notes.length >= 6) {
+    for (const frac of [0.3, 0.6, 0.85]) {
+      notes[Math.floor(notes.length * frac)].star = true;
+    }
+  }
+  return notes;
+}
+
+/* ===================== WebAudio Playback & Offline WAV Synth ===================== */
+let AC = null, master = null, muted = false, NB = null;
+try { muted = localStorage.getItem('step2Mute') === '1'; } catch (_) {}
+function ac() {
+  if (!AC) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        AC = new Ctx();
+        master = AC.createGain();
+        master.gain.value = muted ? 0 : 0.52;
+        master.connect(AC.destination);
+        NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+        const ch = NB.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      }
+    } catch (_) {}
+  }
+  if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
+
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function env(node, t, a, d, peak) {
+  node.gain.setValueAtTime(0.0001, t);
+  node.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+  node.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+}
+
+function playEv(e, t, song) {
+  const a = AC; if (!a) return;
+  const spb = 60 / song.bpm;
+  const vscale = e.vol ?? 1;
+  if (e.type === 'kick') {
+    const o = a.createOscillator(), v = a.createGain();
+    o.frequency.setValueAtTime(155, t);
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.17);
+    env(v, t, 0.003, 0.21, 0.85 * vscale);
+    o.connect(v).connect(master); o.start(t); o.stop(t + 0.25);
+  } else if (e.type === 'taiko') {
+    const o = a.createOscillator(), v = a.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(118, t);
+    o.frequency.exponentialRampToValueAtTime(52, t + 0.28);
+    env(v, t, 0.004, 0.32, 0.9 * vscale);
+    o.connect(v).connect(master); o.start(t); o.stop(t + 0.36);
+  } else if (e.type === 'snare' || e.type === 'clap') {
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), v = a.createGain();
+    s.buffer = NB; f.type = 'bandpass'; f.frequency.value = e.type === 'clap' ? 2300 : 1850;
+    env(v, t, 0.002, e.type === 'clap' ? 0.18 : 0.15, 0.42 * vscale);
+    s.connect(f).connect(v).connect(master); s.start(t, Math.random() * 0.4, 0.22);
+    if (e.type === 'snare') {
+      const o = a.createOscillator(), v2 = a.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(205, t);
+      env(v2, t, 0.002, 0.07, 0.24 * vscale);
+      o.connect(v2).connect(master); o.start(t); o.stop(t + 0.1);
+    }
+  } else if (e.type === 'rim') {
+    const o = a.createOscillator(), v = a.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(840, t); o.frequency.exponentialRampToValueAtTime(480, t + 0.04);
+    env(v, t, 0.001, 0.045, 0.28 * vscale);
+    o.connect(v).connect(master); o.start(t); o.stop(t + 0.06);
+  } else if (e.type === 'hat') {
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), v = a.createGain();
+    s.buffer = NB; f.type = 'highpass'; f.frequency.value = 6800;
+    env(v, t, 0.001, e.open ? 0.17 : 0.04, 0.16 * vscale);
+    s.connect(f).connect(v).connect(master); s.start(t, Math.random() * 0.4, 0.22);
+  } else if (e.type === 'bass') {
+    const d = e.dur * spb, o = a.createOscillator(), f = a.createBiquadFilter(), v = a.createGain();
+    o.type = e.wave || 'sawtooth'; o.frequency.value = mtof(e.midi);
+    f.type = 'lowpass'; f.frequency.value = 640;
+    env(v, t, 0.005, d, 0.27 * vscale);
+    o.connect(f).connect(v).connect(master); o.start(t); o.stop(t + d + 0.04);
+  } else if (e.type === 'ep' || e.type === 'brass' || e.type === 'pad') {
+    const d = e.dur * spb;
+    const wave = e.type === 'brass' ? 'sawtooth' : 'triangle';
+    const pk = e.type === 'pad' ? 0.045 : e.type === 'brass' ? 0.04 : 0.055;
+    for (const m of e.notes) {
+      const o = a.createOscillator(), v = a.createGain();
+      o.type = wave; o.frequency.value = mtof(m);
+      if (e.type === 'brass') {
+        const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
+        env(v, t, 0.012, d, pk * vscale);
+        o.connect(f).connect(v).connect(master);
+      } else {
+        env(v, t, e.type === 'pad' ? 0.16 : 0.004, d, pk * vscale);
+        o.connect(v).connect(master);
+      }
+      o.start(t); o.stop(t + d + 0.05);
+    }
+  } else if (e.type === 'arp' || e.type === 'shamisen') {
+    const d = e.dur * spb, o = a.createOscillator(), f = a.createBiquadFilter(), v = a.createGain();
+    o.type = e.type === 'shamisen' ? 'sawtooth' : 'square';
+    o.frequency.value = mtof(e.midi);
+    f.type = 'lowpass'; f.frequency.value = e.type === 'shamisen' ? 2800 : 2100;
+    env(v, t, 0.002, d, 0.065 * vscale);
+    o.connect(f).connect(v).connect(master); o.start(t); o.stop(t + d + 0.04);
+  } else if (e.type === 'supersaw') {
+    const d = Math.max(0.08, e.dur * spb * 0.95);
+    for (const det of [-8, 8]) {
+      const o = a.createOscillator(), f = a.createBiquadFilter(), v = a.createGain();
+      o.type = 'sawtooth'; o.frequency.value = mtof(e.midi); o.detune.value = det;
+      f.type = 'lowpass'; f.frequency.value = 2600;
+      v.gain.setValueAtTime(0.0001, t);
+      v.gain.exponentialRampToValueAtTime(0.055 * vscale, t + 0.015);
+      v.gain.setValueAtTime(0.055 * vscale, t + d * 0.72);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(f).connect(v).connect(master); o.start(t); o.stop(t + d + 0.04);
+    }
+  } else if (e.type === 'riser') {
+    const d = e.dur * spb, o = a.createOscillator(), v = a.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(1100, t + d);
+    v.gain.setValueAtTime(0.001, t); v.gain.linearRampToValueAtTime(0.06 * vscale, t + d * 0.9); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(v).connect(master); o.start(t); o.stop(t + d + 0.04);
+  } else if (e.type === 'lead' || e.type === 'flute') {
+    const d = Math.max(0.08, e.dur * spb * 0.95);
+    const o = a.createOscillator(), f = a.createBiquadFilter(), v = a.createGain();
+    o.type = e.type === 'flute' ? 'triangle' : (e.wave || 'square');
+    o.frequency.value = mtof(e.midi);
+    f.type = 'lowpass'; f.frequency.value = e.type === 'flute' ? 3200 : 2500;
+    if (e.type === 'flute') {
+      const lf = a.createOscillator(), lg = a.createGain();
+      lf.frequency.value = 6.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(mtof(e.midi) * 0.007, t + Math.min(0.2, d));
+      lf.connect(lg).connect(o.frequency); lf.start(t); lf.stop(t + d + 0.05);
+    }
+    const pk = (e.type === 'flute' ? 0.13 : 0.09) * vscale;
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(pk, t + 0.015);
+    v.gain.setValueAtTime(pk, t + d * 0.7); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(f).connect(v).connect(master); o.start(t); o.stop(t + d + 0.04);
+  }
+}
+
+/* ===================== Offline WAV Synthesis ===================== */
+function synthSong(song) {
+  const comp = composeSong(song), spb = 60 / song.bpm, sr = 44100, off = 0.25;
+  const totalSec = off + song.bars * 4 * spb + 2.0;
+  const N = Math.ceil(sr * totalSec);
+  const out = new Float32Array(N);
+  const nr = rng(song.seed * 7 + 1), noise = () => nr() * 2 - 1, TAU = Math.PI * 2;
+  const ramp = (v0, v1, x) => v0 * Math.pow(v1 / v0, Math.min(1, Math.max(0, x)));
+  const envVal = (x, a, d, pk) => x < a ? ramp(1e-4, pk, x / Math.max(1e-4, a)) : ramp(pk, 1e-4, (x - a) / Math.max(1e-4, d));
+  const wave = {
+    sine: p => Math.sin(p * TAU),
+    square: p => (p % 1) < 0.5 ? 1 : -1,
+    sawtooth: p => 2 * (p % 1) - 1,
+    triangle: p => 4 * Math.abs((p % 1) - 0.5) - 1,
+  };
+  const lpA = fc => 1 - Math.exp(-TAU * fc / sr);
+  const addVoice = (t0, len, fn) => {
+    const s0 = Math.max(0, Math.floor(t0 * sr));
+    const n = Math.min(N - s0, Math.ceil(len * sr));
+    for (let i = 0; i < n; i++) out[s0 + i] += fn(i / sr) * 0.48;
+  };
+
+  for (const e of comp.ev) {
+    const t = off + e.t * spb;
+    const vs = e.vol ?? 1;
+    if (e.type === 'kick') {
+      let ph = 0;
+      addVoice(t, 0.24, x => { const f = x < 0.17 ? ramp(155, 42, x / 0.17) : 42; ph += f / sr; return Math.sin(ph * TAU) * envVal(x, 0.003, 0.21, 0.85 * vs); });
+    } else if (e.type === 'taiko') {
+      let ph = 0;
+      addVoice(t, 0.35, x => { const f = x < 0.28 ? ramp(118, 52, x / 0.28) : 52; ph += f / sr; return Math.sin(ph * TAU) * envVal(x, 0.004, 0.32, 0.9 * vs); });
+    } else if (e.type === 'snare' || e.type === 'clap') {
+      let y1 = 0, y2 = 0;
+      const fc = e.type === 'clap' ? 2300 : 1850;
+      const a1 = lpA(fc * 1.6), a2 = lpA(fc / 1.6);
+      addVoice(t, 0.2, x => { const n = noise(); y1 += a1 * (n - y1); y2 += a2 * (y1 - y2); return (y1 - y2) * 2 * envVal(x, 0.002, 0.16, 0.42 * vs); });
+      if (e.type === 'snare') { let ph = 0; addVoice(t, 0.09, x => { ph += 205 / sr; return wave.triangle(ph) * envVal(x, 0.002, 0.07, 0.24 * vs); }); }
+    } else if (e.type === 'rim') {
+      let ph = 0;
+      addVoice(t, 0.06, x => { ph += ramp(840, 480, x / 0.04) / sr; return wave.triangle(ph) * envVal(x, 0.001, 0.045, 0.28 * vs); });
+    } else if (e.type === 'hat') {
+      let y = 0; const a = lpA(6800);
+      addVoice(t, 0.2, x => { const n = noise(); y += a * (n - y); return (n - y) * envVal(x, 0.001, e.open ? 0.17 : 0.04, 0.16 * vs); });
+    } else if (e.type === 'bass') {
+      let ph = 0, y = 0; const f = mtof(e.midi), a = lpA(640), d = e.dur * spb;
+      addVoice(t, d + 0.04, x => { ph += f / sr; y += a * (wave[e.wave || 'sawtooth'](ph) - y); return y * envVal(x, 0.005, d, 0.27 * vs); });
+    } else if (e.type === 'ep' || e.type === 'brass' || e.type === 'pad') {
+      const d = e.dur * spb;
+      const w = e.type === 'brass' ? wave.sawtooth : wave.triangle;
+      const pk = (e.type === 'pad' ? 0.045 : e.type === 'brass' ? 0.04 : 0.055) * vs;
+      for (const m of e.notes) {
+        let ph = 0; const f = mtof(m);
+        addVoice(t, d + 0.04, x => { ph += f / sr; return w(ph) * envVal(x, e.type === 'pad' ? 0.16 : 0.004, d, pk); });
+      }
+    } else if (e.type === 'arp' || e.type === 'shamisen') {
+      let ph = 0, y = 0; const f = mtof(e.midi), d = e.dur * spb;
+      const w = e.type === 'shamisen' ? wave.sawtooth : wave.square;
+      const a = lpA(e.type === 'shamisen' ? 2800 : 2100);
+      addVoice(t, d + 0.04, x => { ph += f / sr; y += a * (w(ph) - y); return y * envVal(x, 0.002, d, 0.065 * vs); });
+    } else if (e.type === 'supersaw') {
+      const d = Math.max(0.08, e.dur * spb * 0.95), f0 = mtof(e.midi), a = lpA(2600);
+      for (const mul of [0.9954, 1.0046]) {
+        let ph = 0, y = 0;
+        addVoice(t, d + 0.04, x => { ph += (f0 * mul) / sr; y += a * (wave.sawtooth(ph) - y); return y * envVal(x, 0.015, d, 0.055 * vs); });
+      }
+    } else if (e.type === 'riser') {
+      let ph = 0; const d = e.dur * spb;
+      addVoice(t, d + 0.04, x => { ph += ramp(220, 1100, x / d) / sr; return wave.sawtooth(ph) * (0.06 * vs * Math.min(1, x / d)); });
+    } else if (e.type === 'lead' || e.type === 'flute') {
+      const d = Math.max(0.08, e.dur * spb * 0.95), f0 = mtof(e.midi), a = lpA(e.type === 'flute' ? 3200 : 2500);
+      const w = e.type === 'flute' ? wave.triangle : wave[e.wave || 'square'];
+      const pk = (e.type === 'flute' ? 0.13 : 0.09) * vs;
+      let ph = 0, y = 0;
+      addVoice(t, d + 0.04, x => {
+        const vib = e.type === 'flute' ? f0 * 0.007 * Math.min(1, x / 0.2) * Math.sin(TAU * 6.2 * x) : 0;
+        ph += (f0 + vib) / sr; y += a * (w(ph) - y);
+        const gVal = x < 0.015 ? ramp(1e-4, pk, x / 0.015) : x < d * 0.7 ? pk : ramp(pk, 1e-4, (x - d * 0.7) / (d * 0.3));
+        return y * gVal;
+      });
+    }
+  }
+  return { data: out, sr };
+}
+
+function toWav({ data, sr }) {
+  const n = data.length, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  let peak = 0;
+  for (let i = 0; i < n; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+  const k = peak > 0 ? 0.9 / peak : 1;
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const x = Math.max(-1, Math.min(1, data[i] * k));
+    v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true);
+  }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+
+function downloadSong() {
+  const s = SONGS[songI], b = $('dlBtn');
+  b.disabled = true; b.textContent = '⏳ 曲をつくっています…';
+  setTimeout(() => {
+    try {
+      const blob = toWav(synthSong(s)), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `CorgiStep2_${s.id}.wav`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      b.textContent = `✅ 保存しました（${(blob.size / 1048576).toFixed(1)}MB・WAV）`;
+    } catch (_) { b.textContent = '⚠ ダウンロードできませんでした'; }
+    b.disabled = false; setTimeout(dlLabel, 2500);
+  }, 30);
+}
+function dlLabel() {
+  const b = $('dlBtn');
+  if (b && !b.disabled) b.textContent = `⬇ 「${SONGS[songI].title}」をダウンロード`;
+}
+
+function sClap(star = false) {
+  if (!AC || muted) return;
+  const t = AC.currentTime;
+  if (star) {
+    const o = AC.createOscillator(), v = AC.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(1046, t); o.frequency.exponentialRampToValueAtTime(1568, t + 0.08);
+    env(v, t, 0.002, 0.11, 0.14);
+    o.connect(v).connect(master); o.start(t); o.stop(t + 0.12);
+  } else {
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain();
+    s.buffer = NB; f.type = 'bandpass'; f.frequency.value = 2500;
+    env(v, t, 0.001, 0.045, 0.11);
+    s.connect(f).connect(v).connect(master); s.start(t, 0, 0.09);
+  }
+}
+
+function setMute(m) {
+  muted = m;
+  $('muteBtn').textContent = m ? '音 OFF' : '音 ON';
+  if (master) master.gain.value = m ? 0 : 0.52;
+  try { localStorage.setItem('step2Mute', m ? '1' : '0'); } catch (_) {}
+}
+
+/* ===================== State & Scoring ===================== */
+let playMode = 'tour'; // 'tour' | 'free'
+let songI = 0, diff = 1, hs = 1.5, offset = 0;
+try { offset = +localStorage.getItem('step2Offset') || 0; hs = +localStorage.getItem('step2HS') || 1.5; } catch (_) {}
+
+let phase = 'menu'; // 'menu' | 'play' | 'result' | 'tourResult'
+let paused = false, song, comp, notes, evI, clockStart, stats, combo, maxCombo, life, score;
+let fever = 0, feverActive = false, feverTimer = 0;
+let judge = null; // { j, t, timing:'FAST'|'SLOW'|'' }
+let held = [false, false, false, false], flashL = [0, 0, 0, 0];
+let beatPulse = 0, lastBeat = -1, lastSec = '';
+let dancer = { pose: -1, t: 0, jump: 0 };
+let particles = [], fireworks = [], sectionBanner = { text: '', t: 0 };
+let auto = false, failed = false, autoWaitTimer = 0;
+let tourResults = [];
+let fake = null;
+
+function now() { return fake != null ? fake : (AC ? AC.currentTime : performance.now() / 1000); }
+function songTime() { return phase === 'menu' ? 0 : now() - clockStart - offset / 1000; }
+
+function maxRawPoints() {
+  if (!notes) return 1;
+  let total = 0;
+  for (const n of notes) {
+    total += n.star ? 1.5 : 1.0;
+    if (n.len) total += 1.0;
+  }
+  return Math.max(1, total);
+}
+
+function startStage(idx = songI, resetTour = true) {
+  ac();
+  if (playMode === 'tour' && resetTour) {
+    tourResults = [];
+    idx = 0;
+  }
+  songI = idx;
+  song = SONGS[songI];
+  comp = composeSong(song);
+  notes = makeChart(song, comp, diff);
+  for (const n of notes) { n.judged = null; n.holding = false; n.done = false; }
+  stats = { marvelous: 0, perfect: 0, great: 0, good: 0, miss: 0, ok: 0, ng: 0, stars: 0 };
+  combo = 0; maxCombo = 0; life = 55; score = 0;
+  fever = 0; feverActive = false; feverTimer = 0;
+  judge = null; failed = false; evI = 0; lastBeat = -1; lastSec = '';
+  particles = []; fireworks = []; sectionBanner = { text: `${song.stageLabel} START!`, t: 1.6 };
+  held = [false, false, false, false];
+  flashL = [0, 0, 0, 0];
+  autoWaitTimer = 0;
+  clockStart = now() + 0.25;
+  phase = 'play'; paused = false;
+  for (const id of ['menuOv', 'resultOv', 'tourOv', 'pauseOv']) $(id).hidden = true;
+}
+
+function addBurst(x, y, col, count = 10) {
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+    const sp = 90 + Math.random() * 140;
+    particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45, maxLife: 0.45, col, sz: 3 + Math.random() * 3 });
+  }
+}
+
+/* ===================== Judging ===================== */
+const laneX = l => W / 2 + (l - 1.5) * 72;
+const RECEPT = 88;
+
+function hit(lane) {
+  if (phase !== 'play' || paused) return;
+  held[lane] = true; flashL[lane] = 1;
+  const st = songTime();
+  let best = null, bd = 1e9;
+  for (const n of notes) {
+    if (n.lane !== lane || n.judged) continue;
+    const d = n.t - st;
+    if (d > WIN.good) break;
+    if (Math.abs(d) < bd) { bd = Math.abs(d); best = n; }
+  }
+  if (!best || bd > WIN.good) return;
+
+  const dt = Math.abs(best.t - st);
+  const j = dt <= WIN.marvelous ? 'marvelous' : dt <= WIN.perfect ? 'perfect' : dt <= WIN.great ? 'great' : 'good';
+  best.judged = j;
+  stats[j]++;
+  if (best.star) stats.stars++;
+  combo++; maxCombo = Math.max(maxCombo, combo);
+
+  const mult = (j === 'marvelous' ? 1 : j === 'perfect' ? 0.95 : j === 'great' ? 0.7 : 0.4) * (best.star ? 1.5 : 1.0) * (feverActive ? 1.15 : 1.0);
+  score += (1e6 / maxRawPoints()) * mult;
+  life = Math.min(100, life + (j === 'marvelous' || j === 'perfect' ? (feverActive ? 3.5 : 2) : j === 'great' ? 1 : 0));
+
+  if (!feverActive) {
+    fever = Math.min(100, fever + (best.star ? 18 : j === 'marvelous' ? 5 : j === 'perfect' ? 4 : 2));
+    if (fever >= 100) {
+      feverActive = true; feverTimer = 8.0; fever = 100;
+      sectionBanner = { text: '🔥 CORGI FEVER!!', t: 1.8 };
+      addBurst(W / 2, H * 0.45, '#FFE14D', 24);
+    }
+  }
+
+  const timing = j === 'marvelous' ? '' : (best.t > st ? 'FAST' : 'SLOW');
+  judge = { j, t: 0, timing, star: best.star };
+  dancer.pose = lane; dancer.t = 0;
+  sClap(best.star);
+  addBurst(laneX(lane), RECEPT, best.star ? '#FFE14D' : '#FF5FA2', best.star ? 14 : 7);
+  if (best.len) best.holding = true;
+}
+
+function release(lane) {
+  held[lane] = false;
+  if (phase !== 'play') return;
+  const st = songTime();
+  for (const n of notes) {
+    if (n.lane === lane && n.holding && !n.done) {
+      n.holding = false;
+      if (st < n.t + n.len - 0.12) {
+        n.done = true; stats.ng++; combo = 0; life -= 6;
+        judge = { j: 'ng', t: 0, timing: '' };
+      }
+    }
+  }
+}
+
+function miss(n) {
+  n.judged = 'miss'; stats.miss++; combo = 0; life -= 8;
+  judge = { j: 'miss', t: 0, timing: '' };
+  if (n.len) { n.done = true; stats.ng++; }
+}
+
+/* ===================== Update Loop ===================== */
+function autoPlay(st) {
+  for (const n of notes) {
+    if (!n.judged && n.t <= st) {
+      hit(n.lane);
+      $('pads').children[n.lane].classList.add('on');
+    }
+    if (n.judged && n.len && !n.done && !n.holding && st < n.t + n.len) {
+      held[n.lane] = true;
+    }
+  }
+  for (let l = 0; l < 4; l++) {
+    const holding = notes.some(n => n.lane === l && n.holding && !n.done);
+    const recent = notes.some(n => n.lane === l && n.judged && Math.abs(n.t - st) < 0.06);
+    if (!holding && !recent && held[l]) {
+      held[l] = false;
+      $('pads').children[l].classList.remove('on');
+    }
+  }
+}
+
+function update(dt) {
+  for (let l = 0; l < 4; l++) flashL[l] = Math.max(0, flashL[l] - dt * 4.5);
+  if (judge) judge.t += dt;
+  dancer.t += dt;
+  beatPulse = Math.max(0, beatPulse - dt * 3);
+  if (sectionBanner.t > 0) sectionBanner.t = Math.max(0, sectionBanner.t - dt);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = fireworks.length - 1; i >= 0; i--) {
+    const f = fireworks[i];
+    f.t += dt;
+    if (f.t > f.dur) fireworks.splice(i, 1);
+  }
+
+  if (phase === 'result' || phase === 'tourResult') {
+    if (auto) {
+      autoWaitTimer -= dt;
+      if (autoWaitTimer <= 0) {
+        if (phase === 'result') {
+          if (playMode === 'tour' && !failed && songI < SONGS.length - 1) startStage(songI + 1, false);
+          else startStage((songI + 1) % SONGS.length, playMode === 'tour');
+        } else {
+          startStage(0, true);
+        }
+      }
+    }
+    return;
+  }
+
+  if (phase !== 'play' || paused) return;
+
+  const st = songTime(), spb = 60 / song.bpm;
+  if (AC && fake == null) {
+    const ahead = AC.currentTime + 0.16;
+    while (evI < comp.ev.length) {
+      const e = comp.ev[evI], at = clockStart + LEAD + e.t * spb;
+      if (at > ahead) break;
+      if (at >= AC.currentTime - 0.05) playEv(e, at, song);
+      evI++;
+    }
+  }
+
+  const beat = Math.floor((st - LEAD) / spb);
+  if (beat !== lastBeat && beat >= 0) {
+    lastBeat = beat; beatPulse = 1; dancer.jump = 1;
+    const bar = Math.floor(beat / 4);
+    const sec = sectionOf(song, bar);
+    if (sec !== lastSec) {
+      lastSec = sec;
+      if (sec !== 'INTRO' && sec !== 'TAIKO INTRO') sectionBanner = { text: sec, t: 1.4 };
+    }
+    if (song.id === 'festival' && (sec.includes('CHORUS') || sec.includes('MODULATION') || feverActive) && beat % 2 === 0) {
+      fireworks.push({ x: 40 + Math.random() * (W - 80), y: 80 + Math.random() * 140, col: ['#FF5FA2', '#FFE14D', '#4FB7FF', '#4FE3A6'][beat % 4], t: 0, dur: 0.9 });
+    }
+  }
+  dancer.jump = Math.max(0, dancer.jump - dt * 4);
+
+  if (feverActive) {
+    feverTimer -= dt;
+    fever = Math.max(0, (feverTimer / 8.0) * 100);
+    if (feverTimer <= 0) { feverActive = false; fever = 0; }
+  }
+
+  if (auto) autoPlay(st);
+
+  for (const n of notes) {
+    if (!n.judged && st - n.t > WIN.good) miss(n);
+    if (n.holding && !n.done && st >= n.t + n.len) {
+      n.done = true; n.holding = false; stats.ok++;
+      score += (1e6 / maxRawPoints()) * (feverActive ? 1.15 : 1.0);
+      judge = { j: 'ok', t: 0, timing: '' };
+    }
+  }
+
+  if (life <= 0 && !auto) { failed = true; life = 0; finish(); return; }
+  const end = LEAD + comp.beats * spb + 0.5;
+  if (st > end) finish();
+}
+
+const gradeOf = (sc, fail = false) => fail ? 'E' : sc >= 990000 ? 'SSS' : sc >= 950000 ? 'AA' : sc >= 900000 ? 'A' : sc >= 800000 ? 'B' : sc >= 700000 ? 'C' : 'D';
+
+function finish() {
+  for (let l = 0; l < 4; l++) { held[l] = false; $('pads').children[l].classList.remove('on'); }
+  score = Math.round(Math.min(1000000, score));
+  const gr = gradeOf(score, failed);
+  const key = `step2Best_${song.id}_${diff}`;
+  let best = 0;
+  try {
+    best = +localStorage.getItem(key) || 0;
+    if (!auto && !failed && score > best) { best = score; localStorage.setItem(key, score); }
+  } catch (_) {}
+
+  if (playMode === 'tour') {
+    tourResults.push({ title: song.title, stage: song.stageLabel, score, grade: gr, fullCombo: stats.miss === 0 && stats.ng === 0, failed });
+    if (!failed && songI === SONGS.length - 1) {
+      // Tour Complete!
+      phase = 'tourResult';
+      const avg = Math.round(tourResults.reduce((a, r) => a + r.score, 0) / tourResults.length);
+      const total = tourResults.reduce((a, r) => a + r.score, 0);
+      const tGr = gradeOf(avg, false);
+      const tKey = `step2TourBest_${diff}`;
+      let tBest = 0;
+      try {
+        tBest = +localStorage.getItem(tKey) || 0;
+        if (!auto && total > tBest) { tBest = total; localStorage.setItem(tKey, total); }
+      } catch (_) {}
+      $('tourSub').textContent = `${DIFFS[diff].name} 全3ステージ制覇！${auto ? ' 🤖 オート' : ''}`;
+      $('tourGrade').textContent = tGr;
+      $('tourList').innerHTML = tourResults.map(r => `<div class="tour-row"><span>${r.stage}：${r.title}</span><span>${r.grade} / ${r.score.toLocaleString()}${r.fullCombo ? ' 🎉FC' : ''}</span></div>`).join('');
+      $('tourTotals').innerHTML = [
+        ['3曲トータル', total.toLocaleString()],
+        ['平均スコア', avg.toLocaleString()],
+        ['ツアーベスト', Math.max(tBest, auto ? 0 : total).toLocaleString()],
+      ].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+      autoWaitTimer = 5.0;
+      setTimeout(() => { if (phase === 'tourResult') $('tourOv').hidden = false; }, fake != null ? 0 : 700);
+      return;
+    }
+  }
+
+  phase = 'result';
+  $('resSong').textContent = `${song.stageLabel}：${song.title}（${DIFFS[diff].name}）${auto ? ' 🤖 オート' : ''}`;
+  $('resGrade').textContent = gr;
+  $('resMsg').textContent = failed ? 'ステージ失敗… ダンスゲージがなくなった' : stats.miss === 0 && stats.ng === 0 ? '🎉 FULL COMBO!!' : 'ナイスステップ！';
+  $('resRows').innerHTML = [
+    ['スコア', score.toLocaleString()],
+    ['MARVELOUS / PERFECT', `${stats.marvelous} / ${stats.perfect}`],
+    ['GREAT / GOOD / MISS', `${stats.great} / ${stats.good} / ${stats.miss}`],
+    ['フリーズ OK / NG', `${stats.ok} / ${stats.ng}`],
+    ['⭐ スター / 最大コンボ', `${stats.stars} / ${maxCombo}`],
+    ['ベスト', Math.max(best, auto ? 0 : score).toLocaleString()],
+  ].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+
+  $('nextOrAgainBtn').textContent = (playMode === 'tour' && !failed && songI < SONGS.length - 1) ? 'つぎのステージへ ▶' : 'もう一回';
+  autoWaitTimer = 3.0;
+  setTimeout(() => { if (phase === 'result') $('resultOv').hidden = false; }, fake != null ? 0 : 700);
+}
+
+/* ===================== Drawing & Costumed Corgi ===================== */
+let W = 360, H = 600, scale = 1, dpr = 1;
+function layout() {
+  const st = $('stage'), w = st.clientWidth || 360, h = st.clientHeight || 540;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  scale = w / 360;
+  W = 360; H = h / scale;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+}
+window.addEventListener('resize', layout);
+
+const beatColor = b => {
+  const f = ((b % 1) + 1) % 1;
+  return Math.abs(f) < 1e-6 ? '#FF5FA2' : Math.abs(f - 0.5) < 1e-6 ? '#4FB7FF' : '#FFE14D';
+};
+function arrowPath() {
+  g.beginPath();
+  g.moveTo(0, -24); g.lineTo(22, 0); g.lineTo(10, 0); g.lineTo(10, 22);
+  g.lineTo(-10, 22); g.lineTo(-10, 0); g.lineTo(-22, 0);
+  g.closePath();
+}
+function drawArrow(x, y, lane, fill, alpha = 1, sc = 1, star = false) {
+  g.save();
+  g.translate(x, y); g.rotate(ROT[lane]); g.scale(sc, sc);
+  g.globalAlpha = alpha;
+  arrowPath();
+  g.fillStyle = fill; g.fill();
+  g.lineWidth = star ? 3.5 : 2.5;
+  g.strokeStyle = star ? '#FFF8B8' : 'rgba(255,255,255,.92)';
+  g.stroke();
+  if (star) {
+    g.fillStyle = '#FFF9CC';
+    g.beginPath(); g.arc(0, 2, 4.5, 0, Math.PI * 2); g.fill();
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+
+function drawCorgi(costume) {
+  const cx = W / 2, cy = H - 146 + (dancer.jump > 0 ? -Math.sin(dancer.jump * Math.PI) * 14 : 0);
+  const r = 56, pose = dancer.t < 0.25 ? dancer.pose : -1;
+  const tilt = pose === 0 ? -0.24 : pose === 3 ? 0.24 : 0;
+  g.save();
+  g.globalAlpha = feverActive ? 0.72 : 0.48;
+  g.translate(cx, cy); g.rotate(tilt);
+
+  if (feverActive) {
+    g.fillStyle = `hsla(${(performance.now() / 6) % 360},95%,65%,0.35)`;
+    g.beginPath(); g.arc(0, 12, r * 1.45, 0, Math.PI * 2); g.fill();
+  }
+
+  // Space cape
+  if (costume === 'space') {
+    g.fillStyle = '#2B57D9';
+    g.beginPath(); g.moveTo(-r * 0.7, r * 0.4); g.lineTo(r * 0.7, r * 0.4); g.lineTo(r * 1.15, r * 1.75); g.lineTo(-r * 1.15, r * 1.75); g.closePath(); g.fill();
+  }
+
+  // Body
+  g.fillStyle = costume === 'matsuri' ? '#1E3C8C' : '#E0893A';
+  g.beginPath(); g.ellipse(0, r * 1.18, r * 0.75, r * 0.6, 0, 0, Math.PI * 2); g.fill();
+  if (costume === 'matsuri') {
+    // Red happi lapels
+    g.fillStyle = '#E83C58';
+    g.fillRect(-10, r * 0.65, 6, r * 0.9);
+    g.fillRect(4, r * 0.65, 6, r * 0.9);
+  }
+  g.fillStyle = '#FFF4E0';
+  g.beginPath(); g.ellipse(0, r * 1.24, r * 0.38, r * 0.42, 0, 0, Math.PI * 2); g.fill();
+
+  // Paws
+  const up = pose === 2, down = pose === 1;
+  g.fillStyle = '#E0893A';
+  g.beginPath();
+  g.ellipse(-r * 0.7, r * (up || pose === 0 ? 0.48 : 1.28), r * 0.18, r * 0.3, 0.3, 0, Math.PI * 2);
+  g.ellipse(r * 0.7, r * (up || pose === 3 ? 0.48 : 1.28), r * 0.18, r * 0.3, -0.3, 0, Math.PI * 2);
+  g.fill();
+
+  // Ears
+  for (const k of [-1, 1]) {
+    g.fillStyle = '#B8611E';
+    g.beginPath(); g.moveTo(k * r * 0.85, -r * 0.2); g.lineTo(k * r * 0.75, -r * 1.14); g.lineTo(k * r * 0.2, -r * 0.7); g.fill();
+  }
+
+  // Head
+  g.fillStyle = '#EE9A3E';
+  g.beginPath(); g.ellipse(0, 0, r, r * 0.86, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#FFFDF8';
+  g.beginPath(); g.ellipse(0, r * 0.38, r * 0.6, r * 0.4, 0, 0, Math.PI * 2); g.fill();
+
+  // Costume accessories on head
+  if (costume === 'disco') {
+    // Headphones band + neon shades
+    g.strokeStyle = '#4FB7FF'; g.lineWidth = 6;
+    g.beginPath(); g.arc(0, -r * 0.08, r * 1.02, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    g.fillStyle = '#FF5FA2';
+    g.fillRect(-r * 0.68, -r * 0.22, r * 0.54, r * 0.26);
+    g.fillRect(r * 0.14, -r * 0.22, r * 0.54, r * 0.26);
+    g.fillRect(-r * 0.14, -r * 0.14, r * 0.28, r * 0.08);
+  } else if (costume === 'space') {
+    // Translucent helmet bubble
+    g.strokeStyle = '#9CE4FF'; g.lineWidth = 3;
+    g.beginPath(); g.arc(0, -r * 0.02, r * 1.16, 0, Math.PI * 2); g.stroke();
+  } else if (costume === 'matsuri') {
+    // Red & white hachimaki headband
+    g.fillStyle = '#FF3E5B'; g.fillRect(-r * 0.78, -r * 0.58, r * 1.56, r * 0.18);
+    g.fillStyle = '#FFF'; g.fillRect(-r * 0.32, -r * 0.54, r * 0.64, r * 0.09);
+  }
+
+  // Eyes & snout (unless covered by disco shades)
+  g.fillStyle = '#2A1D1D'; g.strokeStyle = '#2A1D1D'; g.lineWidth = 5; g.lineCap = 'round';
+  if (costume !== 'disco') {
+    for (const k of [-1, 1]) {
+      if (combo >= 10) { g.beginPath(); g.arc(k * r * 0.38, -r * 0.05, r * 0.13, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+      else { g.beginPath(); g.arc(k * r * 0.38, -r * 0.08, r * 0.12, 0, Math.PI * 2); g.fill(); }
+    }
+  }
+  g.beginPath(); g.ellipse(0, r * 0.2, r * 0.14, r * 0.1, 0, 0, Math.PI * 2); g.fill();
+  if (down || combo >= 25) {
+    g.fillStyle = '#8B2E3A'; g.beginPath(); g.arc(0, r * 0.38, r * 0.16, 0, Math.PI); g.fill();
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+
+function drawStageBackdrop(s, t) {
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, s ? s.bgTop : '#24114A');
+  bg.addColorStop(1, s ? s.bgBot : '#09061A');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+  if (!s || s.id === 'shibuya') {
+    // Disco lights + Equalizer bars
+    for (let i = 0; i < 6; i++) {
+      const a = t / 1.3 + i * 1.05;
+      g.fillStyle = `hsla(${(i * 55 + t * 25) % 360},90%,60%,${0.05 + beatPulse * 0.08})`;
+      g.beginPath(); g.moveTo(W / 2, -20); g.lineTo(W / 2 + Math.cos(a) * W, H); g.lineTo(W / 2 + Math.cos(a + 0.16) * W, H); g.fill();
+    }
+    for (let b = 0; b < 12; b++) {
+      const bh = 24 + (0.5 + 0.5 * Math.sin(t * 6 + b * 0.9)) * 75 * (0.4 + beatPulse * 0.8);
+      g.fillStyle = `hsla(${190 + b * 14},90%,62%,0.18)`;
+      g.fillRect(b * 30 + 3, H - bh, 24, bh);
+    }
+  } else if (s.id === 'starlight') {
+    // Stars + Neon synthwave grid floor
+    for (let i = 0; i < 28; i++) {
+      const sx = (i * 83 + 17) % W, sy = (i * 47 + 23) % (H * 0.65);
+      g.fillStyle = i % 3 === 0 ? '#FFE14D' : 'rgba(255,255,255,.75)';
+      g.fillRect(sx, sy, 2, 2);
+    }
+    g.strokeStyle = `rgba(79,183,255,${0.22 + beatPulse * 0.15})`;
+    g.lineWidth = 1.2;
+    const hy = H * 0.66;
+    for (let i = -5; i <= 5; i++) {
+      g.beginPath(); g.moveTo(W / 2 + i * 18, hy); g.lineTo(W / 2 + i * 70, H); g.stroke();
+    }
+    for (let r = 0; r < 6; r++) {
+      const p = ((r / 6) + (t * 0.8) % (1 / 6));
+      const y = hy + p * p * (H - hy);
+      g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+    }
+  } else {
+    // Festival lanterns + Fireworks
+    for (let i = 0; i < 6; i++) {
+      const lx = 34 + i * 58, ly = 116 + Math.sin(t * 2 + i) * 4;
+      g.fillStyle = '#FF526B'; g.beginPath(); g.ellipse(lx, ly, 11, 14, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FFE14D'; g.fillRect(lx - 6, ly - 15, 12, 3); g.fillRect(lx - 6, ly + 13, 12, 3);
+    }
+    for (const f of fireworks) {
+      const pr = f.t / f.dur;
+      g.globalAlpha = 1 - pr;
+      g.fillStyle = f.col;
+      for (let k = 0; k < 12; k++) {
+        const a = (Math.PI * 2 * k) / 12;
+        g.beginPath(); g.arc(f.x + Math.cos(a) * pr * 48, f.y + Math.sin(a) * pr * 48, 3 * (1 - pr) + 1, 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+  }
+}
+
+function render() {
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const t = performance.now() / 1000;
+  const s = song || SONGS[songI];
+  drawStageBackdrop(s, t);
+  drawCorgi(s.costume);
+
+  // Lanes backdrop
+  g.fillStyle = 'rgba(0,0,0,.38)';
+  g.fillRect(laneX(0) - 36, 0, 72 * 4, H);
+  for (let l = 0; l < 4; l++) {
+    if (held[l]) {
+      const gr = g.createLinearGradient(0, RECEPT, 0, H);
+      gr.addColorStop(0, 'rgba(255,95,162,.36)'); gr.addColorStop(1, 'rgba(255,95,162,0)');
+      g.fillStyle = gr; g.fillRect(laneX(l) - 36, RECEPT, 72, H);
+    }
+  }
+
+  // Receptors
+  for (let l = 0; l < 4; l++) {
+    const sc = 1 + beatPulse * 0.08 + flashL[l] * 0.14;
+    drawArrow(laneX(l), RECEPT, l, flashL[l] > 0 ? `rgba(255,255,255,${0.35 + flashL[l] * 0.5})` : 'rgba(255,255,255,.16)', 1, sc);
+  }
+
+  if (phase === 'play' || phase === 'result') {
+    const st = songTime(), sp = 420 * hs;
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const n = notes[i];
+      if (n.judged && n.judged !== 'miss' && !n.len) continue;
+      if (n.len && n.done && !n.holding && n.judged !== 'miss') continue;
+      let y = RECEPT + (n.t - st) * sp;
+      const y2 = RECEPT + (n.t + n.len - st) * sp;
+      if (n.len) { if (y2 < RECEPT - 40) continue; }
+      else if (y < -40) continue;
+      if (y > H + 40) continue;
+      if (n.len) {
+        const yt = n.holding ? RECEPT : y;
+        g.fillStyle = n.judged === 'miss' || (n.done && !n.holding) ? 'rgba(120,120,140,.5)' : 'rgba(79,227,166,.58)';
+        g.fillRect(laneX(n.lane) - 15, yt, 30, Math.max(0, y2 - yt));
+        g.fillStyle = 'rgba(79,227,166,.95)';
+        g.fillRect(laneX(n.lane) - 19, y2 - 6, 38, 8);
+        if (n.holding) y = RECEPT;
+      }
+      const c = n.judged === 'miss' ? '#666' : n.star ? '#FFE14D' : n.len ? '#4FE3A6' : beatColor(n.beat);
+      drawArrow(laneX(n.lane), y, n.lane, c, n.judged === 'miss' ? 0.5 : 1, n.star ? 1.12 : 1, n.star);
+    }
+
+    // Particles
+    for (const p of particles) {
+      g.globalAlpha = Math.max(0, p.life / p.maxLife);
+      g.fillStyle = p.col;
+      g.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz);
+    }
+    g.globalAlpha = 1;
+
+    // Judge & Combo
+    if (judge && judge.t < 0.72) {
+      const MAP = {
+        marvelous: ['MARVELOUS!!', '#FFF475'],
+        perfect: ['PERFECT!!', '#FFE14D'],
+        great: ['GREAT', '#4FE3A6'],
+        good: ['GOOD', '#4FB7FF'],
+        miss: ['MISS', '#FF6B8B'],
+        ok: ['OK!', '#4FE3A6'],
+        ng: ['NG', '#FF6B8B'],
+      }[judge.j];
+      const sc = 1 + Math.max(0, 0.14 - judge.t) * 2;
+      g.save();
+      g.translate(W / 2, H * 0.42); g.scale(sc, sc);
+      g.font = `400 28px ${DISP}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 6; g.strokeStyle = '#120B2B'; g.strokeText(MAP[0], 0, 0);
+      g.fillStyle = MAP[1]; g.fillText(MAP[0], 0, 0);
+      g.restore();
+
+      if (judge.timing) {
+        g.font = `800 11px ${FONT}`; g.textAlign = 'center';
+        g.fillStyle = judge.timing === 'FAST' ? '#4FB7FF' : '#FF7E5F';
+        g.fillText(judge.timing, W / 2, H * 0.42 - 24);
+      }
+      if (combo >= 4) {
+        g.font = `400 21px ${DISP}`; g.textAlign = 'center';
+        g.lineWidth = 5; g.strokeStyle = '#120B2B'; g.strokeText(`${combo} COMBO`, W / 2, H * 0.42 + 34);
+        g.fillStyle = '#fff'; g.fillText(`${combo} COMBO`, W / 2, H * 0.42 + 34);
+      }
+    }
+
+    // Section / Fever banner
+    if (sectionBanner.t > 0) {
+      g.save();
+      g.globalAlpha = Math.min(1, sectionBanner.t * 1.4);
+      g.font = `400 18px ${DISP}`; g.textAlign = 'center';
+      g.lineWidth = 4; g.strokeStyle = '#0D0820'; g.strokeText(sectionBanner.text, W / 2, H * 0.27);
+      g.fillStyle = feverActive ? '#FFE14D' : s.color; g.fillText(sectionBanner.text, W / 2, H * 0.27);
+      g.restore();
+    }
+
+    // Ready banner
+    const spb = 60 / s.bpm;
+    if (st < LEAD) {
+      g.font = `400 24px ${DISP}`; g.textAlign = 'center';
+      g.lineWidth = 5; g.strokeStyle = '#0D0820';
+      const txt = st < LEAD - spb * 2 ? `${s.stageLabel} READY?` : 'HERE WE GO!!';
+      g.strokeText(txt, W / 2, H * 0.42); g.fillStyle = '#fff'; g.fillText(txt, W / 2, H * 0.42);
+    }
+
+    // Top HUD: Life bar + Fever bar + Score
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(10, 12, W - 20, 11);
+    const lg = g.createLinearGradient(10, 0, W - 10, 0);
+    lg.addColorStop(0, '#4FB7FF'); lg.addColorStop(1, '#FF5FA2');
+    g.fillStyle = life > 25 ? lg : '#FF6B8B';
+    g.fillRect(10, 12, (W - 20) * Math.max(0, life) / 100, 11);
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.4; g.strokeRect(10, 12, W - 20, 11);
+
+    // Fever Gauge
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(10, 27, 130, 7);
+    g.fillStyle = feverActive ? `hsl(${(t * 300) % 360},95%,62%)` : '#FFE14D';
+    g.fillRect(10, 27, 130 * Math.min(1, fever / 100), 7);
+    g.font = `800 10px ${FONT}`; g.textAlign = 'left'; g.fillStyle = feverActive ? '#FFE14D' : '#D5CCFF';
+    g.fillText(feverActive ? '🔥 FEVER!!' : '🔥 FEVER', 10, 46);
+
+    // Song title + Score
+    g.font = `800 11.5px ${FONT}`; g.fillStyle = '#fff';
+    g.textAlign = 'left'; g.fillText(`${s.stageLabel} ${s.title}`, 10, 62);
+    g.textAlign = 'right'; g.fillText(Math.round(score).toLocaleString(), W - 10, 44);
+    if (auto) { g.fillStyle = '#FF9CC6'; g.fillText('🤖 AUTO', W - 10, 60); }
+
+    // Progress bar at bottom
+    const prog = Math.max(0, Math.min(1, (st - LEAD) / (comp.beats * spb)));
+    g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(10, H - 5, W - 20, 3);
+    g.fillStyle = s.color; g.fillRect(10, H - 5, (W - 20) * prog, 3);
+  }
+}
+
+/* ===================== Menu & Controls ===================== */
+function buildMenu() {
+  $('modeTourBtn').setAttribute('aria-pressed', String(playMode === 'tour'));
+  $('modeFreeBtn').setAttribute('aria-pressed', String(playMode === 'free'));
+
+  const box = $('songs'); box.innerHTML = '';
+  SONGS.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = 'song';
+    b.setAttribute('aria-pressed', String(i === songI));
+    let best = 0;
+    try { best = +localStorage.getItem(`step2Best_${s.id}_${diff}`) || 0; } catch (_) {}
+    b.innerHTML = `<span class="st-badge">${s.stageLabel}</span><div><b>${s.title}</b><span>${s.genre}・BPM ${s.bpm}</span></div><i>${best ? `ベスト<br>${gradeOf(best)} ${best.toLocaleString()}` : `約${Math.round(s.bars * 4 * 60 / s.bpm)}秒`}</i>`;
+    b.onclick = () => { songI = i; buildMenu(); };
+    box.appendChild(b);
+  });
+
+  const d = $('diffs'); d.innerHTML = '';
+  DIFFS.forEach((x, i) => {
+    const s = SONGS[songI], n = makeChart(s, composeSong(s), i).length;
+    const b = document.createElement('button');
+    b.setAttribute('aria-pressed', String(i === diff));
+    b.innerHTML = `${x.name}<span>${n}ノーツ</span>`;
+    b.onclick = () => { diff = i; buildMenu(); };
+    d.appendChild(b);
+  });
+
+  const sp = $('speeds'); sp.innerHTML = '';
+  [1, 1.5, 2, 3].forEach(v => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-pressed', String(v === hs));
+    b.textContent = `×${v}`;
+    b.onclick = () => { hs = v; try { localStorage.setItem('step2HS', v); } catch (_) {} buildMenu(); };
+    sp.appendChild(b);
+  });
+
+  $('offVal').textContent = `${offset > 0 ? '+' : ''}${offset}ms`;
+  dlLabel();
+}
+
+function toMenu() {
+  phase = 'menu'; paused = false;
+  for (const id of ['resultOv', 'tourOv', 'pauseOv']) $(id).hidden = true;
+  $('menuOv').hidden = false;
+  buildMenu();
+}
+
+function togglePause() {
+  if (phase !== 'play') return;
+  paused = !paused;
+  $('pauseOv').hidden = !paused;
+  if (AC && fake == null) {
+    if (paused) AC.suspend();
+    else AC.resume();
+  }
+}
+
+function setAuto(v) {
+  auto = v;
+  $('autoBtn').setAttribute('aria-pressed', String(v));
+  if (v && phase === 'menu') startStage(playMode === 'tour' ? 0 : songI, true);
+  if (!v) for (let l = 0; l < 4; l++) { held[l] = false; $('pads').children[l].classList.remove('on'); }
+}
+
+$('modeTourBtn').onclick = () => { playMode = 'tour'; buildMenu(); };
+$('modeFreeBtn').onclick = () => { playMode = 'free'; buildMenu(); };
+$('dlBtn').onclick = downloadSong;
+for (const b of document.querySelectorAll('#offs button[data-o]')) {
+  b.onclick = () => {
+    offset = Math.max(-200, Math.min(300, offset + +b.dataset.o));
+    try { localStorage.setItem('step2Offset', offset); } catch (_) {}
+    buildMenu();
+  };
+}
+
+const KEYMAP = { ArrowLeft: 0, KeyD: 0, ArrowDown: 1, KeyF: 1, ArrowUp: 2, KeyJ: 2, ArrowRight: 3, KeyK: 3 };
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyO') { ac(); setAuto(!auto); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
+  if (e.code === 'Enter' && phase === 'menu') { startStage(playMode === 'tour' ? 0 : songI, true); return; }
+  const l = KEYMAP[e.code]; if (l == null) return;
+  e.preventDefault(); if (e.repeat) return;
+  ac(); if (auto) setAuto(false);
+  $('pads').children[l].classList.add('on');
+  hit(l);
+});
+window.addEventListener('keyup', e => {
+  const l = KEYMAP[e.code]; if (l == null) return;
+  $('pads').children[l].classList.remove('on');
+  release(l);
+});
+for (const b of document.querySelectorAll('.pad')) {
+  const l = +b.dataset.l;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); ac(); if (auto) setAuto(false);
+    b.setPointerCapture(e.pointerId); b.classList.add('on'); hit(l);
+  });
+  const up = () => { if (b.classList.contains('on')) { b.classList.remove('on'); release(l); } };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+$('startBtn').onclick = () => startStage(playMode === 'tour' ? 0 : songI, true);
+$('autoStartBtn').onclick = () => { ac(); setAuto(true); };
+$('autoBtn').onclick = () => { ac(); setAuto(!auto); };
+$('nextOrAgainBtn').onclick = () => {
+  if (playMode === 'tour' && !failed && songI < SONGS.length - 1) startStage(songI + 1, false);
+  else startStage(songI, false);
+};
+$('tourAgainBtn').onclick = () => startStage(0, true);
+$('toMenuBtn').onclick = toMenu;
+$('tourMenuBtn').onclick = toMenu;
+$('quitBtn').onclick = () => { if (AC && AC.state === 'suspended') AC.resume(); toMenu(); };
+$('resumeBtn').onclick = togglePause;
+$('muteBtn').onclick = () => { ac(); setMute(!muted); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play' && !paused) togglePause(); });
+
+setMute(muted); layout(); buildMenu();
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ===================== Test Hook ===================== */
+window.__step2 = {
+  setAuto,
+  start(mode = 'tour', idx = 0, d = 1) { playMode = mode; songI = idx; diff = d; startStage(idx, true); return this.state(); },
+  setMode(mode, idx = 0, d = 1) { playMode = mode; songI = idx; diff = d; buildMenu(); },
+  useFakeClock() { fake = 0; },
+  step(dt = 1 / 60) { fake += dt; update(dt); return this.state(); },
+  time: () => songTime(),
+  hit, release,
+  state() {
+    return {
+      phase, mode: playMode, auto, songIdx: songI, songId: song && song.id, diff,
+      score: Math.round(score || 0),
+      stats: stats ? { ...stats } : null,
+      combo, maxCombo, life, fever, feverActive,
+      stageResults: [...tourResults],
+      notesCount: notes ? notes.length : 0,
+      failed
+    };
+  },
+  songs: SONGS,
+  composeSong,
+  makeChart,
+  synthSong,
+  toWav,
+};
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  // iPhone Safari: a touch that starts at the left/right edge would become the "go back" swipe
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  // back gesture / back button: the first one stays in the game, a second one within 2.5s leaves
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
