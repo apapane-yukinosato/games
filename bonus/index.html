@@ -21,14 +21,15 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{
-  margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
+  margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
   font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
-  touch-action:manipulation;overflow-x:hidden;
+  touch-action:manipulation;
 }
 [hidden]{display:none!important}
 .app{
-  max-width:740px;margin:0 auto;padding:8px 10px 14px;
-  display:flex;flex-direction:column;gap:8px;min-height:100dvh;
+  max-width:480px;height:100dvh;margin:0 auto;
+  padding:max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:6px;
 }
 .hdr{
   display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
@@ -67,7 +68,7 @@ html,body{
 .hud-box.money b{color:var(--gold)}
 
 .stage-wrap{
-  position:relative;width:100%;aspect-ratio:640/380;background:#1a100c;
+  position:relative;flex:1;min-height:0;width:100%;background:#1a100c;
   border:2.5px solid var(--line);border-radius:14px;overflow:hidden;
   box-shadow:0 12px 30px rgba(0,0,0,.6);
 }
@@ -105,8 +106,8 @@ canvas#cv.dragging{cursor:grabbing}
 
 /* Overlays */
 .overlay{
-  position:absolute;inset:0;background:rgba(14,9,6,.86);
-  display:flex;align-items:center;justify-content:center;padding:12px;z-index:10;
+  position:fixed;inset:0;background:rgba(14,9,6,.88);
+  display:flex;align-items:center;justify-content:center;padding:14px;z-index:30;
 }
 .card{
   width:100%;max-width:480px;max-height:100%;overflow-y:auto;
@@ -165,14 +166,13 @@ canvas#cv.dragging{cursor:grabbing}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
 
 @media (max-width:480px){
-  .app{padding:6px 6px 10px;gap:6px}
   .title small{display:none}
   .hud{padding:5px 6px;gap:5px}
   .hud-box b{font-size:13.5px}
-  .actions{grid-template-columns:1fr;gap:6px}
-  .act-main{padding:12px;font-size:16px}
-  .act-confirm{padding:11px;font-size:14px}
-  .overlay{position:fixed;inset:0;padding:14px;z-index:30}
+  .actions{grid-template-columns:1fr;gap:5px}
+  .act-main{padding:10px 12px;font-size:14.5px}
+  .act-confirm{padding:10px 12px;font-size:14px}
+  .hint-line{display:none}
   .card{padding:14px}
   .card h1{font-size:24px}
   .res-yen{font-size:30px}
@@ -279,8 +279,21 @@ canvas#cv.dragging{cursor:grabbing}
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
-const W = 640, H = 380;
+let W = 400, H = 580, scale = 1, dpr = 1;
 const SAVE_KEY = 'bonus_v1';
+
+function layout() {
+  const sw = $('stageWrap');
+  const cw = (sw && sw.clientWidth) ? sw.clientWidth : 374;
+  const ch = (sw && sw.clientHeight) ? sw.clientHeight : 540;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = 400;
+  scale = cw / W;
+  H = Math.max(460, ch / scale);
+  cv.width = Math.round(cw * dpr);
+  cv.height = Math.round(ch * dpr);
+}
+window.addEventListener('resize', layout);
 
 let save = { snd: 1, bestAmount: 0, bestAttempts: 0, perfectClears: 0 };
 try {
@@ -476,20 +489,21 @@ function calcSwipePower(dy, durationSec, recentVel = null) {
   const safeDur = Math.max(0.055, durationSec);
   const avgVel = safeDy / safeDur;
   const vel = recentVel != null ? Math.max(avgVel, recentVel) : avgVel;
-  const distScore = Math.min(1, safeDy / 230);
-  const velScore = Math.min(1, vel / 1350);
+  const distScore = Math.min(1, safeDy / 280);
+  const velScore = Math.min(1, vel / 1500);
   return Math.round(Math.max(5, Math.min(100, (distScore * 0.45 + velScore * 0.55) * 100)));
 }
 
 function computeAutoTargetPower() {
-  // Plan an aggressive yet safe sequence ending at 100万円!
+  // Plan an aggressive yet safe sequence ending at 100万円 from ANY remaining count!
   const rem = G.remainBills;
   if (rem <= 0) return 50;
-  if (rem > 65) return 50; // ~44 bills
-  if (rem > 35) return 40; // ~31 bills
-  if (rem > 15) return 29; // ~18 bills
-  // Final finishing stab right on remaining bills!
-  return Math.max(16, Math.min(safeMaxPower(rem), Math.round(15 + rem * 0.80)));
+  let p;
+  if (rem > 65) p = 50; // 44 bills
+  else if (rem > 35) p = 40; // 31 bills
+  else if (rem > 20) p = 29; // 18 bills
+  else p = Math.round(15 + rem * 0.80); // exact remaining bills!
+  return Math.max(16, Math.min(safeMaxPower(rem), p));
 }
 
 /* ===================== Screen Transitions ===================== */
@@ -767,23 +781,26 @@ function stepGame(dt) {
 
     // Impact moment at t=0.18
     if (prevT < 0.18 && G.animT >= 0.18) {
-      const stackTopY = 264 - (G.remainBills / 100) * 108;
+      const handY = H - 62;
+      const maxStackH = Math.min(155, Math.max(95, H * 0.28));
+      const stackTopY = (handY - 8) - (G.remainBills / 100) * maxStackH;
+      const cx = W / 2;
       if (G.lastOutcome === 'weak') {
         SFX.bounce();
-        addSparkles(365, stackTopY, '#ffe875', 16);
+        addSparkles(cx, stackTopY, '#ffe875', 16);
       } else if (G.lastOutcome === 'pierce') {
         SFX.pierce();
         G.flashAlpha = 0.85;
         G.shakeT = 0.55;
         G.earnedYen = 0;
-        addSparkles(365, 274, '#ff6b57', 22);
+        addSparkles(cx, handY, '#ff6b57', 22);
         syncHUD();
       } else {
         SFX.stab();
-        addSparkles(365, stackTopY + 12, '#7ee8a9', 14);
+        addSparkles(cx, stackTopY + 14, '#7ee8a9', 14);
         G.remainBills = Math.max(0, G.remainBills - G.lastPierced);
         G.earnedYen += G.lastPierced * 10000;
-        addFlyingBills(365, stackTopY, G.lastPierced);
+        addFlyingBills(cx, stackTopY, G.lastPierced);
         SFX.cash();
         G.bossMood = G.remainBills === 0 ? 'shock' : 'grin';
         G.bossSay = G.remainBills === 0
@@ -890,50 +907,60 @@ function drawBossPortrait(g, cx, cy, scale, mood, silhouette = false) {
 }
 
 function drawRoomBackdrop(g, showBoss) {
+  const handY = H - 62;
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#2a1811');
-  bg.addColorStop(0.68, '#1b100b');
+  bg.addColorStop(0.75, '#1b100b');
   bg.addColorStop(1, '#3d2417');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-  // Wall panels & framed company motto
-  g.strokeStyle = 'rgba(255,215,150,0.08)'; g.lineWidth = 2;
-  for (let x = 24; x < W - 40; x += 120) g.strokeRect(x, 22, 98, 185);
-
-  // Framed plaque: 社是
-  g.fillStyle = '#f4ebd9'; g.fillRect(298, 26, 134, 52);
-  g.strokeStyle = '#b5842a'; g.lineWidth = 4; g.strokeRect(298, 26, 134, 52);
-  g.fillStyle = '#23140e'; g.font = '900 10px sans-serif'; g.textAlign = 'center';
-  g.fillText('社是：気合・根性・自己責任', 365, 48);
-  g.font = '700 9px sans-serif'; g.fillStyle = '#8b2b1d';
-  g.fillText('※ 労災は各自でご負担下さい', 365, 65);
+  // Wall panels
+  g.strokeStyle = 'rgba(255,215,150,0.07)'; g.lineWidth = 2;
+  for (let x = 18; x < W - 20; x += 94) g.strokeRect(x, 16, 80, handY - 40);
 
   if (showBoss) {
-    // Boss watching behind the desk
-    drawBossPortrait(g, 96, 118, 1.05, G.bossMood, G.screen === 'title');
+    // Framed plaque: 社是 (top center-right, above bubble)
+    g.fillStyle = '#f4ebd9'; g.fillRect(122, 14, 154, 42);
+    g.strokeStyle = '#b5842a'; g.lineWidth = 3; g.strokeRect(122, 14, 154, 42);
+    g.fillStyle = '#23140e'; g.font = '900 9.5px sans-serif'; g.textAlign = 'center';
+    g.fillText('社是：気合・根性・自己責任', 199, 32);
+    g.font = '700 8.5px sans-serif'; g.fillStyle = '#8b2b1d';
+    g.fillText('※ 労災は各自でご負担下さい', 199, 47);
+
+    // Boss watching in top-left
+    drawBossPortrait(g, 64, 68, 0.82, G.bossMood, G.screen === 'title');
     if (G.screen === 'play' || G.screen === 'result') {
-      // Speech bubble
+      // Speech bubble below plaque
       g.fillStyle = 'rgba(252,246,235,0.95)';
-      g.fillRect(18, 182, 186, 44);
-      g.strokeStyle = '#3b2416'; g.lineWidth = 2; g.strokeRect(18, 182, 186, 44);
+      g.fillRect(122, 62, 264, 42);
+      g.strokeStyle = '#3b2416'; g.lineWidth = 2; g.strokeRect(122, 62, 264, 42);
       g.fillStyle = '#20130c'; g.font = '800 10.5px sans-serif'; g.textAlign = 'left';
       const txt = G.bossSay;
-      g.fillText(txt.slice(0, 16), 25, 200);
-      if (txt.length > 16) g.fillText(txt.slice(16, 32), 25, 216);
+      g.fillText(txt.slice(0, 21), 130, 79);
+      if (txt.length > 21) g.fillText(txt.slice(21, 42), 130, 95);
     }
+  } else {
+    // Framed plaque centered for intro/rule
+    g.fillStyle = '#f4ebd9'; g.fillRect(W / 2 - 75, 22, 150, 46);
+    g.strokeStyle = '#b5842a'; g.lineWidth = 3; g.strokeRect(W / 2 - 75, 22, 150, 46);
+    g.fillStyle = '#23140e'; g.font = '900 10px sans-serif'; g.textAlign = 'center';
+    g.fillText('社是：気合・根性・自己責任', W / 2, 42);
+    g.font = '700 9px sans-serif'; g.fillStyle = '#8b2b1d';
+    g.fillText('※ 労災は各自でご負担下さい', W / 2, 58);
   }
 
-  // Mahogany desk surface (full width)
-  const desk = g.createLinearGradient(0, 260, 0, H);
+  // Mahogany desk surface
+  const desk = g.createLinearGradient(0, handY - 8, 0, H);
   desk.addColorStop(0, '#5e341e');
-  desk.addColorStop(1, '#321a0e');
-  g.fillStyle = desk; g.fillRect(0, 268, W, H - 268);
-  g.fillStyle = '#854e30'; g.fillRect(0, 266, W, 5);
+  desk.addColorStop(1, '#2b150b');
+  g.fillStyle = desk; g.fillRect(0, handY - 6, W, H - (handY - 6));
+  g.fillStyle = '#854e30'; g.fillRect(0, handY - 8, W, 5);
 }
 
 function drawHandAndStack(g, t) {
-  const handY = 276;
-  const cx = 365;
+  const handY = H - 62;
+  const cx = W / 2;
+  const maxStackH = Math.min(155, Math.max(95, H * 0.28));
   const tremble = G.screen === 'play' && G.remainBills <= 35 ? Math.sin(t * 42) * ((40 - G.remainBills) * 0.06) : 0;
   const shakeX = G.shakeT > 0 ? Math.sin(t * 70) * 7 : 0;
   const shakeY = G.shakeT > 0 ? Math.cos(t * 60) * 5 : 0;
@@ -943,34 +970,34 @@ function drawHandAndStack(g, t) {
 
   // Left arm & hand resting palm-down on table
   g.fillStyle = '#1f2336'; // suit sleeve from left
-  g.fillRect(168, handY - 2, 112, 34);
+  g.fillRect(0, handY - 2, 118, 34);
   g.fillStyle = '#f5f2eb'; // white cuff
-  g.fillRect(275, handY, 14, 30);
+  g.fillRect(114, handY, 14, 30);
 
-  // Back of left hand (flat palm-down silhouette from the side)
+  // Back of left hand
   g.fillStyle = '#e8b68e';
   g.beginPath();
-  g.roundRect ? g.roundRect(286, handY - 8, 150, 34, 12) : g.fillRect(286, handY - 8, 150, 34);
+  g.roundRect ? g.roundRect(126, handY - 8, 154, 34, 12) : g.fillRect(126, handY - 8, 154, 34);
   g.fill();
   g.strokeStyle = '#9c6c49'; g.lineWidth = 2; g.stroke();
   // Fingers resting flat
   g.fillStyle = '#dfaa80';
   for (let i = 0; i < 4; i++) {
-    g.fillRect(424 + i * 7, handY + 8, 18, 14);
-    g.strokeRect(424 + i * 7, handY + 8, 18, 14);
+    g.fillRect(268 + i * 7, handY + 8, 18, 14);
+    g.strokeRect(268 + i * 7, handY + 8, 18, 14);
   }
   // Sweat drop when low bills remain
   if (G.screen === 'play' && G.remainBills <= 40 && G.lastOutcome !== 'pierce') {
     const dy = (t * 28) % 18;
     g.fillStyle = '#75d5ff';
-    g.beginPath(); g.arc(304, handY - 18 + dy, 4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(146, handY - 18 + dy, 4, 0, Math.PI * 2); g.fill();
   }
 
   // Stack of 10,000-yen bills on top of hand!
-  const stackH = (G.remainBills / 100) * 108;
+  const stackH = (G.remainBills / 100) * maxStackH;
   const stackTopY = (handY - 8) - stackH;
   if (G.remainBills > 0) {
-    const bx = cx - 58, bw = 116;
+    const bw = 136, bx = cx - bw / 2;
     // Shadow on hand
     g.fillStyle = 'rgba(0,0,0,0.28)';
     g.fillRect(bx + 3, handY - 10, bw, 5);
@@ -992,24 +1019,22 @@ function drawHandAndStack(g, t) {
     // Paper currency band (帯封)
     if (stackH >= 14) {
       g.fillStyle = '#f8f8f5';
-      g.fillRect(cx - 16, stackTopY, 32, stackH);
-      g.strokeStyle = '#c43b2b'; g.strokeRect(cx - 16, stackTopY, 32, stackH);
+      g.fillRect(cx - 18, stackTopY, 36, stackH);
+      g.strokeStyle = '#c43b2b'; g.strokeRect(cx - 18, stackTopY, 36, stackH);
       g.fillStyle = '#c43b2b'; g.font = '900 10px sans-serif'; g.textAlign = 'center';
       if (stackH >= 24) g.fillText('1万円', cx, stackTopY + stackH * 0.55);
     }
 
     // Thickness label
-    g.fillStyle = '#ffd859'; g.font = '800 12px sans-serif'; g.textAlign = 'left';
-    g.fillText(`残り ${G.remainBills}枚`, cx + 68, stackTopY + Math.max(8, stackH * 0.5));
+    g.fillStyle = '#ffd859'; g.font = '900 12px sans-serif'; g.textAlign = 'left';
+    g.fillText(`残り ${G.remainBills}枚`, cx + bw / 2 + 8, stackTopY + Math.max(10, stackH * 0.5));
   }
 
   // Comical Bandage + Cross Plaster when pierced (no blood!)
   if (G.screen === 'play' && G.subState === 'anim' && G.lastOutcome === 'pierce' && G.animT >= 0.18) {
-    // White wrapped bandage around hand
     g.fillStyle = '#ffffff';
-    g.fillRect(336, handY - 10, 58, 38);
-    g.strokeStyle = '#cfd8e3'; g.lineWidth = 1.5; g.strokeRect(336, handY - 10, 58, 38);
-    // Big cartoon pink cross bandage
+    g.fillRect(cx - 30, handY - 10, 60, 38);
+    g.strokeStyle = '#cfd8e3'; g.lineWidth = 1.5; g.strokeRect(cx - 30, handY - 10, 60, 38);
     g.save();
     g.translate(cx, handY + 2);
     g.rotate(-0.2);
@@ -1017,17 +1042,17 @@ function drawHandAndStack(g, t) {
     g.rotate(0.45);
     g.fillStyle = '#ffd1b8'; g.fillRect(-20, -6, 40, 12); g.strokeRect(-20, -6, 40, 12);
     g.restore();
-    // Dizzy stars above hand
     for (let s = 0; s < 3; s++) {
       const a = t * 6 + s * 2.1;
       g.fillStyle = '#ffe14d'; g.font = '14px sans-serif'; g.textAlign = 'center';
-      g.fillText('★', cx + Math.cos(a) * 32, handY - 38 + Math.sin(a) * 8);
+      g.fillText('★', cx + Math.cos(a) * 34, handY - 38 + Math.sin(a) * 8);
     }
   }
 
-  // Survival Knife! (subtle pull-up windup when swiping down)
-  const knifeBaseTop = 64;
-  const windupOffset = G.swipe.active ? -Math.min(18, Math.max(0, G.swipe.curY - G.swipe.startY) * 0.12) : 0;
+  // Survival Knife!
+  const fullTop = (handY - 8) - maxStackH;
+  const knifeBaseTop = Math.max(225, fullTop - 42);
+  const windupOffset = G.swipe.active ? -Math.min(18, Math.max(0, G.swipe.curY - G.swipe.startY) * 0.1) : 0;
   const maxDropPx = (handY - 4) - knifeBaseTop;
   const tipY = knifeBaseTop + windupOffset + G.knifeDrop * maxDropPx;
   const hoverBob = (G.screen === 'play' && G.subState === 'aim' && !G.swipe.active) ? Math.sin(t * 7) * 3 : 0;
@@ -1038,7 +1063,6 @@ function drawHandAndStack(g, t) {
   if (G.lastOutcome === 'weak' && G.subState === 'anim' && G.animT > 0.22) {
     g.rotate(Math.sin(G.animT * 18) * 0.25);
   }
-  // Blade pointing downward (tip at y=0)
   g.fillStyle = '#dce6f2';
   g.beginPath();
   g.moveTo(0, 0);
@@ -1049,13 +1073,10 @@ function drawHandAndStack(g, t) {
   g.closePath();
   g.fill();
   g.strokeStyle = '#5c6b7a'; g.lineWidth = 2; g.stroke();
-  // Metallic shine
   g.fillStyle = '#ffffff';
   g.beginPath(); g.moveTo(-2, -6); g.lineTo(-7, -30); g.lineTo(-7, -72); g.lineTo(-3, -72); g.closePath(); g.fill();
-  // Handguard
   g.fillStyle = '#2d2622';
   g.fillRect(-16, -82, 32, 7);
-  // Grip
   g.fillStyle = '#1b1715';
   g.fillRect(-8, -118, 16, 36);
   g.strokeStyle = '#6e5240'; g.strokeRect(-8, -118, 16, 36);
@@ -1063,31 +1084,31 @@ function drawHandAndStack(g, t) {
 
   // Manga impact lines & comedic SFX text
   if (G.screen === 'play' && G.subState === 'anim' && G.animT >= 0.18) {
+    const textY = Math.max(148, knifeBaseTop - 95);
     if (G.lastOutcome === 'pierce') {
-      // Manga speed lines
       g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 2;
       for (let i = 0; i < 24; i++) {
         const a = (Math.PI * 2 * i) / 24;
         g.beginPath();
-        g.moveTo(cx + Math.cos(a) * 90, handY + Math.sin(a) * 90);
+        g.moveTo(cx + Math.cos(a) * 80, handY + Math.sin(a) * 80);
         g.lineTo(cx + Math.cos(a) * 340, handY + Math.sin(a) * 340);
         g.stroke();
       }
-      g.font = '900 32px sans-serif'; g.textAlign = 'center';
-      g.strokeStyle = '#000'; g.lineWidth = 6;
-      g.strokeText('グサッ！ギャアアア！！', cx, 118);
-      g.fillStyle = '#ff4b3a'; g.fillText('グサッ！ギャアアア！！', cx, 118);
-    } else if (G.lastOutcome === 'weak') {
       g.font = '900 28px sans-serif'; g.textAlign = 'center';
+      g.strokeStyle = '#000'; g.lineWidth = 6;
+      g.strokeText('グサッ！ギャアアア！！', cx, textY);
+      g.fillStyle = '#ff4b3a'; g.fillText('グサッ！ギャアアア！！', cx, textY);
+    } else if (G.lastOutcome === 'weak') {
+      g.font = '900 24px sans-serif'; g.textAlign = 'center';
       g.strokeStyle = '#000'; g.lineWidth = 5;
-      g.strokeText('キンッ！（空振り）', cx, 118);
-      g.fillStyle = '#ffd859'; g.fillText('キンッ！（空振り）', cx, 118);
+      g.strokeText('キンッ！（空振り）', cx, textY);
+      g.fillStyle = '#ffd859'; g.fillText('キンッ！（空振り）', cx, textY);
     } else if (G.lastOutcome === 'hit') {
-      g.font = '900 26px sans-serif'; g.textAlign = 'center';
+      g.font = '900 23px sans-serif'; g.textAlign = 'center';
       g.strokeStyle = '#000'; g.lineWidth = 5;
       const txt = `ザクッ！ +¥${(G.lastPierced * 10000).toLocaleString()}！`;
-      g.strokeText(txt, cx, 92);
-      g.fillStyle = '#5cd68d'; g.fillText(txt, cx, 92);
+      g.strokeText(txt, cx, textY);
+      g.fillStyle = '#5cd68d'; g.fillText(txt, cx, textY);
     }
   }
 
@@ -1097,35 +1118,37 @@ function drawHandAndStack(g, t) {
 function drawSwipeGuideAndTrail(g, t) {
   if (G.screen !== 'play') return;
 
-  // Last stab power badge in top-right corner
+  // Last stab power badge next to plaque (top-right)
   if (G.attempts > 0) {
-    g.fillStyle = 'rgba(20,13,10,0.82)';
-    g.fillRect(W - 126, 14, 112, 34);
-    g.strokeStyle = '#6e4e3d'; g.lineWidth = 1.5; g.strokeRect(W - 126, 14, 112, 34);
+    g.fillStyle = 'rgba(20,13,10,0.85)';
+    g.fillRect(282, 14, 104, 42);
+    g.strokeStyle = '#6e4e3d'; g.lineWidth = 1.5; g.strokeRect(282, 14, 104, 42);
     g.fillStyle = '#bfa992'; g.font = '700 9.5px sans-serif'; g.textAlign = 'center';
-    g.fillText('直前の威力', W - 70, 27);
+    g.fillText('直前の威力', 334, 29);
     g.fillStyle = G.lastPower <= 15 ? '#a8b8d0' : G.lastPower >= 80 ? '#ff6b57' : '#ffd859';
-    g.font = '900 13px sans-serif';
-    g.fillText(`${G.lastPower}%`, W - 70, 43);
+    g.font = '900 14px sans-serif';
+    g.fillText(`${G.lastPower}%`, 334, 47);
   }
 
-  // Animated swipe-down guide arrow when waiting
+  // Animated swipe-down guide arrow when waiting (right side of knife)
   if (G.subState === 'aim' && !G.swipe.active && !G.autoSwipe.active) {
-    const gx = 540;
+    const gx = 336;
+    const baseGy = 148;
     const pulse = (t * 1.4) % 1;
-    const gy = 105 + pulse * 68;
-    const alpha = (0.45 + 0.45 * Math.sin(pulse * Math.PI)) * (G.swipeGuideFlash > 0 ? 1.2 : 0.85);
+    const gy = baseGy + pulse * 90;
+    const alpha = (0.45 + 0.45 * Math.sin(pulse * Math.PI)) * (G.swipeGuideFlash > 0 ? 1.2 : 0.9);
     g.save();
     g.globalAlpha = Math.min(1, alpha);
     g.strokeStyle = G.swipeGuideFlash > 0 ? '#ff6b57' : '#ffd859';
     g.lineWidth = 4;
-    g.beginPath(); g.moveTo(gx, 96); g.lineTo(gx, gy + 28); g.stroke();
+    g.beginPath(); g.moveTo(gx, baseGy); g.lineTo(gx, gy + 28); g.stroke();
     g.fillStyle = G.swipeGuideFlash > 0 ? '#ff6b57' : '#ffd859';
     g.beginPath(); g.moveTo(gx, gy + 42); g.lineTo(gx - 11, gy + 24); g.lineTo(gx + 11, gy + 24); g.closePath(); g.fill();
-    g.font = '900 12px sans-serif'; g.textAlign = 'center';
-    g.fillText(G.swipeGuideFlash > 0 ? '下へ長くスワイプ！' : '↓ 下へスワイプ！', gx, 82);
+    g.font = '900 11.5px sans-serif'; g.textAlign = 'center';
+    g.fillText(G.swipeGuideFlash > 0 ? '下へ長くスワイプ！' : '↓ 下へスワイプ！', gx, baseGy - 14);
     g.font = '700 9.5px sans-serif'; g.fillStyle = '#f2dec6';
-    g.fillText('速く＝強 ／ そっと＝弱', gx, 232);
+    g.fillText('速く＝強', gx, baseGy + 148);
+    g.fillText('そっと＝弱', gx, baseGy + 162);
     g.restore();
   }
 
@@ -1138,15 +1161,15 @@ function drawSwipeGuideAndTrail(g, t) {
     active = ey > sy + 4;
   } else if (G.autoSwipe.active) {
     const pr = Math.min(1, G.autoSwipe.t / G.autoSwipe.dur);
-    sx = 530; sy = 76;
-    ex = 530; ey = 76 + pr * (60 + G.autoSwipe.targetP * 1.6);
+    sx = 336; sy = 140;
+    ex = 336; ey = 140 + pr * (80 + G.autoSwipe.targetP * 2.1);
     pwr = G.autoSwipe.targetP * pr;
     active = true;
   }
 
   if (active) {
     const col = pwr <= 15 ? '#75d5ff' : pwr >= 75 ? '#ff553e' : '#ffd859';
-    const w = 4 + (pwr / 100) * 10;
+    const w = 5 + (pwr / 100) * 10;
     g.save();
     const lg = g.createLinearGradient(sx, sy, ex, ey);
     lg.addColorStop(0, 'rgba(255,255,255,0.1)');
@@ -1156,24 +1179,23 @@ function drawSwipeGuideAndTrail(g, t) {
     g.lineCap = 'round';
     g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
 
-    // Arrowhead at finger tip
     const ang = Math.atan2(ey - sy, ex - sx);
     g.translate(ex, ey);
     g.rotate(ang);
     g.fillStyle = col;
-    g.beginPath(); g.moveTo(10, 0); g.lineTo(-10, -w * 0.9); g.lineTo(-10, w * 0.9); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(11, 0); g.lineTo(-10, -w * 0.9); g.lineTo(-10, w * 0.9); g.closePath(); g.fill();
     g.restore();
   }
 }
 
 function render() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   const t = performance.now() / 1000;
   drawRoomBackdrop(ctx, true);
 
   if (G.screen === 'intro' || G.screen === 'rule') {
-    // Center zoomed boss portrait behind novel box
     drawRoomBackdrop(ctx, false);
-    drawBossPortrait(ctx, W / 2, 162, 1.85, G.bossMood, false);
+    drawBossPortrait(ctx, W / 2, H * 0.40, 1.85, G.bossMood, false);
     return;
   }
 
@@ -1307,7 +1329,7 @@ function finishSwipe(e) {
   try { cv.releasePointerCapture(e.pointerId); } catch (_) {}
 
   if (G.screen !== 'play' || G.subState !== 'aim') return;
-  if (dy < 12) {
+  if (dy < 16) {
     G.swipeGuideFlash = 0.8;
     return;
   }
@@ -1355,7 +1377,7 @@ window.__bonus = {
   stopAt(p) { executeStab(p); return this.state(); },
   swipe(dy, durationSec = 0.2) {
     if (G.screen === 'play' && G.subState === 'choose') nextTry();
-    if (G.screen !== 'play' || G.subState !== 'aim' || dy < 12) return this.state();
+    if (G.screen !== 'play' || G.subState !== 'aim' || dy < 16) return this.state();
     const p = calcSwipePower(dy, durationSec);
     executeStab(p);
     return this.state();
@@ -1369,6 +1391,7 @@ window.__bonus = {
 /* ===================== Boot & Loop ===================== */
 syncSndBtn();
 syncHUD();
+layout();
 let lastTs = 0;
 function loop(ts) {
   const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
