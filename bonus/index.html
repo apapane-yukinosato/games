@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="左手の上の100万円札束にナイフを突き刺せ！ブラック企業社長がおくる無限チキンレース『今年のボーナス』">
+<title>今年のボーナス</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<style>
+:root{
+  --bg:#120d0a;
+  --panel:#221813;
+  --panel2:#32231b;
+  --ink:#f9f1e4;
+  --mute:#bfa992;
+  --gold:#f4c430;
+  --crimson:#d93829;
+  --mint:#5cd68d;
+  --line:#5c4234;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{
+  margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  touch-action:manipulation;overflow-x:hidden;
+}
+[hidden]{display:none!important}
+.app{
+  max-width:740px;margin:0 auto;padding:8px 10px 14px;
+  display:flex;flex-direction:column;gap:8px;min-height:100dvh;
+}
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px 10px;
+}
+.hdr-left{display:flex;align-items:center;gap:8px;min-width:0}
+.back-btn{
+  display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+  color:var(--gold);background:var(--panel2);border:1.5px solid var(--line);
+  padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;
+}
+.title{
+  font-size:16px;font-weight:900;letter-spacing:.04em;color:#fff;white-space:nowrap;
+}
+.title small{font-size:11px;color:var(--gold);margin-left:6px;font-weight:700}
+.hdr-right{display:flex;align-items:center;gap:6px}
+.pill-btn{
+  appearance:none;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;
+  font-family:inherit;white-space:nowrap;
+}
+.pill-btn[aria-pressed="true"]{
+  background:linear-gradient(135deg,#8b2b1d,#c4442f);border-color:var(--gold);color:#fff;
+  box-shadow:0 0 10px rgba(244,196,48,.35);
+}
+
+.hud{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px 10px;
+}
+.hud-box{
+  background:rgba(12,8,6,.65);border:1px solid #473226;border-radius:8px;padding:4px 8px;text-align:center;
+}
+.hud-box span{display:block;font-size:10px;color:var(--mute);font-weight:700}
+.hud-box b{display:block;font-size:15px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.hud-box.money b{color:var(--gold)}
+
+.stage-wrap{
+  position:relative;width:100%;aspect-ratio:640/380;background:#1a100c;
+  border:2.5px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 12px 30px rgba(0,0,0,.6);
+}
+canvas#cv{display:block;width:100%;height:100%;cursor:pointer}
+
+.actions{
+  display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch;
+}
+.act-main{
+  appearance:none;border:0;border-radius:14px;padding:13px 16px;font-family:inherit;
+  font-size:17px;font-weight:900;cursor:pointer;color:#1d1205;
+  background:linear-gradient(180deg,#ffdd59,#e6a817);box-shadow:0 4px 0 #8a5e05;
+  transition:transform .06s;
+}
+.act-main:active{transform:translateY(3px);box-shadow:0 1px 0 #8a5e05}
+.act-main.danger{
+  background:linear-gradient(180deg,#ff6b57,#cf2e1d);color:#fff;box-shadow:0 4px 0 #70140a;
+}
+.act-main:disabled{opacity:.45;cursor:not-allowed}
+.act-confirm{
+  appearance:none;border:2px solid var(--mint);border-radius:14px;padding:10px 16px;font-family:inherit;
+  font-size:14px;font-weight:900;cursor:pointer;color:#082414;
+  background:linear-gradient(180deg,#7ee8a9,#43b874);box-shadow:0 4px 0 #1f693e;
+  white-space:nowrap;
+}
+.act-confirm:active{transform:translateY(3px);box-shadow:0 1px 0 #1f693e}
+.act-confirm:disabled{
+  background:#28201b;border-color:#49382e;color:#7a685c;box-shadow:none;cursor:not-allowed;
+}
+
+.hint-line{
+  text-align:center;font-size:11.5px;color:var(--mute);line-height:1.4;
+}
+
+/* Overlays */
+.overlay{
+  position:absolute;inset:0;background:rgba(14,9,6,.86);
+  display:flex;align-items:center;justify-content:center;padding:12px;z-index:10;
+}
+.card{
+  width:100%;max-width:480px;max-height:100%;overflow-y:auto;
+  background:linear-gradient(180deg,#2a1d17,#1a110d);border:2.5px solid var(--gold);
+  border-radius:16px;padding:16px;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.7);
+}
+.card h1{
+  margin:0 0 4px;font-size:28px;font-weight:900;color:var(--gold);
+  text-shadow:0 3px 0 #4d190a;letter-spacing:.06em;
+}
+.card h2{margin:0 0 6px;font-size:21px;font-weight:900;color:var(--gold)}
+.card p{margin:6px 0;font-size:13px;line-height:1.6;color:#f2e6d8}
+.rule-panel{
+  text-align:left;background:rgba(12,7,5,.72);border:1.5px solid var(--line);
+  border-radius:10px;padding:9px 11px;margin:8px 0;font-size:12px;line-height:1.6;color:#f5dec5;
+}
+.rule-panel b{color:#ff8473}
+.rule-panel em{font-style:normal;color:var(--gold);font-weight:800}
+.best-tag{font-size:12px;font-weight:800;color:var(--mint);margin:6px 0}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.btn-prim{
+  appearance:none;border:0;border-radius:999px;padding:10px 22px;font-size:15px;font-weight:900;
+  cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#ffe05d,#e8a615);color:#201304;
+  box-shadow:0 4px 0 #8a5e05;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-prim:active{transform:translateY(2px);box-shadow:0 2px 0 #8a5e05}
+.btn-sec{
+  appearance:none;border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;
+  font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;background:var(--panel2);
+  color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.res-yen{
+  font-size:36px;font-weight:900;color:var(--gold);margin:4px 0;
+  text-shadow:0 3px 0 #4d1a0b;font-variant-numeric:tabular-nums;
+}
+.res-yen.zero{color:#ff6b57}
+.boss-quote{
+  background:rgba(10,6,4,.78);border:1.5px solid var(--line);border-radius:10px;
+  padding:8px 12px;margin:8px 0;font-size:13px;font-weight:700;color:#fff;line-height:1.55;
+}
+
+/* Intro Novel Box (bottom inside stage) */
+.novel-box{
+  position:absolute;left:12px;right:12px;bottom:12px;z-index:8;
+  background:rgba(14,9,7,.92);border:2px solid var(--gold);border-radius:12px;
+  padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.7);cursor:pointer;
+}
+.novel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.novel-speaker{font-size:12px;font-weight:900;color:var(--gold);background:#3a2216;padding:2px 9px;border-radius:6px}
+.novel-skip{
+  appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--mute);
+  font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;cursor:pointer;font-family:inherit;
+}
+.novel-text{font-size:13.5px;line-height:1.55;color:#fff;min-height:42px}
+.novel-next{text-align:right;font-size:11px;color:var(--gold);font-weight:800;margin-top:3px;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+@media (max-width:480px){
+  .app{padding:6px 6px 10px;gap:6px}
+  .title small{display:none}
+  .hud{padding:5px 6px;gap:5px}
+  .hud-box b{font-size:13.5px}
+  .actions{grid-template-columns:1fr;gap:6px}
+  .act-main{padding:12px;font-size:16px}
+  .act-confirm{padding:11px;font-size:14px}
+  .overlay{position:fixed;inset:0;padding:14px;z-index:30}
+  .card{padding:14px}
+  .card h1{font-size:24px}
+  .res-yen{font-size:30px}
+  .novel-text{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-left">
+      <a class="back-btn" href="../">← 一覧</a>
+      <div class="title">💴 今年のボーナス<small>無限チキンレース</small></div>
+    </div>
+    <div class="hdr-right">
+      <button class="pill-btn" id="btnAuto" type="button" aria-pressed="false">🤖 オート</button>
+      <button class="pill-btn" id="btnSnd" type="button" aria-pressed="true">🔊 音</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="ステータス">
+    <div class="hud-box"><span>挑戦回数</span><b id="hudTry">0 回</b></div>
+    <div class="hud-box"><span>残り札束</span><b id="hudRemain">100 枚</b></div>
+    <div class="hud-box money"><span>獲得予定ボーナス</span><b id="hudYen">¥0</b></div>
+  </section>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="cv" width="640" height="380"></canvas>
+
+    <!-- Title Overlay -->
+    <div class="overlay" id="ovTitle">
+      <div class="card">
+        <h1>今年のボーナス</h1>
+        <p>社長が用意した100万円の札束にナイフを突き刺せ！<br>刺さった分だけお前のボーナス。ただし欲張りすぎると……。</p>
+        <div class="best-tag" id="titleBest">まだ支給記録がありません</div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnStart" type="button">▶ 社長室へ入る</button>
+          <button class="btn-sec" id="btnAutoStart" type="button">🤖 オートで見る</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Intro Novel Box -->
+    <div class="novel-box" id="novelBox" hidden>
+      <div class="novel-head">
+        <span class="novel-speaker" id="novelSpeaker">社長</span>
+        <button class="novel-skip" id="btnSkipIntro" type="button">スキップ ▶▶</button>
+      </div>
+      <div class="novel-text" id="novelText"></div>
+      <div class="novel-next" id="novelNext">▼ クリック / タップで次へ</div>
+    </div>
+
+    <!-- Intro Rule Confirm Modal -->
+    <div class="overlay" id="ovRule" hidden>
+      <div class="card">
+        <h2>📋 ボーナス支給ルール</h2>
+        <div class="rule-panel">
+          回数制限はない。納得がいくまで何度でも突き刺していい。<br>
+          ただし、以下のどちらかで<em>即アウト</em>、獲得したボーナスはすべて<b>【0円】</b>になる！<br><br>
+          <b>① 力が弱すぎて1枚も取れなかった場合（0〜15%：空振り）</b><br>
+          <b>② 力を入れすぎて札束を貫通し、手にナイフが刺さった場合</b><br><br>
+          満足したら下の<em>『ボーナスを確定する』</em>で持ち帰れ！
+        </div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnChallenge" type="button">🔪 挑戦する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Overlay -->
+    <div class="overlay" id="ovResult" hidden>
+      <div class="card">
+        <h2 id="resHeading">ボーナス確定！</h2>
+        <div class="res-yen" id="resYen">¥0</div>
+        <p id="resSub">挑戦回数：0回</p>
+        <div class="boss-quote" id="resQuote"></div>
+        <div class="best-tag" id="resBest"></div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnRetry" type="button">🔄 もう一度挑戦する</button>
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="act-main danger" id="btnMain" type="button" disabled>🔪 突き刺す！（STOP / Space）</button>
+    <button class="act-confirm" id="btnConfirm" type="button" disabled>💼 ボーナスを確定する</button>
+  </div>
+
+  <div class="hint-line">
+    PC：画面クリック / Spaceキーでゲージ停止・突き刺す ／ O：オート切替 ／ スマホ：画面またはボタンをタップ
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const W = 640, H = 380;
+const SAVE_KEY = 'bonus_v1';
+
+let save = { snd: 1, bestAmount: 0, bestAttempts: 0, perfectClears: 0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = { ...save, ...JSON.parse(raw) };
+} catch (_) {}
+function storeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+}
+
+/* ===================== Web Audio API SFX ===================== */
+let actx = null;
+function ensureAudio() {
+  if (!save.snd) return null;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) actx = new AC();
+  }
+  if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+function tone(f1, f2, dur, type = 'square', vol = 0.08, delay = 0) {
+  const a = ensureAudio(); if (!a) return;
+  const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, t);
+  if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseHit(dur = 0.12, freq = 1400, vol = 0.16) {
+  const a = ensureAudio(); if (!a) return;
+  const len = Math.floor(a.sampleRate * dur);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+  s.connect(f); f.connect(g); g.connect(a.destination);
+  s.start();
+}
+
+const SFX = {
+  talk() { tone(520, 620, 0.04, 'square', 0.05); },
+  stop() { tone(880, 440, 0.05, 'triangle', 0.09); },
+  stab() { noiseHit(0.14, 1100, 0.22); tone(160, 55, 0.12, 'sawtooth', 0.12); },
+  cash() { tone(988, 988, 0.07, 'triangle', 0.09); tone(1318, 1318, 0.14, 'triangle', 0.09, 0.06); },
+  bounce() {
+    tone(1480, 1920, 0.09, 'sine', 0.1);
+    tone(320, 140, 0.24, 'sawtooth', 0.09, 0.11);
+  },
+  pierce() {
+    noiseHit(0.18, 850, 0.26);
+    tone(140, 48, 0.18, 'sawtooth', 0.16);
+    // Comical cartoon scream "Gyaaaa!"
+    const a = ensureAudio(); if (!a) return;
+    const t = a.currentTime + 0.05;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(680, t);
+    o.frequency.exponentialRampToValueAtTime(920, t + 0.1);
+    o.frequency.exponentialRampToValueAtTime(220, t + 0.6);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(0.11, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + 0.65);
+  },
+  fanfare(perfect) {
+    const notes = perfect ? [523, 659, 784, 1046, 1318, 1568] : [523, 659, 784, 1046];
+    notes.forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.09, i * 0.085));
+  },
+};
+
+/* ===================== Intro Dialogue & Boss Lines ===================== */
+const INTRO_LINES = [
+  { speaker: '黒川社長', mood: 'smug', text: '「諸君、今年もよく働いてくれた。待ちに待った『今年のボーナス』の時間だ」' },
+  { speaker: '黒川社長', mood: 'grin', text: '「だが今年から、ボーナスの配布方法が大きく変わる！」' },
+  { speaker: '黒川社長', mood: 'smug', text: '「テーブルに置いた左手の甲の札束を、右手のナイフで突き刺せ！ ナイフにくっついた分だけが、お前の今年のボーナスだ！」' },
+];
+
+function bossResultInfo(outcome, yen, attempts) {
+  if (outcome === 'weak') {
+    return {
+      heading: '💸 ボーナス没収（空振り）',
+      mood: 'angry',
+      quote: '黒川社長「力が弱すぎる！根性なしめ！ そんな弱腰では1円もやれん！」'
+    };
+  }
+  if (outcome === 'pierce') {
+    return {
+      heading: '🤕 労災不認定（貫通）',
+      mood: 'cold',
+      quote: '黒川社長「おやおや、自分の手に刺したのか？ 労災は降りません。今年のボーナスは0円です。」'
+    };
+  }
+  if (yen >= 1000000) {
+    return {
+      heading: '👑 100万円 完全制覇！！',
+      mood: 'shock',
+      quote: '黒川社長「ば、バカな…札束が空っぽだ…1枚残らず持っていきやがった！ 化け物め！！」'
+    };
+  }
+  if (yen >= 850000) {
+    return {
+      heading: '💎 大勝利！ボーナス確定！',
+      mood: 'shock',
+      quote: '黒川社長「ほう…ギリギリを見切ったか。大した度胸だ、我が社のエースにしてやろう！」'
+    };
+  }
+  if (yen >= 600000) {
+    return {
+      heading: '🔥 ナイスチキンレース！',
+      mood: 'grin',
+      quote: '黒川社長「なかなかの度胸だな。来年もその調子でサービス残業を頼むぞ！」'
+    };
+  }
+  if (yen >= 300000) {
+    return {
+      heading: '💼 ボーナス確定！',
+      mood: 'smug',
+      quote: '黒川社長「ほう、堅実だな。まあ、手元にお金を持ち帰れただけマシと思え。」'
+    };
+  }
+  if (yen >= 100000) {
+    return {
+      heading: '💴 ボーナス確定',
+      mood: 'smug',
+      quote: '黒川社長「ずいぶん慎重だな。まるで去年の営業成績のようだよ、ハッハッハ！」'
+    };
+  }
+  return {
+    heading: '🪙 ボーナス確定（微額）',
+    mood: 'cold',
+    quote: '黒川社長「たったそれだけか？ まあいい、帰りに社食のうどんでも食べていけ。」'
+  };
+}
+
+/* ===================== Game State ===================== */
+const G = {
+  screen: 'title',   // title | intro | rule | play | result
+  subState: 'aim',   // aim | anim | choose | bust
+  auto: false,
+  introIdx: 0,
+  attempts: 0,
+  remainBills: 100,  // 100 bills = 1,000,000 yen
+  earnedYen: 0,
+  power: 0,          // 0..100
+  powerDir: 1,
+  lastPower: 0,
+  lastPierced: 0,
+  lastOutcome: '',   // 'hit' | 'weak' | 'pierce'
+  animT: 0,
+  animDur: 0.9,
+  knifeDrop: 0,      // 0 (top) .. 1 (bottom of hand)
+  targetDrop: 0,
+  flashAlpha: 0,
+  shakeT: 0,
+  bossSay: '「さあ、思い切って突き刺してみろ！」',
+  bossMood: 'smug',
+  flyingBills: [],   // { x, y, vx, vy, rot, vr, life }
+  sparkles: [],      // { x, y, vx, vy, col, life }
+  autoCooldown: 0,
+  autoTargetP: 50,
+};
+
+function calcPierceBills(power) {
+  // 0..15 => weak (0)
+  // 16..95 => 1..100 linearly! (p - 15) / 0.80 rounded, min 1
+  if (power <= 15) return 0;
+  return Math.max(1, Math.round((power - 15) / 0.80));
+}
+
+function safeMaxPower(remain) {
+  // Maximum integer power that satisfies Math.round((p - 15) / 0.80) <= remain
+  // (p - 15) / 0.80 <= remain + 0.49  =>  p <= 15 + 0.80 * remain + 0.39
+  return Math.min(100, Math.floor(15 + 0.80 * remain + 0.35));
+}
+
+function gaugeSpeed() {
+  // Cycles per second across 0->100->0
+  return Math.min(2.8, 1.12 * (1 + G.attempts * 0.085));
+}
+
+function computeAutoTargetPower() {
+  // Plan an aggressive yet safe sequence ending at 100万円!
+  const rem = G.remainBills;
+  if (rem <= 0) return 50;
+  if (rem > 65) return 50; // ~44 bills
+  if (rem > 35) return 40; // ~31 bills
+  if (rem > 15) return 29; // ~18 bills
+  // Final finishing stab right on remaining bills!
+  return Math.max(16, Math.min(safeMaxPower(rem), Math.round(15 + rem * 0.80)));
+}
+
+/* ===================== Screen Transitions ===================== */
+function syncButtons() {
+  const inPlay = G.screen === 'play';
+  const mainBtn = $('btnMain');
+  const confBtn = $('btnConfirm');
+
+  if (!inPlay) {
+    mainBtn.disabled = true;
+    confBtn.disabled = true;
+    return;
+  }
+  if (G.subState === 'aim') {
+    mainBtn.disabled = false;
+    mainBtn.textContent = '🔪 突き刺す！（STOP / Space）';
+    mainBtn.classList.add('danger');
+  } else if (G.subState === 'choose') {
+    mainBtn.disabled = false;
+    mainBtn.textContent = '🔪 もう一度ナイフを刺す';
+    mainBtn.classList.remove('danger');
+  } else {
+    mainBtn.disabled = true;
+  }
+  confBtn.disabled = !(G.attempts >= 1 && (G.subState === 'choose' || G.subState === 'aim'));
+  confBtn.textContent = G.earnedYen > 0
+    ? `💼 ボーナスを確定する（¥${G.earnedYen.toLocaleString()}）`
+    : '💼 ボーナスを確定する';
+}
+
+function syncHUD() {
+  $('hudTry').textContent = `${G.attempts} 回`;
+  $('hudRemain').textContent = `${G.remainBills} 枚`;
+  $('hudYen').textContent = `¥${G.earnedYen.toLocaleString()}`;
+  if (save.bestAmount > 0) {
+    $('titleBest').textContent = `🏆 歴代最高支給額: ¥${save.bestAmount.toLocaleString()}（完全制覇 ${save.perfectClears}回）`;
+  }
+  syncButtons();
+}
+
+function startIntro() {
+  ensureAudio();
+  G.screen = 'intro';
+  G.introIdx = 0;
+  $('ovTitle').hidden = true;
+  $('ovRule').hidden = true;
+  $('ovResult').hidden = true;
+  $('novelBox').hidden = false;
+  showIntroLine();
+}
+
+function showIntroLine() {
+  const line = INTRO_LINES[G.introIdx];
+  $('novelSpeaker').textContent = line.speaker;
+  $('novelText').textContent = line.text;
+  G.bossMood = line.mood;
+  SFX.talk();
+}
+
+function advanceIntro() {
+  if (G.screen !== 'intro') return;
+  G.introIdx++;
+  if (G.introIdx < INTRO_LINES.length) {
+    showIntroLine();
+  } else {
+    G.screen = 'rule';
+    $('novelBox').hidden = true;
+    $('ovRule').hidden = false;
+    SFX.talk();
+  }
+}
+
+function startPlay() {
+  ensureAudio();
+  G.screen = 'play';
+  G.subState = 'aim';
+  G.attempts = 0;
+  G.remainBills = 100;
+  G.earnedYen = 0;
+  G.power = 5;
+  G.powerDir = 1;
+  G.lastPower = 0;
+  G.lastPierced = 0;
+  G.lastOutcome = '';
+  G.knifeDrop = 0;
+  G.flashAlpha = 0;
+  G.shakeT = 0;
+  G.flyingBills = [];
+  G.sparkles = [];
+  G.bossMood = 'smug';
+  G.bossSay = '「さあ、思い切って突き刺してみろ！」';
+  G.autoTargetP = computeAutoTargetPower();
+  G.autoCooldown = 0.2;
+  $('ovTitle').hidden = true;
+  $('novelBox').hidden = true;
+  $('ovRule').hidden = true;
+  $('ovResult').hidden = true;
+  syncHUD();
+}
+
+function stopGaugeAndStab(forcedPower = null) {
+  if (G.screen !== 'play' || G.subState !== 'aim') return;
+  const p = forcedPower !== null ? Math.max(0, Math.min(100, forcedPower)) : G.power;
+  G.power = p;
+  G.lastPower = Math.round(p);
+  G.attempts++;
+  SFX.stop();
+
+  const pierced = calcPierceBills(G.lastPower);
+  G.subState = 'anim';
+  G.animT = 0;
+
+  if (pierced === 0) {
+    G.lastOutcome = 'weak';
+    G.lastPierced = 0;
+    G.animDur = 1.05;
+    G.targetDrop = 0.22; // bounces off surface
+    G.bossMood = 'angry';
+    G.bossSay = '「弱すぎる！根性なしめ！！」';
+  } else if (pierced > G.remainBills) {
+    G.lastOutcome = 'pierce';
+    G.lastPierced = pierced;
+    G.animDur = 1.55;
+    G.targetDrop = 1.0; // hits hand!
+    G.bossMood = 'cold';
+    G.bossSay = '「あーあ、自分の手に刺したな…」';
+  } else {
+    G.lastOutcome = 'hit';
+    G.lastPierced = pierced;
+    G.animDur = 0.85;
+    G.targetDrop = 0.45 + 0.45 * (pierced / Math.max(1, G.remainBills));
+  }
+  syncButtons();
+}
+
+function nextTry() {
+  if (G.screen !== 'play' || G.subState !== 'choose') return;
+  G.subState = 'aim';
+  G.knifeDrop = 0;
+  G.power = 0;
+  G.powerDir = 1;
+  G.autoTargetP = computeAutoTargetPower();
+  G.autoCooldown = 0.25;
+  G.bossMood = G.remainBills <= 25 ? 'grin' : 'smug';
+  G.bossSay = G.remainBills <= 20
+    ? '「かなり薄くなってきたな…もう1回いくか？」'
+    : '「フン、まだいくか？ それとも持ち帰るか？」';
+  syncButtons();
+}
+
+function confirmBonus() {
+  if (G.screen !== 'play' || G.attempts < 1) return;
+  if (G.subState !== 'choose' && G.subState !== 'aim') return;
+  openResult(G.earnedYen >= 1000000 ? 'perfect' : 'cashout');
+}
+
+function openResult(reason) {
+  G.screen = 'result';
+  G.subState = 'done';
+  if (reason === 'weak' || reason === 'pierce') {
+    G.earnedYen = 0;
+  } else {
+    SFX.fanfare(G.earnedYen >= 1000000);
+    if (G.earnedYen > save.bestAmount) {
+      save.bestAmount = G.earnedYen;
+      save.bestAttempts = G.attempts;
+    }
+    if (G.earnedYen >= 1000000) save.perfectClears++;
+    storeSave();
+  }
+
+  const info = bossResultInfo(reason, G.earnedYen, G.attempts);
+  G.bossMood = info.mood;
+  $('resHeading').textContent = info.heading;
+  $('resYen').textContent = `¥${G.earnedYen.toLocaleString()}`;
+  $('resYen').className = 'res-yen' + (G.earnedYen === 0 ? ' zero' : '');
+  $('resSub').textContent = `挑戦回数：${G.attempts}回 ／ 最終パワー：${G.lastPower}%`;
+  $('resQuote').textContent = info.quote;
+  $('resBest').textContent = save.bestAmount > 0
+    ? `🏆 歴代最高記録：¥${save.bestAmount.toLocaleString()}（完全制覇 ${save.perfectClears}回）`
+    : '';
+  $('ovResult').hidden = false;
+  G.autoCooldown = 3.8;
+  syncHUD();
+}
+
+/* ===================== Animation & Step ===================== */
+function addSparkles(x, y, col, n = 14) {
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n + Math.random() * 0.4;
+    const sp = 90 + Math.random() * 170;
+    G.sparkles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, col, life: 0.55 });
+  }
+}
+
+function addFlyingBills(x, y, count) {
+  const n = Math.min(18, Math.max(4, Math.ceil(count / 3)));
+  for (let i = 0; i < n; i++) {
+    G.flyingBills.push({
+      x: x + (Math.random() - 0.5) * 30,
+      y,
+      vx: (Math.random() - 0.5) * 180,
+      vy: -130 - Math.random() * 140,
+      rot: (Math.random() - 0.5) * 0.8,
+      vr: (Math.random() - 0.5) * 5,
+      life: 1.15
+    });
+  }
+}
+
+function stepGame(dt) {
+  // Update particles & bills
+  for (let i = G.flyingBills.length - 1; i >= 0; i--) {
+    const b = G.flyingBills[i];
+    b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 280 * dt; b.rot += b.vr * dt; b.life -= dt;
+    if (b.life <= 0) G.flyingBills.splice(i, 1);
+  }
+  for (let i = G.sparkles.length - 1; i >= 0; i--) {
+    const s = G.sparkles[i];
+    s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 240 * dt; s.life -= dt;
+    if (s.life <= 0) G.sparkles.splice(i, 1);
+  }
+  if (G.flashAlpha > 0) G.flashAlpha = Math.max(0, G.flashAlpha - dt * 2.2);
+  if (G.shakeT > 0) G.shakeT = Math.max(0, G.shakeT - dt);
+
+  if (G.screen === 'intro' || G.screen === 'rule') {
+    if (G.auto) {
+      G.autoCooldown -= dt;
+      if (G.autoCooldown <= 0) {
+        G.autoCooldown = 0.7;
+        if (G.screen === 'intro') advanceIntro();
+        else startPlay();
+      }
+    }
+    return;
+  }
+
+  if (G.screen === 'result') {
+    if (G.auto) {
+      G.autoCooldown -= dt;
+      if (G.autoCooldown <= 0) startPlay();
+    }
+    return;
+  }
+
+  if (G.screen !== 'play') return;
+
+  if (G.subState === 'aim') {
+    G.power += G.powerDir * gaugeSpeed() * 100 * dt;
+    if (G.power >= 100) { G.power = 100; G.powerDir = -1; }
+    else if (G.power <= 0) { G.power = 0; G.powerDir = 1; }
+
+    if (G.auto) {
+      if (G.autoCooldown > 0) {
+        G.autoCooldown -= dt;
+      } else if (Math.abs(G.power - G.autoTargetP) <= 1.6) {
+        stopGaugeAndStab(G.autoTargetP);
+      }
+    }
+  } else if (G.subState === 'anim') {
+    const prevT = G.animT;
+    G.animT += dt;
+    const p = Math.min(1, G.animT / G.animDur);
+
+    // Impact moment at t=0.22
+    if (prevT < 0.18 && G.animT >= 0.18) {
+      const stackTopY = 264 - (G.remainBills / 100) * 108;
+      if (G.lastOutcome === 'weak') {
+        SFX.bounce();
+        addSparkles(285, stackTopY, '#ffe875', 16);
+      } else if (G.lastOutcome === 'pierce') {
+        SFX.pierce();
+        G.flashAlpha = 0.85;
+        G.shakeT = 0.55;
+        G.earnedYen = 0;
+        addSparkles(285, 274, '#ff6b57', 22);
+        syncHUD();
+      } else {
+        SFX.stab();
+        addSparkles(285, stackTopY + 12, '#7ee8a9', 14);
+        G.remainBills = Math.max(0, G.remainBills - G.lastPierced);
+        G.earnedYen += G.lastPierced * 10000;
+        addFlyingBills(285, stackTopY, G.lastPierced);
+        SFX.cash();
+        G.bossMood = G.remainBills === 0 ? 'shock' : 'grin';
+        G.bossSay = G.remainBills === 0
+          ? '「な、なにぃ！？ 100万円ぜんぶ取りやがった！！」'
+          : `「おおっ！ ${G.lastPierced}枚（¥${(G.lastPierced * 10000).toLocaleString()}）抜いたか！」`;
+        syncHUD();
+      }
+    }
+
+    // Knife movement curve
+    if (p < 0.22) {
+      G.knifeDrop = (p / 0.22) * G.targetDrop;
+    } else if (G.lastOutcome === 'weak') {
+      // Bounce upward spinning slightly
+      G.knifeDrop = Math.max(0, G.targetDrop * (1 - (p - 0.22) * 1.4));
+    } else if (G.lastOutcome === 'pierce') {
+      G.knifeDrop = G.targetDrop; // stays stuck in hand!
+    } else {
+      // Hold in stack then pull smoothly up
+      if (p < 0.55) G.knifeDrop = G.targetDrop;
+      else G.knifeDrop = G.targetDrop * Math.max(0, 1 - (p - 0.55) / 0.45);
+    }
+
+    if (G.animT >= G.animDur) {
+      if (G.lastOutcome === 'weak') openResult('weak');
+      else if (G.lastOutcome === 'pierce') openResult('pierce');
+      else if (G.remainBills <= 0) openResult('perfect');
+      else {
+        G.subState = 'choose';
+        G.autoCooldown = 0.55;
+        syncButtons();
+      }
+    }
+  } else if (G.subState === 'choose') {
+    if (G.auto) {
+      G.autoCooldown -= dt;
+      if (G.autoCooldown <= 0) nextTry();
+    }
+  }
+}
+
+/* ===================== Drawing ===================== */
+function drawBossPortrait(g, cx, cy, scale, mood, silhouette = false) {
+  g.save();
+  g.translate(cx, cy);
+  g.scale(scale, scale);
+
+  // Shoulders & dark suit
+  g.fillStyle = silhouette ? '#080504' : '#1b1724';
+  g.beginPath(); g.ellipse(0, 56, 48, 34, 0, Math.PI, 0); g.fill();
+  g.fill();
+  if (!silhouette) {
+    // Shirt & red tie
+    g.fillStyle = '#f2ece1';
+    g.beginPath(); g.moveTo(-12, 26); g.lineTo(12, 26); g.lineTo(0, 56); g.closePath(); g.fill();
+    g.fillStyle = '#d93829';
+    g.beginPath(); g.moveTo(-4, 30); g.lineTo(4, 30); g.lineTo(6, 56); g.lineTo(0, 62); g.lineTo(-6, 56); g.closePath(); g.fill();
+  }
+
+  // Head
+  g.fillStyle = silhouette ? '#080504' : '#e8b98e';
+  g.beginPath(); g.ellipse(0, 0, 26, 31, 0, 0, Math.PI * 2); g.fill();
+
+  // Slicked-back hair
+  g.fillStyle = silhouette ? '#080504' : '#2c2833';
+  g.beginPath(); g.ellipse(0, -18, 27, 16, 0, Math.PI, 0); g.fill();
+  g.fillRect(-26, -18, 5, 16);
+  g.fillRect(21, -18, 5, 16);
+
+  if (!silhouette) {
+    // Glasses glint
+    g.strokeStyle = '#d4af37'; g.lineWidth = 2;
+    g.fillStyle = mood === 'cold' ? '#ffffff' : 'rgba(255,255,255,0.22)';
+    g.fillRect(-20, -8, 17, 10); g.strokeRect(-20, -8, 17, 10);
+    g.fillRect(3, -8, 17, 10); g.strokeRect(3, -8, 17, 10);
+    g.beginPath(); g.moveTo(-3, -3); g.lineTo(3, -3); g.stroke();
+
+    // Eyes / Brows
+    if (mood !== 'cold') {
+      g.fillStyle = '#1b110d';
+      g.fillRect(-13, -5, 4, 4);
+      g.fillRect(9, -5, 4, 4);
+    }
+    // Mouth by mood
+    g.strokeStyle = '#3b1e14'; g.lineWidth = 2.4;
+    g.beginPath();
+    if (mood === 'smug' || mood === 'grin') {
+      g.moveTo(-8, 14); g.quadraticCurveTo(2, 20, 12, 11);
+    } else if (mood === 'angry') {
+      g.moveTo(-10, 18); g.quadraticCurveTo(0, 10, 10, 18);
+    } else if (mood === 'shock') {
+      g.ellipse(0, 15, 7, 9, 0, 0, Math.PI * 2);
+    } else {
+      g.moveTo(-9, 15); g.lineTo(9, 15);
+    }
+    g.stroke();
+  } else {
+    // Glowing sinister glasses on silhouette
+    g.fillStyle = 'rgba(244,196,48,0.85)';
+    g.fillRect(-19, -7, 16, 8);
+    g.fillRect(3, -7, 16, 8);
+  }
+  g.restore();
+}
+
+function drawRoomBackdrop(g, showBoss) {
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#2a1811');
+  bg.addColorStop(0.68, '#1b100b');
+  bg.addColorStop(1, '#3d2417');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+  // Wall panels & framed company motto
+  g.strokeStyle = 'rgba(255,215,150,0.08)'; g.lineWidth = 2;
+  for (let x = 30; x < W - 80; x += 110) g.strokeRect(x, 22, 92, 185);
+
+  // Framed plaque: 社是
+  g.fillStyle = '#f4ebd9'; g.fillRect(218, 28, 134, 52);
+  g.strokeStyle = '#b5842a'; g.lineWidth = 4; g.strokeRect(218, 28, 134, 52);
+  g.fillStyle = '#23140e'; g.font = '900 10px sans-serif'; g.textAlign = 'center';
+  g.fillText('社是：気合・根性・自己責任', 285, 50);
+  g.font = '700 9px sans-serif'; g.fillStyle = '#8b2b1d';
+  g.fillText('※ 労災は各自でご負担下さい', 285, 67);
+
+  if (showBoss) {
+    // Boss watching behind the desk
+    drawBossPortrait(g, 92, 118, 1.05, G.bossMood, G.screen === 'title');
+    if (G.screen === 'play' || G.screen === 'result') {
+      // Speech bubble
+      g.fillStyle = 'rgba(252,246,235,0.95)';
+      g.fillRect(18, 182, 178, 44);
+      g.strokeStyle = '#3b2416'; g.lineWidth = 2; g.strokeRect(18, 182, 178, 44);
+      g.fillStyle = '#20130c'; g.font = '800 10.5px sans-serif'; g.textAlign = 'left';
+      const txt = G.bossSay;
+      g.fillText(txt.slice(0, 15), 25, 200);
+      if (txt.length > 15) g.fillText(txt.slice(15, 30), 25, 216);
+    }
+  }
+
+  // Mahogany desk surface
+  const desk = g.createLinearGradient(0, 260, 0, H);
+  desk.addColorStop(0, '#5e341e');
+  desk.addColorStop(1, '#321a0e');
+  g.fillStyle = desk; g.fillRect(0, 268, W - 110, H - 268);
+  g.fillStyle = '#854e30'; g.fillRect(0, 266, W - 110, 5);
+}
+
+function drawHandAndStack(g, t) {
+  const handY = 276;
+  const cx = 285;
+  const tremble = G.screen === 'play' && G.remainBills <= 35 ? Math.sin(t * 42) * ((40 - G.remainBills) * 0.06) : 0;
+  const shakeX = G.shakeT > 0 ? Math.sin(t * 70) * 7 : 0;
+  const shakeY = G.shakeT > 0 ? Math.cos(t * 60) * 5 : 0;
+
+  g.save();
+  g.translate(shakeX + tremble, shakeY);
+
+  // Left arm & hand resting palm-down on table
+  g.fillStyle = '#1f2336'; // suit sleeve from left
+  g.fillRect(88, handY - 2, 112, 34);
+  g.fillStyle = '#f5f2eb'; // white cuff
+  g.fillRect(195, handY, 14, 30);
+
+  // Back of left hand (flat palm-down silhouette from the side)
+  g.fillStyle = '#e8b68e';
+  g.beginPath();
+  g.roundRect ? g.roundRect(206, handY - 8, 150, 34, 12) : g.fillRect(206, handY - 8, 150, 34);
+  g.fill();
+  g.strokeStyle = '#9c6c49'; g.lineWidth = 2; g.stroke();
+  // Fingers resting flat
+  g.fillStyle = '#dfaa80';
+  for (let i = 0; i < 4; i++) {
+    g.fillRect(344 + i * 7, handY + 8, 18, 14);
+    g.strokeRect(344 + i * 7, handY + 8, 18, 14);
+  }
+  // Sweat drop when low bills remain
+  if (G.screen === 'play' && G.remainBills <= 40 && G.lastOutcome !== 'pierce') {
+    const dy = (t * 28) % 18;
+    g.fillStyle = '#75d5ff';
+    g.beginPath(); g.arc(224, handY - 18 + dy, 4, 0, Math.PI * 2); g.fill();
+  }
+
+  // Stack of 10,000-yen bills on top of hand!
+  const stackH = (G.remainBills / 100) * 108;
+  const stackTopY = (handY - 8) - stackH;
+  if (G.remainBills > 0) {
+    const bx = cx - 58, bw = 116;
+    // Shadow on hand
+    g.fillStyle = 'rgba(0,0,0,0.28)';
+    g.fillRect(bx + 3, handY - 10, bw, 5);
+    // Main side thickness of bills
+    g.fillStyle = '#efe3c6';
+    g.fillRect(bx, stackTopY, bw, stackH);
+    // Top face of bill
+    g.fillStyle = '#faf1dc';
+    g.fillRect(bx, stackTopY - 4, bw, 6);
+    g.strokeStyle = '#70583c'; g.lineWidth = 1.5;
+    g.strokeRect(bx, stackTopY, bw, stackH);
+
+    // Individual bill layers every 3px
+    g.strokeStyle = 'rgba(130,104,70,0.45)'; g.lineWidth = 1;
+    for (let y = stackTopY + 3; y < handY - 8; y += 3) {
+      g.beginPath(); g.moveTo(bx + 1, y); g.lineTo(bx + bw - 1, y); g.stroke();
+    }
+
+    // Paper currency band (帯封)
+    if (stackH >= 14) {
+      g.fillStyle = '#f8f8f5';
+      g.fillRect(cx - 16, stackTopY, 32, stackH);
+      g.strokeStyle = '#c43b2b'; g.strokeRect(cx - 16, stackTopY, 32, stackH);
+      g.fillStyle = '#c43b2b'; g.font = '900 10px sans-serif'; g.textAlign = 'center';
+      if (stackH >= 24) g.fillText('1万円', cx, stackTopY + stackH * 0.55);
+    }
+
+    // Thickness label
+    g.fillStyle = '#ffd859'; g.font = '800 11px sans-serif'; g.textAlign = 'left';
+    g.fillText(`残り ${G.remainBills}枚`, cx + 66, stackTopY + Math.max(8, stackH * 0.5));
+  }
+
+  // Comical Bandage + Cross Plaster when pierced (no blood!)
+  if (G.screen === 'play' && G.subState === 'anim' && G.lastOutcome === 'pierce' && G.animT >= 0.18) {
+    // White wrapped bandage around hand
+    g.fillStyle = '#ffffff';
+    g.fillRect(256, handY - 10, 58, 38);
+    g.strokeStyle = '#cfd8e3'; g.lineWidth = 1.5; g.strokeRect(256, handY - 10, 58, 38);
+    // Big cartoon pink cross bandage
+    g.save();
+    g.translate(cx, handY + 2);
+    g.rotate(-0.2);
+    g.fillStyle = '#ffd1b8'; g.fillRect(-20, -6, 40, 12); g.strokeStyle = '#c9886b'; g.strokeRect(-20, -6, 40, 12);
+    g.rotate(0.45);
+    g.fillStyle = '#ffd1b8'; g.fillRect(-20, -6, 40, 12); g.strokeRect(-20, -6, 40, 12);
+    g.restore();
+    // Dizzy stars above hand
+    for (let s = 0; s < 3; s++) {
+      const a = t * 6 + s * 2.1;
+      g.fillStyle = '#ffe14d'; g.font = '14px sans-serif'; g.textAlign = 'center';
+      g.fillText('★', cx + Math.cos(a) * 32, handY - 38 + Math.sin(a) * 8);
+    }
+  }
+
+  // Survival Knife!
+  const knifeBaseTop = 58;
+  const maxDropPx = (handY - 4) - knifeBaseTop;
+  const tipY = knifeBaseTop + G.knifeDrop * maxDropPx;
+  const hoverBob = (G.screen === 'play' && G.subState === 'aim') ? Math.sin(t * 7) * 3 : 0;
+  const ky = tipY + hoverBob;
+
+  g.save();
+  g.translate(cx, ky);
+  if (G.lastOutcome === 'weak' && G.subState === 'anim' && G.animT > 0.22) {
+    g.rotate(Math.sin(G.animT * 18) * 0.25);
+  }
+  // Blade pointing downward (tip at y=0)
+  g.fillStyle = '#dce6f2';
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(-10, -28);
+  g.lineTo(-10, -76);
+  g.lineTo(10, -76);
+  g.lineTo(10, -22);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = '#5c6b7a'; g.lineWidth = 2; g.stroke();
+  // Metallic shine
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.moveTo(-2, -6); g.lineTo(-7, -30); g.lineTo(-7, -72); g.lineTo(-3, -72); g.closePath(); g.fill();
+  // Handguard
+  g.fillStyle = '#2d2622';
+  g.fillRect(-16, -82, 32, 7);
+  // Grip
+  g.fillStyle = '#1b1715';
+  g.fillRect(-8, -118, 16, 36);
+  g.strokeStyle = '#6e5240'; g.strokeRect(-8, -118, 16, 36);
+  g.restore();
+
+  // Manga impact lines & comedic SFX text
+  if (G.screen === 'play' && G.subState === 'anim' && G.animT >= 0.18) {
+    if (G.lastOutcome === 'pierce') {
+      // Manga speed lines
+      g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 2;
+      for (let i = 0; i < 24; i++) {
+        const a = (Math.PI * 2 * i) / 24;
+        g.beginPath();
+        g.moveTo(cx + Math.cos(a) * 90, handY + Math.sin(a) * 90);
+        g.lineTo(cx + Math.cos(a) * 340, handY + Math.sin(a) * 340);
+        g.stroke();
+      }
+      g.font = '900 32px sans-serif'; g.textAlign = 'center';
+      g.strokeStyle = '#000'; g.lineWidth = 6;
+      g.strokeText('グサッ！ギャアアア！！', cx, 118);
+      g.fillStyle = '#ff4b3a'; g.fillText('グサッ！ギャアアア！！', cx, 118);
+    } else if (G.lastOutcome === 'weak') {
+      g.font = '900 28px sans-serif'; g.textAlign = 'center';
+      g.strokeStyle = '#000'; g.lineWidth = 5;
+      g.strokeText('キンッ！（空振り）', cx, 118);
+      g.fillStyle = '#ffd859'; g.fillText('キンッ！（空振り）', cx, 118);
+    } else if (G.lastOutcome === 'hit') {
+      g.font = '900 26px sans-serif'; g.textAlign = 'center';
+      g.strokeStyle = '#000'; g.lineWidth = 5;
+      const txt = `ザクッ！ +¥${(G.lastPierced * 10000).toLocaleString()}！`;
+      g.strokeText(txt, cx, 92);
+      g.fillStyle = '#5cd68d'; g.fillText(txt, cx, 92);
+    }
+  }
+
+  g.restore();
+}
+
+function drawPowerGauge(g) {
+  // Right vertical gauge panel
+  const gx = W - 110, gy = 0, gw = 110, gh = H;
+  g.fillStyle = '#17100d'; g.fillRect(gx, gy, gw, gh);
+  g.strokeStyle = '#5c4234'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, H); g.stroke();
+
+  g.fillStyle = '#f9f1e4'; g.font = '900 12px sans-serif'; g.textAlign = 'center';
+  g.fillText('POWER', gx + gw / 2, 24);
+
+  const bx = gx + 34, by = 38, bw = 28, bh = 286;
+  // Bar background
+  g.fillStyle = '#0b0705'; g.fillRect(bx, by, bw, bh);
+
+  // Weak zone 0..15% indicator at bottom
+  const weakH = bh * 0.15;
+  g.fillStyle = 'rgba(130,145,165,0.35)';
+  g.fillRect(bx, by + bh - weakH, bw, weakH);
+
+  // Fill gradient up to current G.power
+  const fillH = bh * (G.power / 100);
+  const gr = g.createLinearGradient(0, by + bh, 0, by);
+  gr.addColorStop(0, '#5cd68d');
+  gr.addColorStop(0.55, '#ffd859');
+  gr.addColorStop(1, '#ff4332');
+  g.fillStyle = gr;
+  g.fillRect(bx + 2, by + bh - fillH, bw - 4, fillH);
+
+  // Weak line marker (15%)
+  g.strokeStyle = '#a8b8d0'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(bx - 4, by + bh - weakH); g.lineTo(bx + bw + 4, by + bh - weakH); g.stroke();
+  g.fillStyle = '#a8b8d0'; g.font = '700 9px sans-serif'; g.textAlign = 'left';
+  g.fillText('弱', bx + bw + 6, by + bh - weakH + 3);
+  g.fillText('強', bx + bw + 6, by + 10);
+
+  // Bar border
+  g.strokeStyle = '#d4b483'; g.lineWidth = 2; g.strokeRect(bx, by, bw, bh);
+
+  // Moving needle cursor
+  const ny = by + bh - fillH;
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.moveTo(bx - 10, ny); g.lineTo(bx - 2, ny - 5); g.lineTo(bx - 2, ny + 5); g.closePath(); g.fill();
+  g.fillRect(bx - 2, ny - 1.5, bw + 4, 3);
+
+  // Current % readout
+  g.fillStyle = G.power <= 15 ? '#a8b8d0' : G.power >= 80 ? '#ff6b57' : '#ffd859';
+  g.font = '900 18px sans-serif'; g.textAlign = 'center';
+  g.fillText(`${Math.round(G.power)}%`, gx + gw / 2, by + bh + 28);
+}
+
+function render() {
+  const t = performance.now() / 1000;
+  drawRoomBackdrop(ctx, true);
+
+  if (G.screen === 'intro' || G.screen === 'rule') {
+    // Center zoomed boss portrait behind novel box
+    drawRoomBackdrop(ctx, false);
+    drawBossPortrait(ctx, W / 2, 162, 1.85, G.bossMood, false);
+    return;
+  }
+
+  drawHandAndStack(ctx, t);
+  drawPowerGauge(ctx);
+
+  // Flying bills
+  for (const b of G.flyingBills) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, b.life * 1.4);
+    ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+    ctx.fillStyle = '#f5e7c4'; ctx.fillRect(-16, -8, 32, 16);
+    ctx.strokeStyle = '#755c3c'; ctx.lineWidth = 1.2; ctx.strokeRect(-16, -8, 32, 16);
+    ctx.fillStyle = '#6e8c58'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('1万', 0, 3);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+
+  // Sparkles
+  for (const s of G.sparkles) {
+    ctx.globalAlpha = Math.max(0, s.life / 0.55);
+    ctx.fillStyle = s.col;
+    ctx.fillRect(s.x - 2.5, s.y - 2.5, 5, 5);
+  }
+  ctx.globalAlpha = 1;
+
+  // Red flash on pierce
+  if (G.flashAlpha > 0) {
+    ctx.fillStyle = `rgba(255,30,20,${G.flashAlpha})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/* ===================== Events & Auto Toggle ===================== */
+function setAuto(on) {
+  G.auto = !!on;
+  $('btnAuto').setAttribute('aria-pressed', String(G.auto));
+  if (G.auto) {
+    G.autoCooldown = 0.25;
+    if (G.screen === 'title') startIntro();
+    else if (G.screen === 'play' && G.subState === 'aim') G.autoTargetP = computeAutoTargetPower();
+  }
+}
+
+function manualAction() {
+  ensureAudio();
+  if (G.auto) setAuto(false);
+  if (G.screen === 'intro') { advanceIntro(); return; }
+  if (G.screen === 'play') {
+    if (G.subState === 'aim') stopGaugeAndStab();
+    else if (G.subState === 'choose') nextTry();
+  }
+}
+
+function syncSndBtn() {
+  $('btnSnd').setAttribute('aria-pressed', String(!!save.snd));
+  $('btnSnd').textContent = save.snd ? '🔊 音' : '🔇 消音';
+}
+
+$('btnStart').onclick = () => startIntro();
+$('btnAutoStart').onclick = () => { ensureAudio(); setAuto(true); };
+$('btnAuto').onclick = () => { ensureAudio(); setAuto(!G.auto); };
+$('btnSnd').onclick = () => { save.snd = save.snd ? 0 : 1; storeSave(); syncSndBtn(); if (save.snd) SFX.talk(); };
+$('btnSkipIntro').onclick = e => { e.stopPropagation(); if (G.auto) setAuto(false); startPlay(); };
+$('novelBox').onclick = () => manualAction();
+$('btnChallenge').onclick = () => { if (G.auto) setAuto(false); startPlay(); };
+$('btnRetry').onclick = () => { if (G.auto) setAuto(false); startPlay(); };
+$('btnMain').onclick = () => manualAction();
+$('btnConfirm').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); confirmBonus(); };
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  manualAction();
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyO') { ensureAudio(); setAuto(!G.auto); return; }
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (G.screen === 'title') startIntro();
+    else if (G.screen === 'rule') startPlay();
+    else if (G.screen === 'result') startPlay();
+    else manualAction();
+  }
+});
+
+/* ===================== Test Hook ===================== */
+window.__bonus = {
+  state() {
+    return {
+      screen: G.screen,
+      subState: G.subState,
+      auto: G.auto,
+      attempts: G.attempts,
+      remainBills: G.remainBills,
+      earnedYen: G.earnedYen,
+      power: Math.round(G.power),
+      lastOutcome: G.lastOutcome,
+      lastPierced: G.lastPierced,
+      save: { ...save }
+    };
+  },
+  step(dt = 1 / 60) { stepGame(dt); return this.state(); },
+  setAuto,
+  start() { startIntro(); return this.state(); },
+  skipIntro() { startPlay(); return this.state(); },
+  advanceIntro() { advanceIntro(); return this.state(); },
+  stopAt(p) { stopGaugeAndStab(p); return this.state(); },
+  nextTry() { nextTry(); return this.state(); },
+  confirm() { confirmBonus(); return this.state(); },
+  calcPierceBills,
+};
+
+/* ===================== Boot & Loop ===================== */
+syncSndBtn();
+syncHUD();
+let lastTs = 0;
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  stepGame(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  // iPhone Safari: a touch that starts at the left/right edge would become the "go back" swipe
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  // back gesture / back button: the first one stays in the game, a second one within 2.5s leaves
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
