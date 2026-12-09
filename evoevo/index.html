@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="単細胞生物から10億年の進化をたどる育成シミュレーション『エヴォエヴォ』。環境に強いパートナーと交配し、遺伝子の交叉・融合・突然変異で最強の究極生命体を目指せ！">
+<title>エヴォエヴォ ― 10億年の進化シミュレーション</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<style>
+:root{
+  --bg:#080d18;
+  --panel:#121b2e;
+  --panel2:#1b2842;
+  --ink:#f1f6ff;
+  --mute:#93a6cb;
+  --cyan:#5ce1e6;
+  --pink:#ff6b98;
+  --gold:#ffd24c;
+  --mint:#57e39c;
+  --line:#2e4068;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{
+  margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  touch-action:manipulation;
+}
+[hidden]{display:none!important}
+.app{
+  max-width:480px;height:100dvh;margin:0 auto;
+  padding:max(5px,env(safe-area-inset-top)) 7px max(7px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:5px;
+}
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:5px 7px;
+}
+.hdr-left{display:flex;align-items:center;gap:5px;min-width:0}
+.back-btn{
+  display:inline-flex;align-items:center;text-decoration:none;
+  color:var(--gold);background:var(--panel2);border:1.5px solid var(--line);
+  padding:3px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;
+}
+.title{font-size:14px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-right{display:flex;align-items:center;gap:4px;flex:none}
+.pill-btn{
+  appearance:none;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:3px 7px;font-size:10.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.pill-btn[aria-pressed="true"]{
+  background:linear-gradient(135deg,#1d6373,#1c8c69);border-color:var(--mint);color:#fff;
+  box-shadow:0 0 8px rgba(87,227,156,.35);
+}
+
+.hud{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:11px;padding:4px 6px;
+}
+.hud-box{
+  background:rgba(7,11,22,.72);border:1px solid #243356;border-radius:7px;padding:2px 4px;text-align:center;
+}
+.hud-box span{display:block;font-size:9px;color:var(--mute);font-weight:700}
+.hud-box b{display:block;font-size:12.5px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.hud-box.cyan b{color:var(--cyan)}
+.hud-box.gold b{color:var(--gold)}
+.hud-box.mint b{color:var(--mint)}
+
+.env-bar{
+  flex:none;background:linear-gradient(90deg,#16233d,#131b30);border:1.5px solid var(--line);
+  border-radius:10px;padding:4px 8px;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font-size:11px;line-height:1.25;
+}
+.env-name{font-weight:900;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.env-need{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;font-size:10px;color:#cde4ff;font-weight:700}
+.env-tag{background:rgba(92,225,230,.14);border:1px solid rgba(92,225,230,.4);border-radius:6px;padding:1px 5px;white-space:nowrap}
+.env-tag.ok{background:rgba(87,227,156,.2);border-color:var(--mint);color:#b8ffe0}
+
+.stage-wrap{
+  position:relative;flex:1;min-height:0;width:100%;background:#070c17;
+  border:2px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 10px 24px rgba(0,0,0,.55);
+}
+canvas#cv{display:block;width:100%;height:100%}
+
+.bias-bar{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:none;
+}
+.bias-btn{
+  appearance:none;border:1.5px solid var(--line);border-radius:9px;padding:4px 4px;
+  background:var(--panel);color:var(--mute);font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;line-height:1.15;
+}
+.bias-btn small{font-size:8.5px;font-weight:700;opacity:.85;margin-top:1px}
+.bias-btn[aria-pressed="true"]{
+  border-color:var(--cyan);background:linear-gradient(180deg,#1a3a52,#112638);color:#fff;
+  box-shadow:0 0 8px rgba(92,225,230,.28);
+}
+
+.partners{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:none;
+}
+.pcard{
+  appearance:none;border:2px solid var(--line);border-radius:11px;padding:5px 4px;
+  background:linear-gradient(180deg,#18233b,#101728);color:var(--ink);font-family:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;text-align:center;
+  min-width:0;position:relative;transition:transform .08s,border-color .12s;
+}
+.pcard:active{transform:scale(.97)}
+.pcard:disabled{opacity:.48;cursor:not-allowed}
+.pcard.synergy{border-color:var(--gold);box-shadow:0 0 10px rgba(255,210,76,.22)}
+.pcard.fusion{border-color:var(--pink);box-shadow:0 0 10px rgba(255,107,152,.25)}
+.pcard-top{display:flex;align-items:center;justify-content:space-between;width:100%;gap:2px;font-size:9px;font-weight:900}
+.pbadge{padding:1px 4px;border-radius:5px;font-size:8.5px;white-space:nowrap}
+.pbadge.fit{background:rgba(87,227,156,.2);color:var(--mint);border:1px solid rgba(87,227,156,.45)}
+.pbadge.fus{background:rgba(255,107,152,.22);color:#ff9ec0;border:1px solid rgba(255,107,152,.5)}
+.pbadge.mut{background:rgba(92,225,230,.18);color:var(--cyan);border:1px solid rgba(92,225,230,.45)}
+.pcard canvas{display:block;width:58px;height:42px;border-radius:7px;background:rgba(5,9,18,.7);border:1px solid #263659}
+.pname{font-size:10px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.pgenes{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:100%;min-height:26px;align-content:flex-start}
+.gchip{
+  font-size:8.5px;font-weight:800;padding:1px 4px;border-radius:5px;
+  background:rgba(255,255,255,.07);border:1px solid #35476e;color:#e5efff;white-space:nowrap;
+}
+.gchip.match{background:rgba(87,227,156,.22);border-color:var(--mint);color:#cbffe7}
+.gchip.fused{background:rgba(255,107,152,.22);border-color:var(--pink);color:#ffd1e2}
+.pfoot{
+  width:100%;background:linear-gradient(180deg,#5ce1e6,#2ea7bd);color:#061a24;
+  border-radius:7px;padding:3px 2px;font-size:9.5px;font-weight:900;
+}
+.pcard.fusion .pfoot{background:linear-gradient(180deg,#ff8fb3,#e84c82);color:#240511}
+.pcard.synergy .pfoot{background:linear-gradient(180deg,#ffe05d,#e8a51d);color:#211603}
+
+/* Overlays */
+.overlay{
+  position:fixed;inset:0;background:rgba(6,10,19,.88);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:12px;z-index:30;
+}
+.card{
+  width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;
+  background:linear-gradient(180deg,#182238,#0f1626);border:2px solid var(--cyan);
+  border-radius:16px;padding:15px;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.68);
+}
+.card h1{margin:0 0 4px;font-size:27px;font-weight:900;color:var(--cyan)}
+.card h2{margin:0 0 6px;font-size:20px;font-weight:900;color:var(--gold)}
+.card p{margin:6px 0;font-size:12.5px;line-height:1.55;color:#e3ecff}
+.rule-box{
+  text-align:left;background:rgba(7,11,22,.76);border:1px solid var(--line);
+  border-radius:10px;padding:9px 11px;margin:8px 0;font-size:11.5px;line-height:1.55;color:#d6e4ff;
+}
+.rule-box b{color:var(--gold)}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.btn-prim{
+  appearance:none;border:0;border-radius:999px;padding:10px 22px;font-size:14.5px;font-weight:900;
+  cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#6ef0f5,#23b5c7);color:#041e24;
+  box-shadow:0 4px 0 #136875;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-prim:active{transform:translateY(2px);box-shadow:0 2px 0 #136875}
+.btn-gold{
+  appearance:none;border:0;border-radius:999px;padding:10px 18px;font-size:13.5px;font-weight:900;
+  cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#ffe05d,#eba820);color:#1f1604;
+  box-shadow:0 4px 0 #8f6108;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-sec{
+  appearance:none;border:1.5px solid var(--line);border-radius:999px;padding:9px 15px;
+  font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;background:var(--panel2);
+  color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+
+.res-rank{font-size:34px;font-weight:900;margin:2px 0;text-shadow:0 2px 10px rgba(255,210,76,.4)}
+.res-sub{font-size:14px;font-weight:800;color:var(--cyan);margin-bottom:6px}
+.res-grid{
+  display:grid;grid-template-columns:auto 1fr;gap:4px 10px;text-align:left;
+  background:rgba(7,11,22,.7);border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin:8px 0;font-size:11.5px;
+}
+.res-grid span{color:var(--mute);white-space:nowrap}
+.res-grid b{text-align:right;color:#fff;word-break:break-word}
+.timeline{
+  text-align:left;max-height:130px;overflow-y:auto;background:rgba(7,11,22,.58);border:1px solid var(--line);
+  border-radius:10px;padding:6px 9px;margin:6px 0;font-size:10.5px;line-height:1.5;color:#cfe0ff;
+}
+
+.dex-list{display:flex;flex-direction:column;gap:5px;margin:8px 0;text-align:left}
+.dex-item{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(7,11,22,.72);border:1px solid var(--line);border-radius:9px;padding:7px 9px;
+}
+.dex-item.locked{opacity:.48}
+.dex-ico{
+  width:28px;height:28px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:16px;background:var(--panel2);border:1px solid var(--line);
+}
+.dex-item.fused-entry .dex-ico{background:linear-gradient(135deg,#662552,#301e6e);border-color:var(--pink)}
+.dex-info{flex:1;min-width:0}
+.dex-info b{font-size:12px;color:#fff;display:block}
+.dex-info small{font-size:10.5px;color:var(--mute);display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-left">
+      <a class="back-btn" href="../">← 一覧</a>
+      <div class="title">🧬 エヴォエヴォ</div>
+    </div>
+    <div class="hdr-right">
+      <button class="pill-btn" id="btnDex" type="button">📖図鑑 <span id="dexCount">0</span>/22</button>
+      <button class="pill-btn" id="btnAuto" type="button" aria-pressed="false">🤖 オート</button>
+      <button class="pill-btn" id="btnSnd" type="button" aria-pressed="true">🔊</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="進化ステータス">
+    <div class="hud-box cyan"><span>経過年</span><b id="hudYear">0億年</b></div>
+    <div class="hud-box"><span>世代</span><b id="hudGen">第1世代</b></div>
+    <div class="hud-box gold"><span>戦闘力</span><b id="hudPower">100</b></div>
+    <div class="hud-box mint"><span>環境適応</span><b id="hudAdapt">78%</b></div>
+  </section>
+
+  <div class="env-bar" id="envBar">
+    <div class="env-name" id="envName">次の時代: 🌋 灼熱の原始海</div>
+    <div class="env-need" id="envNeed"></div>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="cv"></canvas>
+
+    <!-- Title Overlay -->
+    <div class="overlay" id="ovTitle">
+      <div class="card">
+        <h1>🧬 エヴォエヴォ</h1>
+        <p>たった1つの単細胞生物からスタートし、<br>命のバトンを繋いで<b>最強の究極生命体</b>を目指そう！</p>
+        <div class="rule-box">
+          <b>🧬 パートナー選び＆交配：</b>毎回3体の候補から、次の時代に強い遺伝子や融合相性を持つ相手を選んで交配！<br>
+          <b>🔀 確率的・遺伝子交叉：</b>継承割合が確率で決まり、スキル引き継ぎ・<b>伝説融合</b>・<b>突然変異</b>が発生！<br>
+          <b>⏩ 1回の交配 ＝ 1億年：</b>時代ごとの過酷な環境を乗り越え、<b>10億年後の頂点生態系</b>を目指そう！
+        </div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnStart" type="button">🧬 進化をはじめる</button>
+          <button class="btn-sec" id="btnAutoStart" type="button">🤖 オートで見る</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result / Extinction Overlay -->
+    <div class="overlay" id="ovResult" hidden>
+      <div class="card">
+        <h2 id="resTitle">👑 10億年の進化達成！</h2>
+        <div class="res-rank" id="resRank">RANK SS</div>
+        <div class="res-sub" id="resName">究極生命体・オメガエヴォ</div>
+        <div class="res-grid" id="resGrid"></div>
+        <div class="timeline" id="resTimeline"></div>
+        <div class="btn-row" id="resBtns"></div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dex Modal -->
+    <div class="overlay" id="ovDex" hidden>
+      <div class="card">
+        <h2>📖 遺伝子・進化スキル図鑑 (<span id="dexTotal">0/22</span>)</h2>
+        <p style="font-size:11px;color:var(--mute);margin:2px 0 6px">特定の遺伝子同士を交配させると「伝説の融合遺伝子」が誕生します！</p>
+        <div class="dex-list" id="dexList"></div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnDexClose" type="button">とじる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bias-bar" role="group" aria-label="遺伝子交叉方針">
+    <button class="bias-btn" id="biasSelf" type="button" aria-pressed="false">自分優先<small>継承 約65:35</small></button>
+    <button class="bias-btn" id="biasEven" type="button" aria-pressed="true">均等交叉<small>約50:50・変異↑</small></button>
+    <button class="bias-btn" id="biasPartner" type="button" aria-pressed="false">相手優先<small>継承 約35:65</small></button>
+  </div>
+
+  <div class="partners" id="partnersGrid"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 400, H = 400, scale = 1, dpr = 1;
+const SAVE_KEY = 'evoevo_v1';
+
+/* ===================== Master Data ===================== */
+const BASE_GENES = [
+  { id: 'heat',  name: '耐熱膜',   icon: '🔥', col: '#ff7043', hp: 18, atk: 8,  spd: 4,  int: 4,  part: 'aura',      desc: '超高温のマグマ・熱水でも細胞が崩れない耐熱皮膜。' },
+  { id: 'cold',  name: '極寒脂肪', icon: '🧊', col: '#6ee7ff', hp: 22, atk: 5,  spd: 3,  int: 5,  part: 'fat',       desc: '全球凍結の氷点下世界でも凍らない分厚い断熱層。' },
+  { id: 'toxin', name: '解毒酵素', icon: '☠️', col: '#a8e64c', hp: 14, atk: 10, spd: 6,  int: 8,  part: 'spots',     desc: '硫化水素や強酸・猛毒をエネルギーに分解する。' },
+  { id: 'armor', name: '硬質外殻', icon: '🛡️', col: '#90a4d4', hp: 34, atk: 6,  spd: -2, int: 4,  part: 'shell',     desc: '捕食者の牙を弾き返す六角形の強固な装甲プレート。' },
+  { id: 'fang',  name: '鋭利な牙', icon: '🦷', col: '#ffd24c', hp: 8,  atk: 26, spd: 8,  int: 4,  part: 'fangs',     desc: '鋼鉄すら噛み砕く獰猛な顎と鋸状の牙。' },
+  { id: 'fin',   name: '高速ヒレ', icon: '🌊', col: '#48c9ff', hp: 10, atk: 10, spd: 24, int: 5,  part: 'fins',      desc: '激流や大洋を音もなく切り裂く流線型の推進器官。' },
+  { id: 'photo', name: '光合成',   icon: '☀️', col: '#57e39c', hp: 20, atk: 4,  spd: 6,  int: 10, part: 'leaf',      desc: '太陽光を直接エネルギーに変え、飢餓時代を耐え抜く。' },
+  { id: 'camo',  name: '擬態皮膚', icon: '👁️', col: '#b388ff', hp: 8,  atk: 12, spd: 18, int: 12, part: 'camo',      desc: '背景に完璧に溶け込み、捕食を回避して奇襲する。' },
+  { id: 'venom', name: '猛毒針',   icon: '🧪', col: '#d45cff', hp: 6,  atk: 24, spd: 12, int: 6,  part: 'tentacles', desc: '一撃で大型獣すら麻痺させる神経毒の棘。' },
+  { id: 'wing',  name: '巨大翼',   icon: '🪶', col: '#7ce8ff', hp: 10, atk: 14, spd: 28, int: 8,  part: 'wings',     desc: '嵐や大地を超越して空の覇者となる強靭な翼。' },
+  { id: 'elec',  name: '発電器官', icon: '⚡', col: '#ffe84f', hp: 10, atk: 24, spd: 16, int: 12, part: 'elec',      desc: '体内発電で高電圧プラズマ電撃を放つ雷の臓器。' },
+  { id: 'regen', name: '超再生',   icon: '💚', col: '#49f2a7', hp: 36, atk: 6,  spd: 8,  int: 8,  part: 'tentacles', desc: '欠損した細胞すら数秒で修復する驚異の生命力。' },
+  { id: 'brain', name: '高密度脳', icon: '🧠', col: '#ff8fd4', hp: 10, atk: 12, spd: 12, int: 34, part: 'halo',      desc: '道具・戦術・環境予測を操る高度な神経ネットワーク。' },
+  { id: 'horn',  name: '強靭な角', icon: '🦏', col: '#ffaa5c', hp: 18, atk: 24, spd: 10, int: 4,  part: 'horns',     desc: '巨獣との正面衝突を制する巨大な衝角。' },
+  { id: 'glow',  name: '深海発光', icon: '✨', col: '#70f8ff', hp: 12, atk: 10, spd: 12, int: 18, part: 'glow',      desc: '暗黒の冬や深海を照らし、仲間や獲物を感知する光器官。' },
+  { id: 'pack',  name: '群体本能', icon: '🤝', col: '#ffb86b', hp: 18, atk: 16, spd: 14, int: 18, part: 'halo',      desc: '群れで統率された連携を行い、巨大敵すら圧倒する。' },
+];
+
+const FUSED_GENES = [
+  { id: 'diamond_shell', name: 'ダイヤ外骨格',   icon: '💎', col: '#a8f0ff', hp: 72, atk: 22, spd: 8,  int: 16, part: 'shell', fused: true, covers: ['armor', 'heat'], recipeText: '硬質外殻 × (硬質外殻 or 耐熱膜)', desc: '超高温も噛みつきも無効化する結晶外骨格。' },
+  { id: 'venom_fang',    name: 'ヴェノムファング',icon: '🐍', col: '#e85cff', hp: 22, atk: 64, spd: 26, int: 14, part: 'fangs', fused: true, covers: ['fang', 'venom'], recipeText: '鋭利な牙 × 猛毒針',             desc: '噛みついた瞬間に致死毒を叩き込む究極の牙。' },
+  { id: 'thunder_wing',  name: 'サンダーウィング',icon: '🌩️', col: '#ffe86b', hp: 26, atk: 54, spd: 62, int: 22, part: 'wings', fused: true, covers: ['wing', 'elec'],  recipeText: '巨大翼 × 発電器官',             desc: '稲妻を纏い音速で蒼穹を制する雷光の翼。' },
+  { id: 'akashic_mind',  name: 'アカシック知性', icon: '🔮', col: '#ff94e8', hp: 28, atk: 34, spd: 28, int: 78, part: 'halo',  fused: true, covers: ['brain', 'pack'], recipeText: '高密度脳 × (群体本能 or 高密度脳)', desc: '惑星の生態系すべてを掌握する超越知性。' },
+  { id: 'phoenix_cell',  name: '不死鳥の細胞',   icon: '🔆', col: '#ff7b47', hp: 78, atk: 30, spd: 22, int: 20, part: 'aura',  fused: true, covers: ['heat', 'regen'], recipeText: '耐熱膜 × 超再生',               desc: '焼かれても瞬時に蘇る不滅の再生細胞。' },
+  { id: 'cosmic_adapt',  name: 'コズミック適応', icon: '🌌', col: '#84b8ff', hp: 46, atk: 36, spd: 32, int: 54, part: 'glow',  fused: true, covers: ['glow', 'cold', 'photo'], recipeText: '(深海発光×極寒脂肪) or (光合成×高密度脳)', desc: '極寒も闇も宇宙線すら糧にする万能適応体。' },
+];
+
+const ALL_GENES = [...BASE_GENES, ...FUSED_GENES];
+const GENE_MAP = Object.fromEntries(ALL_GENES.map(g => [g.id, g]));
+
+const FUSION_RECIPES = [
+  { out: 'diamond_shell', pairs: [['armor', 'armor'], ['armor', 'heat']] },
+  { out: 'venom_fang',    pairs: [['fang', 'venom']] },
+  { out: 'thunder_wing',  pairs: [['wing', 'elec']] },
+  { out: 'akashic_mind',  pairs: [['brain', 'pack'], ['brain', 'brain']] },
+  { out: 'phoenix_cell',  pairs: [['heat', 'regen']] },
+  { out: 'cosmic_adapt',  pairs: [['glow', 'cold'], ['photo', 'brain']] },
+];
+
+const ERAS = [
+  { name: '灼熱の原始海',           icon: '🌋', bg1: '#3a1814', bg2: '#12080a', needed: ['heat', 'armor', 'photo'] },
+  { name: '硫黄と毒の熱水噴出孔',   icon: '☠️', bg1: '#233614', bg2: '#09120b', needed: ['toxin', 'heat', 'regen'] },
+  { name: '全球凍結スノーボール',   icon: '🧊', bg1: '#14324a', bg2: '#07111f', needed: ['cold', 'glow', 'regen'] },
+  { name: 'カンブリア大捕食時代',   icon: '🦈', bg1: '#0f2d45', bg2: '#06111c', needed: ['armor', 'fin', 'camo', 'fang'] },
+  { name: '原始大陸への上陸戦',     icon: '🌿', bg1: '#193b24', bg2: '#08140d', needed: ['photo', 'toxin', 'armor', 'horn'] },
+  { name: '雷鳴と嵐の超大陸',       icon: '⚡', bg1: '#24234a', bg2: '#090a18', needed: ['wing', 'elec', 'fin'] },
+  { name: '巨獣・恐竜の覇権時代',   icon: '🦖', bg1: '#3d2415', bg2: '#140c08', needed: ['fang', 'horn', 'armor', 'venom'] },
+  { name: '巨大隕石・暗黒の冬',     icon: '☄️', bg1: '#271e38', bg2: '#090812', needed: ['cold', 'glow', 'regen', 'brain'] },
+  { name: '知性と群体の大競争',     icon: '🧠', bg1: '#2a1c42', bg2: '#0a0817', needed: ['brain', 'pack', 'camo', 'wing'] },
+  { name: '頂点生態系・最強決定戦', icon: '👑', bg1: '#3b2c12', bg2: '#120c05', needed: ['brain', 'armor', 'fang', 'wing', 'regen', 'elec'] },
+];
+
+const STAGE_INFO = [
+  { label: '単細胞期', baseName: 'プロトセル' },
+  { label: '原始水棲期', baseName: 'アクアゾア' },
+  { label: '上陸獣期', baseName: 'テラビースト' },
+  { label: '巨獣覇王期', baseName: 'ギガレックス' },
+  { label: '究極生命体', baseName: 'オメガエヴォ' },
+];
+
+const PARTNER_NAMES = [
+  'アノマロ', 'グラニト', 'ヴァルキア', 'シードラ', 'ネブラ', 'レクス',
+  'クロノス', 'アルカ', 'ゼフィル', 'イグニス', 'ルミナ', 'ガルーダ',
+  'オルトス', 'ミュータ', 'ヴェスペル', 'クォーツ', 'ソル', 'エテルナ',
+];
+
+const CREATURE_PALETTES = [
+  ['#5ce1e6', '#2178a8'],
+  ['#ff7eb3', '#9d2568'],
+  ['#62f29c', '#188a56'],
+  ['#ffd24c', '#c97810'],
+  ['#a885ff', '#5327b5'],
+  ['#ff875c', '#a82c1d'],
+];
+
+/* ===================== Save State ===================== */
+let save = {
+  snd: 1,
+  bestPower: 0,
+  bestYears: 0,
+  clears: 0,
+  extincts: 0,
+  dex: {}, // geneId: count
+};
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) {
+    const p = JSON.parse(raw);
+    save = { ...save, ...p, dex: { ...(p.dex || {}) } };
+  }
+} catch (_) {}
+function storeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+}
+
+/* ===================== Web Audio API SFX ===================== */
+let actx = null;
+function ensureAudio() {
+  if (!save.snd) return null;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) actx = new AC();
+  }
+  if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+function tone(f1, f2, dur, type = 'triangle', vol = 0.08, delay = 0) {
+  const a = ensureAudio(); if (!a) return;
+  const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, t);
+  if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+
+const SFX = {
+  select() { tone(520, 680, 0.07, 'triangle', 0.07); },
+  crossover() {
+    tone(330, 660, 0.16, 'sine', 0.09);
+    tone(440, 880, 0.18, 'triangle', 0.07, 0.10);
+    tone(587, 1174, 0.22, 'sine', 0.08, 0.22);
+  },
+  fusion() {
+    [523, 659, 784, 1046, 1568].forEach((f, i) => tone(f, f * 1.05, 0.2, 'sine', 0.08, i * 0.055));
+  },
+  mutate() {
+    tone(420, 990, 0.14, 'square', 0.055);
+    tone(660, 1320, 0.14, 'triangle', 0.07, 0.07);
+  },
+  prosper() {
+    [587, 740, 880, 1174].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.08, i * 0.05));
+  },
+  extinct() {
+    tone(220, 90, 0.35, 'sawtooth', 0.10);
+    tone(150, 55, 0.45, 'triangle', 0.11, 0.14);
+  },
+  apex() {
+    [523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, f, 0.25, 'sine', 0.08, i * 0.065));
+  },
+};
+
+/* ===================== Game State ===================== */
+const G = {
+  screen: 'title', // title | play | crossover | result
+  auto: false,
+  bias: 'even',    // self | even | partner
+  yearsBillion: 0,
+  generation: 1,
+  endless: false,
+  player: {
+    genes: ['photo'],
+    stats: { hp: 40, atk: 20, spd: 20, int: 20 },
+    palette: CREATURE_PALETTES[0],
+  },
+  partners: [],
+  lastCrossover: null, // { partnerName, partnerGenes, partnerPalette, selfRatio, partnerRatio, inheritedGenes, fusedGene, mutatedInfo, adaptRate, survived, prospered, era }
+  history: [],
+  crossT: 0,
+  crossDur: 1.55,
+  autoT: 0,
+  particles: [],
+};
+
+function layout() {
+  const sw = $('stageWrap');
+  const cw = (sw && sw.clientWidth) ? sw.clientWidth : 374;
+  const ch = (sw && sw.clientHeight) ? sw.clientHeight : 380;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = 400;
+  scale = cw / W;
+  H = Math.max(280, ch / scale);
+  cv.width = Math.round(cw * dpr);
+  cv.height = Math.round(ch * dpr);
+}
+window.addEventListener('resize', layout);
+
+function currentEraIdx() {
+  return G.yearsBillion % ERAS.length;
+}
+function stageFromYears(y) {
+  if (y <= 1) return 0;
+  if (y <= 3) return 1;
+  if (y <= 5) return 2;
+  if (y <= 8) return 3;
+  return 4;
+}
+
+function calcPower(stats, genes) {
+  const base = stats.hp * 1.1 + stats.atk * 1.6 + stats.spd * 1.3 + stats.int * 1.4;
+  const fusionBonus = genes.filter(id => GENE_MAP[id] && GENE_MAP[id].fused).length * 140;
+  return Math.max(10, Math.round(base + fusionBonus));
+}
+
+function geneMatchesTag(geneId, tag) {
+  if (geneId === tag) return true;
+  const g = GENE_MAP[geneId];
+  return !!(g && Array.isArray(g.covers) && g.covers.includes(tag));
+}
+
+function calcAdaptation(genes, eraIdx) {
+  const era = ERAS[eraIdx % ERAS.length];
+  let matched = 0;
+  for (const tag of era.needed) {
+    if (genes.some(gid => geneMatchesTag(gid, tag))) matched++;
+  }
+  const fusedCnt = genes.filter(id => GENE_MAP[id] && GENE_MAP[id].fused).length;
+  const hasRegen = genes.some(id => id === 'regen' || id === 'phoenix_cell');
+  const hasBrain = genes.some(id => id === 'brain' || id === 'akashic_mind' || id === 'cosmic_adapt');
+  let rate = 44 + matched * 18 + fusedCnt * 14 + (hasRegen ? 5 : 0) + (hasBrain ? 5 : 0);
+  if (genes.length >= 5) rate += 4;
+  return Math.max(15, Math.min(100, rate));
+}
+
+function buildCreatureName(years, genes) {
+  const st = STAGE_INFO[stageFromYears(years)];
+  const g0 = GENE_MAP[genes[0]];
+  const ep = g0 ? g0.name.replace(/の.*/, '') : '原始';
+  if (years === 0) return '単細胞プロトセル';
+  return `${ep}の${st.baseName}`;
+}
+
+function findFusionMatch(genesA, genesB) {
+  const results = [];
+  for (const rec of FUSION_RECIPES) {
+    for (const [x, y] of rec.pairs) {
+      const forward = genesA.includes(x) && genesB.includes(y);
+      const reverse = genesA.includes(y) && genesB.includes(x);
+      if (forward || reverse) {
+        if (!results.includes(rec.out)) results.push(rec.out);
+        break;
+      }
+    }
+  }
+  return results;
+}
+
+function unlockGenesInDex(genes) {
+  let newly = 0;
+  for (const id of genes) {
+    if (!GENE_MAP[id]) continue;
+    if (!save.dex[id]) newly++;
+    save.dex[id] = (save.dex[id] || 0) + 1;
+  }
+  if (newly > 0) storeSave();
+  return newly;
+}
+
+/* ===================== Partner Generation ===================== */
+function generatePartners() {
+  const eraIdx = currentEraIdx();
+  const era = ERAS[eraIdx];
+  const pGenes = G.player.genes;
+  const scaleMult = Math.pow(1.30, G.yearsBillion);
+  const geneSlotCnt = Math.min(4, 2 + Math.floor(G.yearsBillion / 3));
+
+  const makePartner = (role) => {
+    const chosen = [];
+    const pickRandomBase = () => BASE_GENES[Math.floor(Math.random() * BASE_GENES.length)].id;
+
+    if (role === 'era') {
+      // Guaranteed 1-2 needed era genes
+      const needCopy = [...era.needed];
+      const n1 = needCopy.splice(Math.floor(Math.random() * needCopy.length), 1)[0];
+      chosen.push(n1);
+      if (needCopy.length > 0 && Math.random() < 0.72) {
+        chosen.push(needCopy[Math.floor(Math.random() * needCopy.length)]);
+      }
+    } else if (role === 'fusion') {
+      // Try to supply a partner gene that forms a FUSION_RECIPE with player's genes
+      const possible = [];
+      for (const rec of FUSION_RECIPES) {
+        for (const [x, y] of rec.pairs) {
+          if (pGenes.includes(x) && !pGenes.includes(rec.out)) possible.push(y);
+          if (pGenes.includes(y) && !pGenes.includes(rec.out)) possible.push(x);
+        }
+      }
+      if (possible.length > 0) {
+        chosen.push(possible[Math.floor(Math.random() * possible.length)]);
+      }
+      if (Math.random() < 0.65) {
+        chosen.push(era.needed[Math.floor(Math.random() * era.needed.length)]);
+      }
+    } else {
+      // Wild mutant: rarer genes (wing, elec, brain, horn, regen, venom)
+      const rarePool = ['wing', 'elec', 'brain', 'horn', 'regen', 'venom', 'glow', 'pack'];
+      chosen.push(rarePool[Math.floor(Math.random() * rarePool.length)]);
+      chosen.push(rarePool[Math.floor(Math.random() * rarePool.length)]);
+    }
+
+    while (chosen.length < geneSlotCnt) {
+      const cand = pickRandomBase();
+      if (!chosen.includes(cand)) chosen.push(cand);
+    }
+    const uniq = [...new Set(chosen)].slice(0, geneSlotCnt);
+
+    const variance = role === 'wild' ? (0.95 + Math.random() * 0.42) : (0.88 + Math.random() * 0.25);
+    const stats = {
+      hp:  Math.round((32 + Math.random() * 14) * scaleMult * variance),
+      atk: Math.round((18 + Math.random() * 12) * scaleMult * variance),
+      spd: Math.round((18 + Math.random() * 12) * scaleMult * variance),
+      int: Math.round((18 + Math.random() * 12) * scaleMult * variance),
+    };
+    for (const gid of uniq) {
+      const gd = GENE_MAP[gid];
+      if (gd) {
+        stats.hp += Math.round(gd.hp * (0.6 + G.yearsBillion * 0.1));
+        stats.atk += Math.round(gd.atk * (0.6 + G.yearsBillion * 0.1));
+        stats.spd += Math.round(gd.spd * (0.6 + G.yearsBillion * 0.1));
+        stats.int += Math.round(gd.int * (0.6 + G.yearsBillion * 0.1));
+      }
+    }
+
+    const pal = CREATURE_PALETTES[Math.floor(Math.random() * CREATURE_PALETTES.length)];
+    const rawName = PARTNER_NAMES[Math.floor(Math.random() * PARTNER_NAMES.length)];
+    const fusionOpts = findFusionMatch(pGenes, uniq).filter(fid => !pGenes.includes(fid));
+    const eraMatches = uniq.filter(id => era.needed.some(t => geneMatchesTag(id, t))).length;
+    const badge = fusionOpts.length > 0 ? 'fusion' : (eraMatches >= 1 ? 'fit' : 'wild');
+
+    return {
+      name: rawName,
+      genes: uniq,
+      stats,
+      power: calcPower(stats, uniq),
+      palette: pal,
+      badge,
+      fusionTargets: fusionOpts,
+      eraMatches,
+    };
+  };
+
+  const list = [makePartner('era'), makePartner('fusion'), makePartner('wild')];
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  G.partners = list;
+  renderPartnerCards();
+}
+
+/* ===================== Genetic Crossover & Evolution ===================== */
+function performCrossover(partnerIdx) {
+  if (G.screen !== 'play' || !G.partners[partnerIdx]) return;
+  const partner = G.partners[partnerIdx];
+  const eraIdx = currentEraIdx();
+  const era = ERAS[eraIdx];
+
+  // 1. Probabilistic inheritance ratio based on bias
+  let baseR = 0.50, spread = 0.26;
+  if (G.bias === 'self') { baseR = 0.65; spread = 0.22; }
+  else if (G.bias === 'partner') { baseR = 0.35; spread = 0.22; }
+  const rolled = Math.max(0.20, Math.min(0.80, baseR + (Math.random() - 0.5) * spread));
+  const selfRatio = Math.round(rolled * 100);
+  const partnerRatio = 100 - selfRatio;
+
+  // 2. Crossover genes up to 6 slots
+  const selfPool = [...G.player.genes];
+  const partnerPool = [...partner.genes];
+  const offspringGenes = [];
+
+  // Check Legend Fusion recipes
+  let fusedGene = null;
+  const fusionCandidates = findFusionMatch(selfPool, partnerPool).filter(fid => !selfPool.includes(fid));
+  if (fusionCandidates.length > 0) {
+    const fusChance = G.bias === 'even' ? 0.88 : 0.72;
+    if (Math.random() < fusChance) {
+      fusedGene = fusionCandidates[Math.floor(Math.random() * fusionCandidates.length)];
+      offspringGenes.push(fusedGene);
+    }
+  }
+
+  // Always preserve existing fused genes with high probability if selfRatio >= 40
+  for (const gid of selfPool) {
+    if (GENE_MAP[gid] && GENE_MAP[gid].fused && offspringGenes.length < 6 && !offspringGenes.includes(gid)) {
+      if (Math.random() * 100 < selfRatio + 28) offspringGenes.push(gid);
+    }
+  }
+
+  // Probabilistic crossover draws between selfPool and partnerPool
+  const weightedBag = [];
+  for (const gid of selfPool) weightedBag.push({ id: gid, w: selfRatio });
+  for (const gid of partnerPool) weightedBag.push({ id: gid, w: partnerRatio });
+
+  let guard = 0;
+  while (offspringGenes.length < 6 && weightedBag.length > 0 && guard < 40) {
+    guard++;
+    const totalW = weightedBag.reduce((s, it) => s + it.w, 0);
+    let r = Math.random() * totalW;
+    let pickIdx = 0;
+    for (let i = 0; i < weightedBag.length; i++) {
+      r -= weightedBag[i].w;
+      if (r <= 0) { pickIdx = i; break; }
+    }
+    const picked = weightedBag.splice(pickIdx, 1)[0].id;
+    if (!offspringGenes.includes(picked)) {
+      offspringGenes.push(picked);
+    }
+  }
+
+  // Guarantee at least 2 genes if early generation
+  if (offspringGenes.length < 2) {
+    for (const gid of [...partnerPool, ...selfPool]) {
+      if (!offspringGenes.includes(gid)) offspringGenes.push(gid);
+      if (offspringGenes.length >= 2) break;
+    }
+  }
+
+  // 3. Mutation roll (18% normal, 32% on 'even')
+  let mutatedInfo = null;
+  const mutProb = G.bias === 'even' ? 0.32 : 0.18;
+  let statBurst = 1.0;
+  if (Math.random() < mutProb) {
+    const unownedNeeded = era.needed.filter(id => !offspringGenes.includes(id));
+    const pool = unownedNeeded.length > 0 && Math.random() < 0.7
+      ? unownedNeeded
+      : BASE_GENES.map(g => g.id).filter(id => !offspringGenes.includes(id));
+    if (pool.length > 0) {
+      const mGene = pool[Math.floor(Math.random() * pool.length)];
+      if (offspringGenes.length < 6) {
+        offspringGenes.push(mGene);
+      } else {
+        // Replace a non-fused, non-era-matched gene if possible
+        const repIdx = offspringGenes.findIndex(gid => !GENE_MAP[gid].fused && !era.needed.some(t => geneMatchesTag(gid, t)));
+        if (repIdx >= 0) offspringGenes[repIdx] = mGene;
+      }
+      mutatedInfo = `${GENE_MAP[mGene].icon} ${GENE_MAP[mGene].name} が突然変異で覚醒！`;
+    } else {
+      statBurst = 1.22;
+      mutatedInfo = '✨ 潜在能力が突然変異で覚醒 (+22%)！';
+    }
+  }
+
+  // 4. Stats crossover + 1億年 growth
+  const growth = (1.28 + Math.min(0.45, G.generation * 0.035)) * statBurst;
+  const mix = (a, b) => Math.round(((a * selfRatio + b * partnerRatio) / 100) * growth);
+  const newStats = {
+    hp:  mix(G.player.stats.hp, partner.stats.hp),
+    atk: mix(G.player.stats.atk, partner.stats.atk),
+    spd: mix(G.player.stats.spd, partner.stats.spd),
+    int: mix(G.player.stats.int, partner.stats.int),
+  };
+  for (const gid of offspringGenes) {
+    const gd = GENE_MAP[gid];
+    if (gd) {
+      newStats.hp  = Math.max(10, newStats.hp  + Math.round(gd.hp * 0.45));
+      newStats.atk = Math.max(10, newStats.atk + Math.round(gd.atk * 0.45));
+      newStats.spd = Math.max(10, newStats.spd + Math.round(gd.spd * 0.45));
+      newStats.int = Math.max(10, newStats.int + Math.round(gd.int * 0.45));
+    }
+  }
+
+  // 5. Era Adaptation & Survival Check (+1億年)
+  const adaptRate = calcAdaptation(offspringGenes, eraIdx);
+  let survived = true;
+  if (adaptRate < 70) {
+    const survProb = Math.max(0.28, adaptRate / 78);
+    survived = Math.random() < survProb;
+  }
+  const prospered = survived && adaptRate >= 95;
+  if (prospered) {
+    newStats.hp  = Math.round(newStats.hp * 1.15);
+    newStats.atk = Math.round(newStats.atk * 1.15);
+    newStats.spd = Math.round(newStats.spd * 1.15);
+    newStats.int = Math.round(newStats.int * 1.15);
+  }
+
+  // Apply evolution (+1億年!)
+  const newPal = selfRatio >= partnerRatio ? G.player.palette : partner.palette;
+  G.lastCrossover = {
+    partnerName: partner.name,
+    partnerGenes: partner.genes,
+    partnerPalette: partner.palette,
+    selfRatio,
+    partnerRatio,
+    inheritedGenes: [...offspringGenes],
+    fusedGene,
+    mutatedInfo,
+    adaptRate,
+    survived,
+    prospered,
+    era,
+  };
+
+  G.player.genes = offspringGenes;
+  G.player.stats = newStats;
+  G.player.palette = newPal;
+  G.yearsBillion += 1;
+  G.generation += 1;
+
+  const newPow = calcPower(newStats, offspringGenes);
+  if (newPow > save.bestPower) save.bestPower = newPow;
+  if (G.yearsBillion > save.bestYears) save.bestYears = G.yearsBillion;
+  unlockGenesInDex(offspringGenes);
+
+  G.history.push(`${G.yearsBillion}億年(${era.icon}${era.name}): ${partner.name}と交配[${selfRatio}:${partnerRatio}]${fusedGene ? ' ✨' + GENE_MAP[fusedGene].name : ''}${prospered ? ' 🌟大繁栄' : (survived ? '' : ' 💀絶滅')}`);
+
+  if (!survived) SFX.extinct();
+  else if (fusedGene) SFX.fusion();
+  else if (mutatedInfo) SFX.mutate();
+  else if (prospered) SFX.prosper();
+  else SFX.crossover();
+
+  // Particles
+  for (let i = 0; i < 28; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = 90 + Math.random() * 190;
+    G.particles.push({
+      x: W / 2, y: H * 0.48,
+      vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      col: i % 2 === 0 ? '#5ce1e6' : '#ff6b98',
+      sz: 3 + Math.random() * 4,
+      life: 0.9 + Math.random() * 0.5,
+    });
+  }
+
+  G.screen = 'crossover';
+  G.crossT = 0;
+  G.crossDur = G.auto ? 0.55 : 1.55;
+  syncHUD();
+  renderPartnerCards();
+}
+
+function finishCrossover() {
+  const lc = G.lastCrossover;
+  if (lc && !lc.survived) {
+    save.extincts++;
+    storeSave();
+    showResult(false);
+    return;
+  }
+  if (!G.endless && G.yearsBillion >= 10) {
+    save.clears++;
+    storeSave();
+    SFX.apex();
+    showResult(true);
+    return;
+  }
+  G.screen = 'play';
+  generatePartners();
+  syncHUD();
+}
+
+function showResult(isVictory) {
+  G.screen = 'result';
+  const pow = calcPower(G.player.stats, G.player.genes);
+  const cName = buildCreatureName(G.yearsBillion, G.player.genes);
+  const fusedCnt = G.player.genes.filter(id => GENE_MAP[id] && GENE_MAP[id].fused).length;
+
+  let rank = 'B', rCol = '#93a6cb';
+  if (!isVictory) { rank = 'EXTINCT'; rCol = '#ff6b98'; }
+  else if (pow >= 2800 && fusedCnt >= 2) { rank = 'RANK SSS'; rCol = '#ffd24c'; }
+  else if (pow >= 2000 && fusedCnt >= 1) { rank = 'RANK SS'; rCol = '#ffd24c'; }
+  else if (pow >= 1400) { rank = 'RANK S'; rCol = '#57e39c'; }
+  else if (pow >= 900)  { rank = 'RANK A'; rCol = '#5ce1e6'; }
+
+  $('resTitle').textContent = isVictory ? '👑 10億年の進化達成！' : '💀 大絶滅… 命のバトンが途絶えた';
+  $('resTitle').style.color = isVictory ? 'var(--gold)' : 'var(--pink)';
+  $('resRank').textContent = rank;
+  $('resRank').style.color = rCol;
+  $('resName').textContent = `${cName}（${STAGE_INFO[stageFromYears(G.yearsBillion)].label}）`;
+
+  const geneIcons = G.player.genes.map(id => GENE_MAP[id] ? `${GENE_MAP[id].icon}${GENE_MAP[id].name}` : id).join(' / ');
+  $('resGrid').innerHTML = [
+    ['経過時間', `${G.yearsBillion}億年（第${G.generation}世代）`],
+    ['最終戦闘力', `${pow.toLocaleString()}（自己ベスト ${save.bestPower.toLocaleString()}）`],
+    ['所持遺伝子', geneIcons],
+    ['伝説融合数', `${fusedCnt}個`],
+    ['図鑑登録', `${Object.keys(save.dex).length} / ${ALL_GENES.length}`],
+  ].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+
+  $('resTimeline').innerHTML = G.history.map(line => `<div>・${line}</div>`).join('');
+
+  const btns = $('resBtns');
+  btns.innerHTML = '';
+  if (isVictory) {
+    const bEnd = document.createElement('button');
+    bEnd.className = 'btn-gold';
+    bEnd.type = 'button';
+    bEnd.textContent = '🌌 さらに1億年進化（エンドレス）';
+    bEnd.onclick = () => { ensureAudio(); if (G.auto) setAuto(false); continueEndless(); };
+    btns.appendChild(bEnd);
+  }
+  const bRetry = document.createElement('button');
+  bRetry.className = 'btn-prim';
+  bRetry.type = 'button';
+  bRetry.textContent = '🧬 単細胞からやり直す';
+  bRetry.onclick = () => { ensureAudio(); if (G.auto) setAuto(false); startNewRun(); };
+  btns.appendChild(bRetry);
+
+  $('ovResult').hidden = false;
+  G.autoT = 1.6;
+  syncHUD();
+}
+
+function continueEndless() {
+  G.endless = true;
+  $('ovResult').hidden = true;
+  G.screen = 'play';
+  generatePartners();
+  syncHUD();
+}
+
+function startNewRun() {
+  G.screen = 'play';
+  G.yearsBillion = 0;
+  G.generation = 1;
+  G.endless = false;
+  G.history = [];
+  G.lastCrossover = null;
+  G.particles = [];
+  G.player = {
+    genes: ['photo'],
+    stats: { hp: 40, atk: 20, spd: 20, int: 20 },
+    palette: CREATURE_PALETTES[0],
+  };
+  unlockGenesInDex(G.player.genes);
+  $('ovTitle').hidden = true;
+  $('ovResult').hidden = true;
+  $('ovDex').hidden = true;
+  generatePartners();
+  G.autoT = 0.25;
+  syncHUD();
+}
+
+/* ===================== Procedural Creature & Scene Rendering ===================== */
+function drawCreature(cctx, cx, cy, sc, stage, genes, palette, t, eyeGlow = '#ffffff') {
+  const [c1, c2] = palette;
+  const has = id => genes.includes(id) || genes.some(g => GENE_MAP[g] && GENE_MAP[g].covers && GENE_MAP[g].covers.includes(id));
+
+  cctx.save();
+  cctx.translate(cx, cy + Math.sin(t * 2.6) * 3 * sc);
+  cctx.scale(sc, sc);
+
+  // Ultimate / Phoenix / Halo aura
+  if (stage >= 4 || genes.includes('phoenix_cell') || genes.includes('cosmic_adapt')) {
+    const auraCol = genes.includes('phoenix_cell') ? 'rgba(255,120,60,0.28)' : 'rgba(130,220,255,0.26)';
+    const ag = cctx.createRadialGradient(0, 0, 12, 0, 0, 74);
+    ag.addColorStop(0, auraCol);
+    ag.addColorStop(1, 'rgba(0,0,0,0)');
+    cctx.fillStyle = ag;
+    cctx.beginPath(); cctx.arc(0, 0, 74, 0, Math.PI * 2); cctx.fill();
+  }
+
+  // Wings (wing / thunder_wing)
+  if (has('wing')) {
+    const flap = Math.sin(t * 7) * 0.22;
+    const isThun = genes.includes('thunder_wing') || has('elec');
+    for (const dir of [-1, 1]) {
+      cctx.save();
+      cctx.scale(dir, 1);
+      cctx.rotate(-0.2 + flap);
+      cctx.fillStyle = isThun ? 'rgba(255,232,80,0.72)' : 'rgba(124,232,255,0.68)';
+      cctx.strokeStyle = '#ffffff'; cctx.lineWidth = 1.6;
+      cctx.beginPath();
+      cctx.moveTo(16, -6);
+      cctx.quadraticCurveTo(58, -42, 68, -10);
+      cctx.quadraticCurveTo(50, 16, 20, 8);
+      cctx.closePath();
+      cctx.fill(); cctx.stroke();
+      cctx.restore();
+    }
+  }
+
+  // Fins (fin)
+  if (has('fin')) {
+    for (const dir of [-1, 1]) {
+      cctx.save();
+      cctx.scale(dir, 1);
+      cctx.fillStyle = '#48c9ff';
+      cctx.beginPath();
+      cctx.moveTo(22, 4);
+      cctx.lineTo(48, 16 + Math.sin(t * 6) * 4);
+      cctx.lineTo(24, 24);
+      cctx.closePath();
+      cctx.fill();
+      cctx.restore();
+    }
+  }
+
+  // Tentacles (regen / venom)
+  if (has('regen') || has('venom')) {
+    cctx.strokeStyle = has('venom') ? '#d45cff' : '#49f2a7';
+    cctx.lineWidth = 4; cctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      const bx = i * 9;
+      cctx.beginPath();
+      cctx.moveTo(bx, 22);
+      cctx.quadraticCurveTo(bx + Math.sin(t * 5 + i) * 10, 38, bx + Math.sin(t * 4 + i * 2) * 12, 48);
+      cctx.stroke();
+    }
+  }
+
+  // Body by Evolution Stage
+  const grad = cctx.createRadialGradient(-8, -10, 4, 0, 0, 44);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+
+  if (stage === 0) {
+    // Stage 0: Translucent single-cell organism with organelles & cilia
+    cctx.strokeStyle = 'rgba(255,255,255,0.45)'; cctx.lineWidth = 1.8;
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12 + Math.sin(t * 3 + i) * 0.08;
+      cctx.beginPath();
+      cctx.moveTo(Math.cos(a) * 32, Math.sin(a) * 28);
+      cctx.lineTo(Math.cos(a) * 40, Math.sin(a) * 36);
+      cctx.stroke();
+    }
+    cctx.fillStyle = grad; cctx.globalAlpha = 0.82;
+    cctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const a = (Math.PI * 2 * i) / 24;
+      const r = 32 + Math.sin(a * 3 + t * 3) * 2.5;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r * 0.88;
+      if (i === 0) cctx.moveTo(px, py); else cctx.lineTo(px, py);
+    }
+    cctx.closePath(); cctx.fill();
+    cctx.globalAlpha = 1;
+    cctx.strokeStyle = '#ffffff'; cctx.lineWidth = 2; cctx.stroke();
+    // Nucleus
+    cctx.fillStyle = '#ff6b98';
+    cctx.beginPath(); cctx.arc(-4, -2, 10 + Math.sin(t * 4) * 1.2, 0, Math.PI * 2); cctx.fill();
+    cctx.fillStyle = '#ffe58f';
+    cctx.beginPath(); cctx.arc(12, 8, 4.5, 0, Math.PI * 2); cctx.fill();
+  } else {
+    // Stage 1..4 Multi-cellular / Beast / Kaiju / Omega
+    const rx = 28 + stage * 4.5;
+    const ry = 25 + stage * 3.8;
+    // Tail for stage >= 1
+    cctx.fillStyle = c2;
+    cctx.beginPath();
+    cctx.moveTo(-rx + 6, 8);
+    cctx.quadraticCurveTo(-rx - 22, 20 + Math.sin(t * 5) * 6, -rx - 14, -4);
+    cctx.closePath();
+    cctx.fill();
+
+    // Limbs for stage >= 2
+    if (stage >= 2) {
+      cctx.fillStyle = c2;
+      for (const lx of [-18, 18]) {
+        cctx.beginPath(); cctx.ellipse(lx, ry - 2, 8, 12, lx < 0 ? 0.25 : -0.25, 0, Math.PI * 2); cctx.fill();
+      }
+    }
+
+    // Core Torso
+    cctx.fillStyle = grad;
+    cctx.beginPath(); cctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); cctx.fill();
+    cctx.strokeStyle = 'rgba(255,255,255,0.45)'; cctx.lineWidth = 2; cctx.stroke();
+
+    // Armor plates (armor / diamond_shell)
+    if (has('armor')) {
+      cctx.fillStyle = genes.includes('diamond_shell') ? 'rgba(195,245,255,0.68)' : 'rgba(170,190,230,0.45)';
+      cctx.strokeStyle = '#1b2640'; cctx.lineWidth = 1.6;
+      for (let i = -1; i <= 1; i++) {
+        cctx.beginPath();
+        cctx.roundRect(i * 15 - 6, -ry * 0.72, 12, 16, 4);
+        cctx.fill(); cctx.stroke();
+      }
+    }
+
+    // Eyes
+    const eyeY = -6;
+    for (const ex of [-11, 11]) {
+      cctx.fillStyle = '#101624';
+      cctx.beginPath(); cctx.ellipse(ex, eyeY, 6, 5, 0, 0, Math.PI * 2); cctx.fill();
+      cctx.fillStyle = eyeGlow;
+      cctx.beginPath(); cctx.arc(ex + 1, eyeY, 2.8, 0, Math.PI * 2); cctx.fill();
+    }
+  }
+
+  // Horns (horn)
+  if (has('horn')) {
+    cctx.fillStyle = '#ffbb66';
+    cctx.strokeStyle = '#5c3309'; cctx.lineWidth = 1.5;
+    for (const dir of [-1, 1]) {
+      cctx.beginPath();
+      cctx.moveTo(dir * 12, -22);
+      cctx.lineTo(dir * 26, -42);
+      cctx.lineTo(dir * 20, -16);
+      cctx.closePath();
+      cctx.fill(); cctx.stroke();
+    }
+  }
+
+  // Fangs (fang / venom_fang)
+  if (has('fang')) {
+    cctx.fillStyle = genes.includes('venom_fang') ? '#e880ff' : '#fff8d6';
+    for (const dir of [-1, 1]) {
+      cctx.beginPath();
+      cctx.moveTo(dir * 8, 12);
+      cctx.lineTo(dir * 12, 24);
+      cctx.lineTo(dir * 16, 12);
+      cctx.closePath();
+      cctx.fill();
+    }
+  }
+
+  // Psychic Halo (brain / akashic_mind / pack)
+  if (has('brain') || has('pack')) {
+    cctx.strokeStyle = genes.includes('akashic_mind') ? '#ff94e8' : 'rgba(255,143,212,0.75)';
+    cctx.lineWidth = 2;
+    cctx.beginPath();
+    cctx.ellipse(0, -38 - stage * 2, 22, 6, 0, 0, Math.PI * 2);
+    cctx.stroke();
+  }
+
+  // Bioluminescent spots (glow / cosmic_adapt / toxin)
+  if (has('glow') || has('toxin')) {
+    cctx.fillStyle = has('glow') ? '#70f8ff' : '#a8e64c';
+    for (const [sx, sy] of [[-18, 6], [18, 6], [0, 14]]) {
+      cctx.beginPath(); cctx.arc(sx, sy, 2.8 + Math.sin(t * 6 + sx) * 0.8, 0, Math.PI * 2); cctx.fill();
+    }
+  }
+
+  // Electric arcs (elec)
+  if (has('elec') && Math.sin(t * 16) > 0) {
+    cctx.strokeStyle = '#ffe84f'; cctx.lineWidth = 1.8;
+    cctx.beginPath();
+    cctx.moveTo(-36, -12); cctx.lineTo(-46, 0); cctx.lineTo(-34, 10);
+    cctx.moveTo(36, -12); cctx.lineTo(46, 0); cctx.lineTo(34, 10);
+    cctx.stroke();
+  }
+
+  cctx.restore();
+}
+
+function renderPartnerCards() {
+  const grid = $('partnersGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const era = ERAS[currentEraIdx()];
+
+  G.partners.forEach((p, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pcard' + (p.badge === 'fusion' ? ' fusion' : (p.badge === 'fit' ? ' synergy' : ''));
+    btn.disabled = G.screen !== 'play';
+    btn.onclick = () => {
+      ensureAudio();
+      if (G.auto) setAuto(false);
+      performCrossover(idx);
+    };
+
+    const top = document.createElement('div');
+    top.className = 'pcard-top';
+    let bTxt = '🧬変異枠', bCls = 'mut';
+    if (p.badge === 'fusion') { bTxt = '✨融合可'; bCls = 'fus'; }
+    else if (p.badge === 'fit') { bTxt = '🔥環境特効'; bCls = 'fit'; }
+    top.innerHTML = `<span class="pbadge ${bCls}">${bTxt}</span><span style="color:var(--gold)">⚔${p.power}</span>`;
+    btn.appendChild(top);
+
+    const mc = document.createElement('canvas');
+    mc.width = 116; mc.height = 84;
+    const mctx = mc.getContext('2d');
+    mctx.clearRect(0, 0, 116, 84);
+    drawCreature(mctx, 58, 44, 0.54, stageFromYears(G.yearsBillion), p.genes, p.palette, idx * 1.4, '#ffd24c');
+    btn.appendChild(mc);
+
+    const nm = document.createElement('div');
+    nm.className = 'pname';
+    nm.textContent = p.name;
+    btn.appendChild(nm);
+
+    const gl = document.createElement('div');
+    gl.className = 'pgenes';
+    for (const gid of p.genes) {
+      const gd = GENE_MAP[gid];
+      if (!gd) continue;
+      const sp = document.createElement('span');
+      const isMatch = era.needed.some(t => geneMatchesTag(gid, t));
+      const isFus = p.fusionTargets.length > 0 && G.player.genes.some(sg => findFusionMatch([sg], [gid]).length > 0);
+      sp.className = 'gchip' + (isFus ? ' fused' : (isMatch ? ' match' : ''));
+      sp.textContent = `${gd.icon}${gd.name}`;
+      gl.appendChild(sp);
+    }
+    btn.appendChild(gl);
+
+    const ft = document.createElement('div');
+    ft.className = 'pfoot';
+    ft.textContent = '🧬 交配 (+1億年)';
+    btn.appendChild(ft);
+
+    grid.appendChild(btn);
+  });
+}
+
+function render() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const t = performance.now() / 1000;
+  const era = ERAS[currentEraIdx()];
+
+  // Era background gradient
+  const bg = ctx.createRadialGradient(W / 2, H * 0.42, 20, W / 2, H * 0.5, H * 0.8);
+  bg.addColorStop(0, era.bg1);
+  bg.addColorStop(1, era.bg2);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Floating subtle plankton / era particles
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  for (let i = 0; i < 14; i++) {
+    const px = ((i * 53 + t * (12 + (i % 4) * 5)) % (W + 20)) - 10;
+    const py = ((i * 41 + Math.sin(t + i) * 18) % H);
+    ctx.beginPath(); ctx.arc(px, py, 1.5 + (i % 3), 0, Math.PI * 2); ctx.fill();
+  }
+
+  if (G.screen === 'crossover' && G.lastCrossover) {
+    renderCrossoverScene(t);
+  } else {
+    renderPlayScene(t);
+  }
+
+  // Impact particles
+  for (const pt of G.particles) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
+    ctx.fillStyle = pt.col;
+    ctx.fillRect(pt.x - pt.sz / 2, pt.y - pt.sz / 2, pt.sz, pt.sz);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function renderPlayScene(t) {
+  const st = STAGE_INFO[stageFromYears(G.yearsBillion)];
+  const cName = buildCreatureName(G.yearsBillion, G.player.genes);
+
+  // Creature Name Header Pill inside canvas
+  ctx.fillStyle = 'rgba(8,12,24,0.78)';
+  ctx.strokeStyle = '#2e4068'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect(14, 10, W - 28, 34, 10); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.fillStyle = '#5ce1e6'; ctx.font = '900 11px sans-serif';
+  ctx.fillText(st.label, 24, 31);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '900 13px sans-serif';
+  ctx.fillText(cName, W / 2 + 12, 31);
+
+  // Living Player Creature
+  const cy = H * 0.44;
+  drawCreature(ctx, W / 2, cy, 1.42, stageFromYears(G.yearsBillion), G.player.genes, G.player.palette, t);
+
+  // Stats mini pills above gene strip
+  const s = G.player.stats;
+  ctx.textAlign = 'center'; ctx.font = '800 10.5px sans-serif'; ctx.fillStyle = '#b9cce8';
+  ctx.fillText(`HP ${s.hp}   ATK ${s.atk}   SPD ${s.spd}   INT ${s.int}`, W / 2, H - 64);
+
+  // Equipped Gene Chips at bottom of canvas
+  const genes = G.player.genes;
+  const maxShow = Math.min(6, genes.length);
+  const chipW = 114, chipH = 22, gap = 6;
+  const cols = Math.min(3, Math.max(1, maxShow));
+  const row1Count = Math.min(3, maxShow);
+  const era = ERAS[currentEraIdx()];
+
+  for (let i = 0; i < maxShow; i++) {
+    const gd = GENE_MAP[genes[i]];
+    if (!gd) continue;
+    const row = Math.floor(i / 3);
+    const col = i % 3;
+    const inRow = row === 0 ? row1Count : (maxShow - 3);
+    const totalW = inRow * chipW + (inRow - 1) * gap;
+    const x0 = (W - totalW) / 2 + col * (chipW + gap);
+    const y0 = H - 52 + row * 25;
+
+    const isMatch = era.needed.some(tg => geneMatchesTag(gd.id, tg));
+    ctx.fillStyle = gd.fused ? 'rgba(92,28,74,0.9)' : (isMatch ? 'rgba(20,66,52,0.88)' : 'rgba(16,24,42,0.88)');
+    ctx.strokeStyle = gd.fused ? '#ff6b98' : (isMatch ? '#57e39c' : '#35476e');
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(x0, y0, chipW, chipH, 6); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#fff'; ctx.font = '800 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${gd.icon} ${gd.name}`, x0 + chipW / 2, y0 + 15, chipW - 8);
+  }
+}
+
+function renderCrossoverScene(t) {
+  const lc = G.lastCrossover;
+  const p = Math.min(1, G.crossT / G.crossDur);
+
+  // Top Warp Banner (+1億年経過!)
+  ctx.fillStyle = 'rgba(10,16,32,0.9)';
+  ctx.strokeStyle = '#ffd24c'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(22, 14, W - 44, 42, 12); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd24c'; ctx.font = '900 16px sans-serif';
+  ctx.fillText(`⏩ ＋1億年 経過！（現在 ${G.yearsBillion}億年）`, W / 2, 39);
+
+  // DNA Double Helix Animation
+  const dy = H * 0.36;
+  ctx.lineWidth = 3.5;
+  for (let i = 0; i < 16; i++) {
+    const x = 44 + i * 21;
+    const ph = i * 0.55 + t * 8;
+    const y1 = dy + Math.sin(ph) * 24;
+    const y2 = dy - Math.sin(ph) * 24;
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke();
+    ctx.fillStyle = '#5ce1e6';
+    ctx.beginPath(); ctx.arc(x, y1, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff6b98';
+    ctx.beginPath(); ctx.arc(x, y2, 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Crossover Ratio Meter
+  const bw = W - 64, bx = 32, by = H * 0.54;
+  ctx.fillStyle = '#11192e';
+  ctx.fillRect(bx, by, bw, 20);
+  const wSelf = (bw * lc.selfRatio) / 100;
+  ctx.fillStyle = '#5ce1e6'; ctx.fillRect(bx, by, wSelf, 20);
+  ctx.fillStyle = '#ff6b98'; ctx.fillRect(bx + wSelf, by, bw - wSelf, 20);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, 20);
+
+  ctx.textAlign = 'center'; ctx.font = '900 12px sans-serif';
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`遺伝子交叉  自分 ${lc.selfRatio}% × ${lc.partnerName} ${lc.partnerRatio}%`, W / 2, by - 8);
+
+  // Events & Outcome
+  let infoY = by + 42;
+  if (lc.fusedGene) {
+    const fg = GENE_MAP[lc.fusedGene];
+    ctx.fillStyle = '#ff94e8'; ctx.font = '900 14px sans-serif';
+    ctx.fillText(`✨ 伝説融合！ ${fg.icon} ${fg.name} 誕生！`, W / 2, infoY);
+    infoY += 22;
+  }
+  if (lc.mutatedInfo) {
+    ctx.fillStyle = '#5ce1e6'; ctx.font = '900 12.5px sans-serif';
+    ctx.fillText(`🧬 ${lc.mutatedInfo}`, W / 2, infoY);
+    infoY += 22;
+  }
+  ctx.font = '900 14px sans-serif';
+  if (!lc.survived) {
+    ctx.fillStyle = '#ff6b98';
+    ctx.fillText(`💀 ${lc.era.name}に適応できず絶滅…`, W / 2, infoY);
+  } else if (lc.prospered) {
+    ctx.fillStyle = '#ffd24c';
+    ctx.fillText(`🌟 ${lc.era.name}で大繁栄！(全能力+15%)`, W / 2, infoY);
+  } else {
+    ctx.fillStyle = '#57e39c';
+    ctx.fillText(`✅ ${lc.era.name}を生き延びた！(適応 ${lc.adaptRate}%)`, W / 2, infoY);
+  }
+}
+
+/* ===================== Step & TAS Auto Mode ===================== */
+function scoreOptionForAuto(partnerIdx, bias) {
+  const partner = G.partners[partnerIdx];
+  const era = ERAS[currentEraIdx()];
+  const sRatio = bias === 'self' ? 0.65 : (bias === 'even' ? 0.50 : 0.35);
+  const pRatio = 1 - sRatio;
+
+  // Fusion priority!
+  const fusions = findFusionMatch(G.player.genes, partner.genes).filter(id => !G.player.genes.includes(id));
+  let score = fusions.length * 70;
+  if (fusions.length > 0 && bias === 'even') score += 16;
+
+  // Expected era adaptation contribution weighted by inheritance ratio
+  const selfEra = G.player.genes.filter(id => era.needed.some(t => geneMatchesTag(id, t))).length;
+  const partEra = partner.genes.filter(id => era.needed.some(t => geneMatchesTag(id, t))).length;
+  score += (selfEra * sRatio + partEra * pRatio) * 38;
+
+  // Favor picking up missing needed genes from partner
+  for (const gid of partner.genes) {
+    if (!G.player.genes.includes(gid) && era.needed.some(t => geneMatchesTag(gid, t))) {
+      score += 22 * pRatio;
+    }
+  }
+
+  // Power & diversity bonus
+  score += Math.log10(Math.max(10, partner.power)) * 12;
+  return score;
+}
+
+function stepAuto(dt) {
+  if (G.screen === 'title') {
+    startNewRun();
+    return;
+  }
+  if (G.screen === 'result') {
+    G.autoT -= dt;
+    if (G.autoT <= 0) startNewRun();
+    return;
+  }
+  if (G.screen === 'play') {
+    G.autoT -= dt;
+    if (G.autoT <= 0) {
+      let bestP = 0, bestB = 'even', bestS = -1e9;
+      for (let i = 0; i < G.partners.length; i++) {
+        for (const b of ['self', 'even', 'partner']) {
+          const s = scoreOptionForAuto(i, b);
+          if (s > bestS) { bestS = s; bestP = i; bestB = b; }
+        }
+      }
+      setBias(bestB);
+      performCrossover(bestP);
+    }
+  }
+}
+
+function stepGame(dt) {
+  for (let i = G.particles.length - 1; i >= 0; i--) {
+    const pt = G.particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+    if (pt.life <= 0) G.particles.splice(i, 1);
+  }
+  if (G.screen === 'crossover') {
+    G.crossT += dt;
+    if (G.crossT >= G.crossDur) finishCrossover();
+    return;
+  }
+  if (G.auto) stepAuto(dt);
+}
+
+/* ===================== UI Sync & Modals ===================== */
+function syncHUD() {
+  $('hudYear').textContent = `${G.yearsBillion}億年`;
+  $('hudGen').textContent = `第${G.generation}世代`;
+  $('hudPower').textContent = calcPower(G.player.stats, G.player.genes).toLocaleString();
+  const eraIdx = currentEraIdx();
+  const era = ERAS[eraIdx];
+  const adapt = calcAdaptation(G.player.genes, eraIdx);
+  $('hudAdapt').textContent = `${adapt}%`;
+  $('hudAdapt').style.color = adapt >= 75 ? 'var(--mint)' : (adapt >= 55 ? 'var(--gold)' : 'var(--pink)');
+
+  $('dexCount').textContent = String(Object.keys(save.dex).length);
+  $('envName').textContent = `次(${G.yearsBillion + 1}億年): ${era.icon} ${era.name}`;
+  const needEl = $('envNeed');
+  needEl.innerHTML = '';
+  for (const tag of era.needed) {
+    const gd = GENE_MAP[tag];
+    if (!gd) continue;
+    const ok = G.player.genes.some(id => geneMatchesTag(id, tag));
+    const sp = document.createElement('span');
+    sp.className = 'env-tag' + (ok ? ' ok' : '');
+    sp.textContent = `${gd.icon}${gd.name}`;
+    needEl.appendChild(sp);
+  }
+}
+
+function setBias(b) {
+  G.bias = b;
+  $('biasSelf').setAttribute('aria-pressed', String(b === 'self'));
+  $('biasEven').setAttribute('aria-pressed', String(b === 'even'));
+  $('biasPartner').setAttribute('aria-pressed', String(b === 'partner'));
+}
+
+function setAuto(on) {
+  G.auto = !!on;
+  $('btnAuto').setAttribute('aria-pressed', String(G.auto));
+  G.autoT = 0.2;
+  if (G.auto && G.screen === 'title') startNewRun();
+}
+
+function syncSndBtn() {
+  $('btnSnd').setAttribute('aria-pressed', String(!!save.snd));
+  $('btnSnd').textContent = save.snd ? '🔊' : '🔇';
+}
+
+function renderDex() {
+  const found = Object.keys(save.dex).length;
+  $('dexTotal').textContent = `${found}/${ALL_GENES.length}`;
+  const list = $('dexList'); list.innerHTML = '';
+  for (const g of ALL_GENES) {
+    const rec = save.dex[g.id];
+    const row = document.createElement('div');
+    row.className = 'dex-item' + (rec ? '' : ' locked') + (g.fused ? ' fused-entry' : '');
+    const ico = `<div class="dex-ico">${rec ? g.icon : '❓'}</div>`;
+    const tag = g.fused ? `[伝説融合: ${g.recipeText}] ` : '';
+    const title = rec ? `${g.name}${g.fused ? ' ★融合' : ''}` : (g.fused ? '？？？ (伝説融合遺伝子)' : '？？？');
+    const sub = rec ? `${tag}${g.desc} (継承${rec}回)` : (g.fused ? `ヒント: ${g.recipeText}` : 'まだ獲得していない遺伝子');
+    row.innerHTML = `${ico}<div class="dex-info"><b>${title}</b><small>${sub}</small></div>`;
+    list.appendChild(row);
+  }
+}
+
+$('btnStart').onclick = () => { ensureAudio(); startNewRun(); };
+$('btnAutoStart').onclick = () => { ensureAudio(); setAuto(true); };
+$('btnAuto').onclick = () => { ensureAudio(); setAuto(!G.auto); };
+$('btnSnd').onclick = () => { save.snd = save.snd ? 0 : 1; storeSave(); syncSndBtn(); if (save.snd) SFX.select(); };
+$('btnDex').onclick = () => { ensureAudio(); renderDex(); $('ovDex').hidden = false; };
+$('btnDexClose').onclick = () => { $('ovDex').hidden = true; };
+
+$('biasSelf').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); setBias('self'); SFX.select(); };
+$('biasEven').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); setBias('even'); SFX.select(); };
+$('biasPartner').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); setBias('partner'); SFX.select(); };
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyO') { ensureAudio(); setAuto(!G.auto); return; }
+  if (G.screen === 'title' && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault(); ensureAudio(); startNewRun(); return;
+  }
+  if (G.screen === 'play') {
+    if (e.code === 'Digit1') { if (G.auto) setAuto(false); performCrossover(0); }
+    if (e.code === 'Digit2') { if (G.auto) setAuto(false); performCrossover(1); }
+    if (e.code === 'Digit3') { if (G.auto) setAuto(false); performCrossover(2); }
+  }
+});
+
+/* ===================== Test Hook ===================== */
+window.__evoevo = {
+  state() {
+    const pow = calcPower(G.player.stats, G.player.genes);
+    return {
+      screen: G.screen,
+      auto: G.auto,
+      bias: G.bias,
+      yearsBillion: G.yearsBillion,
+      generation: G.generation,
+      endless: G.endless,
+      stage: stageFromYears(G.yearsBillion),
+      creatureName: buildCreatureName(G.yearsBillion, G.player.genes),
+      power: pow,
+      adaptRate: calcAdaptation(G.player.genes, currentEraIdx()),
+      genes: [...G.player.genes],
+      stats: { ...G.player.stats },
+      partners: G.partners.map(p => ({ name: p.name, genes: [...p.genes], power: p.power, badge: p.badge })),
+      lastCrossover: G.lastCrossover,
+      dexCount: Object.keys(save.dex).length,
+      bestPower: save.bestPower,
+      clears: save.clears,
+      extincts: save.extincts,
+    };
+  },
+  step(dt = 1 / 60) { stepGame(dt); return this.state(); },
+  start() { startNewRun(); return this.state(); },
+  setBias,
+  mate(idx) { performCrossover(idx); return this.state(); },
+  setAuto,
+  continueEndless,
+  resetSave() {
+    save = { snd: 1, bestPower: 0, bestYears: 0, clears: 0, extincts: 0, dex: {} };
+    storeSave(); syncHUD();
+  },
+};
+
+/* ===================== Boot & Loop ===================== */
+syncSndBtn();
+layout();
+unlockGenesInDex(G.player.genes);
+generatePartners();
+syncHUD();
+
+let lastTs = 0;
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  stepGame(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
