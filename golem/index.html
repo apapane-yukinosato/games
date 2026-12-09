@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="description" content="岩石ゴーレムをハンマーとノミで砕き、内部に眠る美しいジオード結晶を発掘する採掘アクション『ゴーレム割り』">
+<meta name="description" content="3体の岩石ゴーレムから1体を選び、タイミングを合わせて一撃で全破砕！ 中身は美しい結晶か、ただの石か、空っぽか！？ 『ゴーレム割り』">
 <title>ゴーレム割り</title>
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" href="../icon-180.png">
@@ -70,7 +70,7 @@ html,body{
   border:2px solid var(--line);border-radius:14px;overflow:hidden;
   box-shadow:0 12px 28px rgba(0,0,0,.55);
 }
-canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
 
 .toolbar{
   display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;flex:none;
@@ -125,13 +125,14 @@ canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshai
   color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;
 }
 
-.res-quality{font-size:28px;font-weight:900;margin:4px 0;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.res-quality{font-size:24px;font-weight:900;margin:4px 0;text-shadow:0 2px 0 rgba(0,0,0,.6)}
 .res-money{font-size:26px;font-weight:900;color:var(--gold);margin:2px 0;font-variant-numeric:tabular-nums}
 .res-grid{
-  display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;
+  display:grid;grid-template-columns:auto 1fr;gap:4px 10px;text-align:left;
   background:rgba(10,12,20,.65);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:12px;
 }
-.res-grid b{text-align:right;color:#fff}
+.res-grid span{color:var(--mute);white-space:nowrap}
+.res-grid b{text-align:right;color:#fff;word-break:break-word}
 
 .shop-list,.dex-list{display:flex;flex-direction:column;gap:6px;margin:8px 0;text-align:left}
 .shop-item,.dex-item{
@@ -164,9 +165,9 @@ canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshai
 
   <section class="hud" aria-label="採掘ステータス">
     <div class="hud-box gold"><span>所持金</span><b id="hudMoney">0 G</b></div>
-    <div class="hud-box"><span>破壊率</span><b id="hudBroken">0%</b></div>
-    <div class="hud-box mint"><span>結晶無傷</span><b id="hudInt">100%</b></div>
-    <div class="hud-box"><span>図鑑</span><b id="hudDex">0 / 8</b></div>
+    <div class="hud-box"><span>発掘数</span><b id="hudCount">0体</b></div>
+    <div class="hud-box mint"><span>連続当たり</span><b id="hudStreak">0連</b></div>
+    <div class="hud-box"><span>図鑑</span><b id="hudDex">0 / 10</b></div>
   </section>
 
   <div class="stage-wrap" id="stageWrap">
@@ -176,11 +177,11 @@ canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshai
     <div class="overlay" id="ovTitle">
       <div class="card">
         <h1>💎 ゴーレム割り</h1>
-        <p>硬い岩装甲をまとうゴーレムを砕き、<br>中に眠る美しいジオード結晶を発掘しよう！</p>
+        <p>3体の岩石ゴーレムから1体を選び、<br>タイミングを合わせて<b>一発ですべて粉砕</b>しよう！</p>
         <div class="rule-box">
-          <b>🔨 ハンマー：</b>威力大＆周囲も砕く！ ただし露出結晶や薄い岩を強打するとキズがつく。<br>
-          <b>🪡 ノミ：</b>精密で結晶を絶対に傷つけない！ 仕上げに最適。<br>
-          <b>✨ 弱点クラック：</b>光るヒビを狙うと大ダメージ＆無傷ボーナス！ タップでもスワイプでも連続破砕！
+          <b>🪨 3体から目利き：</b>中は「💎美しい結晶」「🪨ただの石」「🕳️空っぽ」のどれか！鑑定メモやセンサーを頼りに当たりを選ぼう。<br>
+          <b>💥 一撃全破砕：</b>タップまたはスワイプ1発で装甲がすべて吹き飛ぶ！ 金の輪に合わせると無傷ボーナス！<br>
+          <b>🔨 豪快割り / 🪡 慎重割り：</b>豪快割りは結晶の報酬+20%、慎重割りはジャスト判定が広くて安定！
         </div>
         <div class="btn-row">
           <button class="btn-prim" id="btnStart" type="button">⛏ 発掘をはじめる</button>
@@ -195,12 +196,12 @@ canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshai
     <!-- Result Overlay -->
     <div class="overlay" id="ovResult" hidden>
       <div class="card">
-        <h2>✨ ジオード割り完了！</h2>
+        <h2 id="resTitle">✨ 結晶発掘成功！</h2>
         <div class="res-quality" id="resQuality">極上 FLAWLESS</div>
         <div class="res-money" id="resMoney">+1,500 G</div>
         <div class="res-grid" id="resGrid"></div>
         <div class="btn-row">
-          <button class="btn-prim" id="btnNextGolem" type="button">🪨 次のゴーレムへ</button>
+          <button class="btn-prim" id="btnNextGolem" type="button">🪨 次の3体を選ぶ</button>
           <button class="btn-sec" id="btnOpenShopRes" type="button">⚒️ 強化する</button>
         </div>
         <div class="btn-row" style="margin-top:8px">
@@ -224,7 +225,7 @@ canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshai
     <!-- Dex Modal -->
     <div class="overlay" id="ovDex" hidden>
       <div class="card">
-        <h2>📖 結晶ゴーレム図鑑 (<span id="dexTotal">0/8</span>)</h2>
+        <h2>📖 ゴーレム中身図鑑 (<span id="dexTotal">0/10</span>)</h2>
         <div class="dex-list" id="dexList"></div>
         <div class="btn-row">
           <button class="btn-prim" id="btnDexClose" type="button">とじる</button>
@@ -234,10 +235,10 @@ canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshai
   </div>
 
   <div class="toolbar">
-    <button class="tool-btn" id="btnHammer" type="button" aria-pressed="true">🔨 ハンマー<small>範囲破壊 / 強</small></button>
-    <button class="tool-btn" id="btnChisel" type="button" aria-pressed="false">🪡 ノミ<small>無傷仕上げ / 精密</small></button>
+    <button class="tool-btn" id="btnHammer" type="button" aria-pressed="true">🔨 豪快割り<small>報酬+20% / 強</small></button>
+    <button class="tool-btn" id="btnChisel" type="button" aria-pressed="false">🪡 慎重割り<small>広判定 / 安定</small></button>
     <button class="menu-btn" id="btnShop" type="button">⚒️ 強化<small id="shopBadge">0G</small></button>
-    <button class="menu-btn" id="btnDex" type="button">📖 図鑑<small id="dexBadge">0/8</small></button>
+    <button class="menu-btn" id="btnDex" type="button">📖 図鑑<small id="dexBadge">0/10</small></button>
   </div>
 </div>
 
@@ -248,33 +249,61 @@ canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshai
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 let W = 400, H = 560, scale = 1, dpr = 1;
-const SAVE_KEY = 'golem_v1';
+const SAVE_KEY = 'golem_v2';
+const TARGET_R = 46;
+const RING_MIN = 14;
+const RING_MAX = 98;
 
 /* ===================== Master Data ===================== */
-const GOLEMS = [
-  { id: 'amethyst',   name: 'アメジスト・ゴーレム', rarity: 'N',   crystal: '紫水晶アメジスト',   hard: 1.0, reward: 1000,  rock1: '#595f73', rock2: '#393d4d', col1: '#b56cff', col2: '#6a1fd1', eye: '#ff94e8', weight: 40 },
-  { id: 'citrine',    name: 'シトリン・ゴーレム',   rarity: 'N',   crystal: '黄金シトリン',       hard: 1.3, reward: 1500,  rock1: '#6e614e', rock2: '#473e31', col1: '#ffd447', col2: '#d98a14', eye: '#fff08a', weight: 32 },
-  { id: 'emerald',    name: 'エメラルド・ゴーレム', rarity: 'R',   crystal: '深緑エメラルド',     hard: 1.7, reward: 2600,  rock1: '#4c6358', rock2: '#2d3d35', col1: '#44e896', col2: '#0f8c4e', eye: '#8affc1', weight: 22 },
-  { id: 'sapphire',   name: 'サファイア・ゴーレム', rarity: 'R',   crystal: '星蒼サファイア',     hard: 2.2, reward: 3800,  rock1: '#4a5670', rock2: '#2a3347', col1: '#4fb0ff', col2: '#1652c9', eye: '#99e1ff', weight: 16 },
-  { id: 'ruby',       name: 'ルビー・ゴーレム',     rarity: 'SR',  crystal: '真紅ルビー',         hard: 2.8, reward: 5600,  rock1: '#694952', rock2: '#3f282f', col1: '#ff5274', col2: '#b80f35', eye: '#ff9eb1', weight: 10 },
-  { id: 'aquamarine', name: 'アクアマリン・ゴーレム',rarity: 'SR',  crystal: '清冽アクアマリン',   hard: 3.5, reward: 8000,  rock1: '#47656b', rock2: '#283d42', col1: '#62f2f5', col2: '#1896ad', eye: '#b5fcff', weight: 7 },
-  { id: 'opal',       name: 'ブラックオパール・ゴーレム', rarity: 'SSR', crystal: '遊色オパール',   hard: 4.3, reward: 12500, rock1: '#373545', rock2: '#1f1e29', col1: '#ff80ec', col2: '#5f32d4', eye: '#73ffdf', weight: 4 },
-  { id: 'rainbow',    name: 'レインボー・ジオード王', rarity: 'UR',  crystal: '虹輝ジオード',       hard: 5.2, reward: 22000, rock1: '#635c47', rock2: '#383324', col1: '#ffe96b', col2: '#ff5ca8', eye: '#ffffff', weight: 2 },
+const CRYSTALS = [
+  { id: 'amethyst',   kind: 'crystal', name: 'アメジスト・ゴーレム',     rarity: 'N',   crystal: '紫水晶アメジスト',   reward: 1000,  col1: '#b56cff', col2: '#6a1fd1', eye: '#ff94e8', weight: 40 },
+  { id: 'citrine',    kind: 'crystal', name: 'シトリン・ゴーレム',       rarity: 'N',   crystal: '黄金シトリン',       reward: 1500,  col1: '#ffd447', col2: '#d98a14', eye: '#fff08a', weight: 32 },
+  { id: 'emerald',    kind: 'crystal', name: 'エメラルド・ゴーレム',     rarity: 'R',   crystal: '深緑エメラルド',     reward: 2600,  col1: '#44e896', col2: '#0f8c4e', eye: '#8affc1', weight: 22 },
+  { id: 'sapphire',   kind: 'crystal', name: 'サファイア・ゴーレム',     rarity: 'R',   crystal: '星蒼サファイア',     reward: 3800,  col1: '#4fb0ff', col2: '#1652c9', eye: '#99e1ff', weight: 16 },
+  { id: 'ruby',       kind: 'crystal', name: 'ルビー・ゴーレム',         rarity: 'SR',  crystal: '真紅ルビー',         reward: 5600,  col1: '#ff5274', col2: '#b80f35', eye: '#ff9eb1', weight: 10 },
+  { id: 'aquamarine', kind: 'crystal', name: 'アクアマリン・ゴーレム',   rarity: 'SR',  crystal: '清冽アクアマリン',   reward: 8000,  col1: '#62f2f5', col2: '#1896ad', eye: '#b5fcff', weight: 7 },
+  { id: 'opal',       kind: 'crystal', name: 'ブラックオパール・ゴーレム',rarity: 'SSR', crystal: '遊色オパール',       reward: 12500, col1: '#ff80ec', col2: '#5f32d4', eye: '#73ffdf', weight: 4 },
+  { id: 'rainbow',    kind: 'crystal', name: 'レインボー・ジオード王',   rarity: 'UR',  crystal: '虹輝ジオード',       reward: 22000, col1: '#ffe96b', col2: '#ff5ca8', eye: '#ffffff', weight: 2 },
 ];
 
-const UPGRADE_DEFS = [
-  { key: 'power',     name: '🔨 ハンマー威力',   desc: '1撃の破砕ダメージが増える',         base: 700,  mul: 1.55, max: 10 },
-  { key: 'precision', name: '🪡 精密さ',         desc: 'ノミ威力UP＆結晶の傷を軽減',       base: 700,  mul: 1.5,  max: 10 },
-  { key: 'luck',      name: '🔍 鉱脈レーダー',   desc: 'レアなゴーレムが出やすくなる',     base: 1000, mul: 1.65, max: 10 },
-  { key: 'value',     name: '✨ 鑑定眼',         desc: '獲得できる報酬 G がアップ (+25%)', base: 900,  mul: 1.6,  max: 10 },
+const MISS_OUTCOMES = [
+  { id: 'stone', kind: 'stone', name: 'ただの石ゴーレム', rarity: '石', crystal: 'ただの石塊',         reward: 50, col1: '#9aa0ad', col2: '#565a66', eye: '#c5cbd6' },
+  { id: 'empty', kind: 'empty', name: '空っぽゴーレム',   rarity: '空', crystal: '完全に空っぽ（虚無）', reward: 0,  col1: '#2b2f3d', col2: '#10121a', eye: '#7d859e' },
 ];
+
+const OUTCOMES = [...CRYSTALS, ...MISS_OUTCOMES];
+
+const ROCK_SKINS = [
+  { rock1: '#5d6377', rock2: '#3b4052', eye: '#ffd470' },
+  { rock1: '#6d6253', rock2: '#463f35', eye: '#8cf5ff' },
+  { rock1: '#52655d', rock2: '#313f3a', eye: '#ff9cc8' },
+  { rock1: '#58536b', rock2: '#353245', eye: '#a6ff8c' },
+  { rock1: '#68545a', rock2: '#3f3237', eye: '#ffe382' },
+];
+
+const HINTS = {
+  crystal: ['ズッシリ重い！', 'キラリと気配あり', '心地よい共鳴音', '高密度の反応！'],
+  stone:   ['やけにゴツゴツ', '鈍く重たい音…', '普通の岩の手触り', 'ずんぐり硬いだけ？'],
+  empty:   ['叩くと軽い空洞音', 'カラカラ鳴る…', '不気味に軽すぎる', '隙間風が吹く音'],
+};
+
+const UPGRADE_DEFS = [
+  { key: 'radar',     name: '🔍 鑑定センサー', desc: 'Lv2〜結晶反応率(%)表示＆精度UP', base: 700,  mul: 1.55, max: 10 },
+  { key: 'precision', name: '🎯 ジャスト幅',   desc: '一撃の無傷ジャスト範囲が広がる', base: 700,  mul: 1.5,  max: 10 },
+  { key: 'luck',      name: '✨ レア鉱脈',     desc: '高レア結晶ゴーレムが出やすくなる', base: 1000, mul: 1.65, max: 10 },
+  { key: 'value',     name: '💰 鑑定眼',       desc: '獲得報酬 G がアップ (+25%)',       base: 900,  mul: 1.6,  max: 10 },
+];
+
+const SLOT_NAMES = ['左', '中', '右'];
 
 /* ===================== Save State ===================== */
 let save = {
   snd: 1,
   money: 0,
   excavated: 0,
-  upgrades: { power: 1, precision: 1, luck: 1, value: 1 },
+  streak: 0,
+  bestStreak: 0,
+  upgrades: { radar: 1, precision: 1, luck: 1, value: 1 },
   dex: {}, // { id: { count: n, bestIntegrity: x } }
 };
 try {
@@ -316,43 +345,46 @@ function tone(f1, f2, dur, type = 'triangle', vol = 0.09, delay = 0) {
   o.connect(g); g.connect(a.destination);
   o.start(t); o.stop(t + dur + 0.02);
 }
-function noiseBurst(dur = 0.1, freq = 600, vol = 0.16) {
+function noiseBurst(dur = 0.1, freq = 600, vol = 0.16, delay = 0) {
   const a = ensureAudio(); if (!a) return;
-  const len = Math.floor(a.sampleRate * dur);
+  const t = a.currentTime + delay;
+  const len = Math.max(64, Math.floor(a.sampleRate * dur));
   const buf = a.createBuffer(1, len, a.sampleRate);
   const ch = buf.getChannelData(0);
   for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq;
-  g.gain.setValueAtTime(vol, a.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   s.connect(f); f.connect(g); g.connect(a.destination);
-  s.start();
+  s.start(t);
 }
 
 const SFX = {
-  rockHit() {
-    tone(145, 52, 0.11, 'triangle', 0.16);
-    noiseBurst(0.09, 520, 0.22);
+  pick() {
+    tone(520, 740, 0.08, 'triangle', 0.08);
   },
-  chiselTap() {
-    tone(780, 420, 0.055, 'square', 0.06);
-    noiseBurst(0.04, 1400, 0.08);
-  },
-  rockBreak() {
-    tone(120, 38, 0.16, 'sawtooth', 0.15);
-    noiseBurst(0.18, 950, 0.24);
+  megaBreak() {
+    tone(110, 32, 0.28, 'sawtooth', 0.22);
+    tone(180, 48, 0.22, 'triangle', 0.20);
+    noiseBurst(0.28, 1200, 0.30);
   },
   crystalSparkle() {
-    tone(1318, 1760, 0.13, 'sine', 0.09);
-    tone(1975, 2637, 0.18, 'sine', 0.075, 0.05);
-  },
-  crystalScratch() {
-    tone(320, 170, 0.14, 'sawtooth', 0.085);
-    tone(450, 210, 0.12, 'sawtooth', 0.07, 0.03);
+    tone(1318, 1760, 0.15, 'sine', 0.095, 0.05);
+    tone(1975, 2637, 0.20, 'sine', 0.085, 0.10);
   },
   complete() {
-    [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, f, 0.2, 'sine', 0.085, i * 0.075));
+    [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, f, 0.2, 'sine', 0.08, 0.12 + i * 0.07));
+  },
+  missStone() {
+    tone(150, 75, 0.18, 'triangle', 0.16, 0.08);
+    tone(220, 145, 0.24, 'sawtooth', 0.08, 0.18);
+    tone(145, 95, 0.28, 'sawtooth', 0.08, 0.36);
+  },
+  missEmpty() {
+    tone(360, 170, 0.26, 'sine', 0.11, 0.08);
+    noiseBurst(0.45, 360, 0.12, 0.12);
+    tone(210, 120, 0.30, 'sine', 0.06, 0.28);
   },
   upgrade() {
     tone(587, 880, 0.09, 'triangle', 0.09);
@@ -362,24 +394,30 @@ const SFX = {
 
 /* ===================== Game State ===================== */
 const G = {
-  screen: 'title', // title | play | finale | result
+  screen: 'title', // title | select | ready | shatter | result
   auto: false,
   tool: 'hammer',  // hammer | chisel
-  golem: GOLEMS[0],
-  cells: [],       // 18 polygon rock plates
-  crystals: [],    // inner decorative crystal shards
-  scratches: [],   // crystal scratches if damaged
+  candidates: [],  // 3 candidates [{ slot, outcome, skin, hint, radarScore, cells }]
+  selectedIdx: 0,
+  golem: CRYSTALS[0],
+  skin: ROCK_SKINS[0],
+  cells: [],         // 18 local-coord armor plates
+  flyingShards: [],  // 18 exploding shards when broken in 1 hit
+  crystals: [],      // inner decorative crystal shards (for crystal kind)
+  stoneSpots: [],    // inner stone strata details (for stone kind)
+  scratches: [],
   integrity: 100,
-  weakId: 0,
-  weakTimer: 2.2,
+  ringPhase: 0,
+  ringSpeed: 2.35,   // phase units/sec (0..2 cycle)
   hitstopT: 0,
   shakeT: 0,
   flashAlpha: 0,
+  shockRing: null,
   finaleT: 0,
   toolAnim: { active: false, x: 200, y: 260, tool: 'hammer', t: 0 },
   particles: [],
   floats: [],
-  swipe: { active: false, pointerId: null, lastCellId: -1, cd: 0 },
+  swipe: { active: false, pointerId: null, triggered: false },
   autoT: 0,
   lastReward: 0,
   lastQuality: '',
@@ -405,276 +443,337 @@ function upgradeCost(key) {
   if (lv >= def.max) return null;
   return Math.round(def.base * Math.pow(def.mul, lv - 1));
 }
-function hammerDamage() {
-  return 28 + (save.upgrades.power - 1) * 14;
-}
-function chiselDamage() {
-  return 18 + (save.upgrades.precision - 1) * 9 + (save.upgrades.power - 1) * 4;
-}
-
-function pickGolem() {
-  const luckBonus = (save.upgrades.luck - 1) * 0.28;
-  const weights = GOLEMS.map((g, i) => g.weight * (i >= 2 ? 1 + luckBonus * (i * 0.45) : 1));
-  const sum = weights.reduce((a, b) => a + b, 0);
-  let r = Math.random() * sum;
-  for (let i = 0; i < GOLEMS.length; i++) {
-    r -= weights[i];
-    if (r <= 0) return GOLEMS[i];
-  }
-  return GOLEMS[0];
-}
 
 function golemCenter() {
-  return { x: W / 2, y: H * 0.52 };
+  return { x: W / 2, y: H * 0.50 };
 }
 
-function buildGolemGeometry() {
-  const rx = 136, ry = 152;
-  const rMid = 0.50;
-  const baseHp = Math.round(42 * G.golem.hard);
+function currentRingR() {
+  const phase = ((G.ringPhase % 2) + 2) % 2;
+  const tri = phase <= 1 ? phase : 2 - phase; // 0..1..0
+  return RING_MIN + (RING_MAX - RING_MIN) * tri;
+}
 
-  // Build 12 outer ring vertices & 6 inner ring vertices in local (0,0)-centered coordinates
+function justTolerance() {
+  const precBonus = (save.upgrades.precision - 1) * 1.4;
+  return (G.tool === 'chisel' ? 12 : 7.5) + precBonus;
+}
+
+function pickCrystal() {
+  const luckBonus = (save.upgrades.luck - 1) * 0.30;
+  const weights = CRYSTALS.map((g, i) => g.weight * (i >= 2 ? 1 + luckBonus * (i * 0.45) : 1));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * sum;
+  for (let i = 0; i < CRYSTALS.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return CRYSTALS[i];
+  }
+  return CRYSTALS[0];
+}
+
+function buildPlateSet(rx, ry, jitter = 1) {
+  const rMid = 0.50;
   const outerPts = [], midPts = [];
   for (let i = 0; i < 12; i++) {
     const a = (Math.PI * 2 * i) / 12 - Math.PI / 2;
-    const j = 0.92 + Math.random() * 0.14;
+    const j = 1 + (Math.random() - 0.35) * 0.14 * jitter;
     outerPts.push({ x: Math.cos(a) * rx * j, y: Math.sin(a) * ry * j });
   }
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
-    const j = 0.90 + Math.random() * 0.16;
+    const j = 1 + (Math.random() - 0.35) * 0.16 * jitter;
     midPts.push({ x: Math.cos(a) * rx * rMid * j, y: Math.sin(a) * ry * rMid * j });
   }
-  const centerPt = { x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 8 };
+  const centerPt = { x: (Math.random() - 0.5) * 6 * jitter, y: (Math.random() - 0.5) * 6 * jitter };
 
   const cells = [];
   let id = 0;
   for (let i = 0; i < 6; i++) {
     const p1 = midPts[i], p2 = midPts[(i + 1) % 6];
     const pts = [centerPt, p1, p2];
-    const mcx = (centerPt.x + p1.x + p2.x) / 3;
-    const mcy = (centerPt.y + p1.y + p2.y) / 3;
     cells.push({
-      id: id++, pts, cx: mcx, cy: mcy,
-      hp: Math.round(baseHp * 1.1), maxHp: Math.round(baseHp * 1.1),
-      broken: false, hitFlash: 0, crackSeed: Math.random() * 100, ring: 0
+      id: id++, pts,
+      cx: (centerPt.x + p1.x + p2.x) / 3,
+      cy: (centerPt.y + p1.y + p2.y) / 3,
+      broken: false, ring: 0,
     });
   }
   for (let i = 0; i < 6; i++) {
     const mA = midPts[i], mB = midPts[(i + 1) % 6];
     const mHalf = { x: (mA.x + mB.x) / 2, y: (mA.y + mB.y) / 2 };
     const o0 = outerPts[i * 2], o1 = outerPts[i * 2 + 1], o2 = outerPts[(i * 2 + 2) % 12];
-
-    const quads = [
-      [mA, o0, o1, mHalf],
-      [mHalf, o1, o2, mB],
-    ];
-    for (const pts of quads) {
-      const mcx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
-      const mcy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+    for (const pts of [[mA, o0, o1, mHalf], [mHalf, o1, o2, mB]]) {
       cells.push({
-        id: id++, pts, cx: mcx, cy: mcy,
-        hp: baseHp, maxHp: baseHp,
-        broken: false, hitFlash: 0, crackSeed: Math.random() * 100, ring: 1
+        id: id++, pts,
+        cx: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+        cy: pts.reduce((s, p) => s + p.y, 0) / pts.length,
+        broken: false, ring: 1,
       });
     }
   }
-  G.cells = cells;
+  return cells;
+}
 
-  // Inner geode crystal shards radiating inward (local coords)
+function buildInteriorDetails() {
+  const rx = 136, ry = 152;
   G.crystals = [];
   for (let i = 0; i < 22; i++) {
     const a = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.15;
     const dist = 26 + Math.random() * (Math.min(rx, ry) * 0.62);
-    const len = 24 + Math.random() * 34;
-    const w = 9 + Math.random() * 9;
     G.crystals.push({
       x: Math.cos(a) * dist,
       y: Math.sin(a) * dist,
       ang: a + Math.PI + (Math.random() - 0.5) * 0.5,
-      len, w, phase: Math.random() * 6
+      len: 24 + Math.random() * 34,
+      w: 9 + Math.random() * 9,
+      phase: Math.random() * 6,
+    });
+  }
+  G.stoneSpots = [];
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = Math.random() * 92;
+    G.stoneSpots.push({
+      x: Math.cos(a) * d,
+      y: Math.sin(a) * d * 1.08,
+      r: 8 + Math.random() * 18,
+      tone: i % 2 === 0 ? '#686d7a' : '#4a4e59',
     });
   }
 }
 
-function spawnGolem(first = false) {
-  G.screen = 'play';
-  G.golem = first ? GOLEMS[0] : pickGolem();
-  G.integrity = 100;
-  G.scratches = [];
+function makeCandidateObj(outcome, idx) {
+  const radarLv = save.upgrades.radar || 1;
+  // Truthful base signal + noise that decreases with radar Lv
+  const trueBase = outcome.kind === 'crystal' ? 78 : (outcome.kind === 'stone' ? 32 : 16);
+  const spread = Math.max(6, 36 - (radarLv - 1) * 3.3);
+  const score = Math.max(1, Math.min(99, Math.round(trueBase + (Math.random() * 2 - 1) * spread)));
+
+  // Hint text (small chance of misleading bluff that decreases as radar upgrades)
+  const bluffProb = Math.max(0.04, 0.24 - (radarLv - 1) * 0.022);
+  let hintKind = outcome.kind;
+  if (Math.random() < bluffProb) {
+    const alt = ['crystal', 'stone', 'empty'].filter(k => k !== outcome.kind);
+    hintKind = alt[Math.floor(Math.random() * alt.length)];
+  }
+  const pool = HINTS[hintKind];
+  const hint = pool[Math.floor(Math.random() * pool.length)];
+
+  return {
+    slot: SLOT_NAMES[idx],
+    outcome,
+    skin: ROCK_SKINS[(idx + Math.floor(Math.random() * ROCK_SKINS.length)) % ROCK_SKINS.length],
+    hint,
+    hintKind,
+    radarScore: score,
+    bobPhase: idx * 1.7 + Math.random() * 2,
+    cells: buildPlateSet(44, 52, 0.8),
+  };
+}
+
+function generateCandidates(forcedIds = null) {
+  let outcomes;
+  if (Array.isArray(forcedIds) && forcedIds.length === 3) {
+    outcomes = forcedIds.map(id => OUTCOMES.find(o => o.id === id) || MISS_OUTCOMES[0]);
+  } else {
+    const slotA = pickCrystal();
+    const pickB = () => {
+      const r = Math.random();
+      if (r < 0.45) return MISS_OUTCOMES[0]; // stone
+      if (r < 0.80) return MISS_OUTCOMES[1]; // empty
+      return pickCrystal();
+    };
+    const pickC = () => {
+      const r = Math.random();
+      if (r < 0.35) return MISS_OUTCOMES[0]; // stone
+      if (r < 0.80) return MISS_OUTCOMES[1]; // empty
+      return pickCrystal();
+    };
+    outcomes = [slotA, pickB(), pickC()];
+    for (let i = outcomes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [outcomes[i], outcomes[j]] = [outcomes[j], outcomes[i]];
+    }
+  }
+  G.candidates = outcomes.map((o, idx) => makeCandidateObj(o, idx));
+}
+
+function startSelectRound(forcedIds = null) {
+  G.screen = 'select';
+  G.flyingShards = [];
   G.particles = [];
   G.floats = [];
-  G.finaleT = 0;
+  G.scratches = [];
+  G.shockRing = null;
   G.hitstopT = 0;
   G.shakeT = 0;
   G.flashAlpha = 0;
-  buildGolemGeometry();
-  G.weakId = Math.floor(Math.random() * G.cells.length);
-  G.weakTimer = 2.2;
+  G.finaleT = 0;
+  G.toolAnim.active = false;
+  generateCandidates(forcedIds);
   $('ovTitle').hidden = true;
   $('ovResult').hidden = true;
   $('ovShop').hidden = true;
   $('ovDex').hidden = true;
+  G.autoT = 0.55;
   syncHUD();
 }
 
-function pointInPoly(px, py, pts) {
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
-    const inter = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi + 1e-9) + xi);
-    if (inter) inside = !inside;
-  }
-  return inside;
-}
-
-function findCellAt(px, py) {
-  const gc = golemCenter();
-  const lx = px - gc.x, ly = py - gc.y;
-  for (const c of G.cells) {
-    if (pointInPoly(lx, ly, c.pts)) return c;
-  }
-  if (Math.hypot(lx / 145, ly / 162) <= 1.05) {
-    let best = null, bd = 1e9;
-    for (const c of G.cells) {
-      const d = Math.hypot(lx - c.cx, ly - c.cy);
-      if (d < bd) { bd = d; best = c; }
-    }
-    return best;
-  }
-  return null;
+function selectCandidate(idx) {
+  if (G.screen !== 'select' || !G.candidates[idx]) return;
+  const cand = G.candidates[idx];
+  G.selectedIdx = idx;
+  G.golem = cand.outcome;
+  G.skin = cand.skin;
+  G.integrity = 100;
+  G.scratches = [];
+  G.flyingShards = [];
+  G.particles = [];
+  G.floats = [];
+  G.ringPhase = 0;
+  G.ringSpeed = 2.15 + Math.min(0.65, save.excavated * 0.03);
+  G.cells = buildPlateSet(136, 152, 1.0);
+  buildInteriorDetails();
+  G.screen = 'ready';
+  SFX.pick();
+  syncHUD();
 }
 
 function addParticles(x, y, col, n = 10, spd = 150) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
-    const v = spd * (0.35 + Math.random() * 0.8);
-    G.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, col, sz: 3 + Math.random() * 4, life: 0.45 + Math.random() * 0.3, maxLife: 0.75 });
+    const v = spd * (0.35 + Math.random() * 0.85);
+    G.particles.push({
+      x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 65,
+      col, sz: 3 + Math.random() * 4.5, life: 0.5 + Math.random() * 0.4, maxLife: 0.9,
+    });
   }
 }
 
 function addFloat(x, y, text, col = '#fff') {
-  G.floats.push({ x, y, text, col, life: 0.75 });
+  G.floats.push({ x, y, text, col, life: 1.0 });
 }
 
-function hitCell(cellIdx, tx = null, ty = null) {
-  if (G.screen !== 'play' || !G.cells[cellIdx]) return;
-  const c = G.cells[cellIdx];
+function strike(timingOverride = null, tx = null, ty = null) {
+  if (G.screen !== 'ready') return;
   const gc = golemCenter();
-  const wx = gc.x + c.cx, wy = gc.y + c.cy;
-  const hx = tx ?? wx, hy = ty ?? wy;
-  G.toolAnim = { active: true, x: hx, y: hy, tool: G.tool, t: 0.22 };
+  const hx = tx ?? gc.x, hy = ty ?? gc.y;
+  G.toolAnim = { active: true, x: hx, y: hy, tool: G.tool, t: 0.28 };
 
-  // Already broken (exposed crystal!)
-  if (c.broken) {
-    if (G.tool === 'hammer') {
-      const rawScratch = Math.max(4, Math.round(14 - (save.upgrades.precision - 1) * 1.0));
-      G.integrity = Math.max(20, G.integrity - rawScratch);
-      G.scratches.push({ x: (hx - gc.x) + (Math.random() - 0.5) * 18, y: (hy - gc.y) + (Math.random() - 0.5) * 18, ang: Math.random() * Math.PI });
-      G.shakeT = 0.14;
-      SFX.crystalScratch();
-      addParticles(hx, hy, '#ffffff', 8, 120);
-      addFloat(hx, hy - 14, `結晶にキズ -${rawScratch}%`, '#ff6b98');
-      syncHUD();
-    } else {
-      SFX.chiselTap();
-      addParticles(hx, hy, G.golem.col1, 4, 70);
-    }
-    return;
-  }
+  const err = timingOverride !== null ? Math.abs(timingOverride) : Math.abs(currentRingR() - TARGET_R);
+  const tol = justTolerance();
 
-  const isWeak = c.id === G.weakId;
-  let dmg = G.tool === 'hammer' ? hammerDamage() : chiselDamage();
-  if (isWeak) dmg = Math.round(dmg * 1.75);
-
-  if (G.tool === 'hammer' && !isWeak && c.hp <= c.maxHp * 0.28 && dmg > c.hp * 2.2) {
-    const scratch = Math.max(2, Math.round(7 - (save.upgrades.precision - 1) * 0.7));
-    G.integrity = Math.max(20, G.integrity - scratch);
-    G.scratches.push({ x: c.cx, y: c.cy, ang: Math.random() * Math.PI });
-    addFloat(hx, hy + 12, `強打キズ -${scratch}%`, '#ff9bb3');
-  }
-
-  const applyBreak = target => {
-    target.hp = 0;
-    target.broken = true;
-    target.hitFlash = 0.25;
-    SFX.rockBreak();
-    SFX.crystalSparkle();
-    addParticles(gc.x + target.cx, gc.y + target.cy, G.golem.rock1, 14, 180);
-    addParticles(gc.x + target.cx, gc.y + target.cy, G.golem.col1, 10, 150);
-    G.flashAlpha = 0.22;
-  };
-
-  c.hp -= dmg;
-  c.hitFlash = 0.16;
-
-  if (G.tool === 'hammer') {
-    SFX.rockHit();
-    G.hitstopT = isWeak ? 0.055 : 0.032;
-    G.shakeT = isWeak ? 0.22 : 0.12;
+  if (err <= tol) {
+    G.integrity = 100;
   } else {
-    SFX.chiselTap();
-    G.hitstopT = 0.018;
-    G.shakeT = 0.06;
-  }
-
-  if (c.hp <= 0) {
-    applyBreak(c);
-    if (isWeak) addFloat(wx, wy - 18, 'PERFECT CRACK!!', '#ffd24c');
-    else addFloat(wx, wy - 14, 'キラーン✨', '#5ce1e6');
-  } else {
-    addParticles(hx, hy, G.golem.rock1, 7, 110);
-    if (isWeak) addFloat(hx, hy - 14, `WEAK! -${dmg}`, '#ffd24c');
-    else addFloat(hx, hy - 12, `-${dmg}`, '#fff');
-  }
-
-  // Hammer splash damage to neighbor unbroken cells
-  if (G.tool === 'hammer') {
-    const splash = Math.round(dmg * 0.42);
-    for (const nb of G.cells) {
-      if (nb.id !== c.id && !nb.broken && Math.hypot(nb.cx - c.cx, nb.cy - c.cy) < 92) {
-        nb.hp -= splash;
-        nb.hitFlash = 0.1;
-        if (nb.hp <= 0) applyBreak(nb);
+    const missRatio = (err - tol) / Math.max(12, 52 - tol);
+    const penScale = G.tool === 'hammer' ? 42 : 18;
+    const precMit = Math.max(0.45, 1 - (save.upgrades.precision - 1) * 0.05);
+    const dmgPct = Math.round(missRatio * penScale * precMit);
+    G.integrity = Math.max(35, 100 - Math.max(4, dmgPct));
+    if (G.golem.kind === 'crystal') {
+      const scCount = G.integrity < 70 ? 4 : 2;
+      for (let i = 0; i < scCount; i++) {
+        G.scratches.push({
+          x: (Math.random() - 0.5) * 140,
+          y: (Math.random() - 0.5) * 150,
+          ang: Math.random() * Math.PI,
+        });
       }
     }
   }
 
-  // Move weak spot if broken
-  const unbroken = G.cells.filter(cell => !cell.broken);
-  if (isWeak && unbroken.length > 0) {
-    G.weakId = unbroken[Math.floor(Math.random() * unbroken.length)].id;
-    G.weakTimer = 2.2;
+  // Shatter ALL 18 plates in ONE hit!
+  G.flyingShards = [];
+  for (const c of G.cells) {
+    c.broken = true;
+    c.hp = 0;
+    const ang = Math.atan2(c.cy, c.cx) + (Math.random() - 0.5) * 0.35;
+    const spd = 220 + Math.random() * 210;
+    G.flyingShards.push({
+      x: gc.x + c.cx,
+      y: gc.y + c.cy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 95,
+      rot: 0,
+      vr: (Math.random() - 0.5) * 14,
+      pts: c.pts.map(p => ({ x: p.x - c.cx, y: p.y - c.cy })),
+      col: c.ring === 0 ? G.skin.rock1 : G.skin.rock2,
+      life: 1.45,
+      maxLife: 1.45,
+    });
   }
 
-  // Check completion (<= 1 left -> auto shatter last sliver for snappy satisfaction, or 0 left)
-  if (unbroken.length <= 1) {
-    for (const rem of unbroken) applyBreak(rem);
-    startFinale();
+  // Impact juice
+  G.hitstopT = 0.085;
+  G.shakeT = 0.30;
+  G.flashAlpha = 0.55;
+  G.shockRing = { x: gc.x, y: gc.y, r: 22, life: 0.42, maxLife: 0.42 };
+  SFX.megaBreak();
+  addParticles(gc.x, gc.y, G.skin.rock1, 24, 240);
+
+  if (G.golem.kind === 'crystal') {
+    SFX.crystalSparkle();
+    SFX.complete();
+    addParticles(gc.x, gc.y, G.golem.col1, 30, 220);
+    addParticles(gc.x, gc.y, '#ffffff', 16, 180);
+    if (G.integrity === 100) addFloat(gc.x, gc.y - 68, '✨ PERFECT ONE-SHOT!!', '#ffd24c');
+    else addFloat(gc.x, gc.y - 68, `💎 結晶発掘！(${G.integrity}%)`, '#5ce1e6');
+  } else if (G.golem.kind === 'stone') {
+    SFX.missStone();
+    addParticles(gc.x, gc.y, '#888e9c', 18, 170);
+    addFloat(gc.x, gc.y - 60, '🪨 ただの石だった…！', '#c5cbd6');
+  } else {
+    SFX.missEmpty();
+    addParticles(gc.x, gc.y, '#5a6073', 14, 120);
+    addFloat(gc.x, gc.y - 60, '🕳️ 空っぽだった…！', '#9ea7c4');
   }
+
+  G.screen = 'shatter';
+  G.finaleT = 0;
   syncHUD();
 }
 
-function startFinale() {
-  G.screen = 'finale';
-  G.finaleT = 0;
-  G.flashAlpha = 0.65;
-  SFX.complete();
-  addParticles(W / 2, H * 0.52, G.golem.col1, 28, 220);
-  addParticles(W / 2, H * 0.52, '#ffffff', 16, 180);
-}
-
-function finishExcavation() {
+function finishRound() {
   G.screen = 'result';
   save.excavated++;
-  const intg = G.integrity;
-  let qual = '傷あり', qCol = '#ff7b9c', mult = 0.7;
-  if (intg >= 95) { qual = '極上 FLAWLESS'; qCol = '#ffd24c'; mult = 1.5; }
-  else if (intg >= 80) { qual = '美麗 BEAUTIFUL'; qCol = '#57e39c'; mult = 1.25; }
-  else if (intg >= 60) { qual = '良好 GOOD'; qCol = '#5ce1e6'; mult = 1.0; }
 
   const valMul = 1 + (save.upgrades.value - 1) * 0.25;
-  const reward = Math.round(G.golem.reward * mult * valMul);
+  let qual = '', qCol = '#fff', reward = 0;
+
+  if (G.golem.kind === 'crystal') {
+    save.streak++;
+    save.bestStreak = Math.max(save.bestStreak, save.streak);
+    const intg = G.integrity;
+    let mult = 0.75;
+    if (intg >= 95) { qual = '極上 FLAWLESS'; qCol = '#ffd24c'; mult = 1.5; }
+    else if (intg >= 80) { qual = '美麗 BEAUTIFUL'; qCol = '#57e39c'; mult = 1.25; }
+    else if (intg >= 60) { qual = '良好 GOOD'; qCol = '#5ce1e6'; mult = 1.0; }
+    else { qual = '傷あり SCRATCHED'; qCol = '#ff7b9c'; }
+
+    const toolMul = G.tool === 'hammer' ? 1.20 : 1.0;
+    reward = Math.round(G.golem.reward * mult * toolMul * valMul);
+    $('resTitle').textContent = '✨ 結晶発掘成功！';
+    $('resTitle').style.color = 'var(--gold)';
+    $('resQuality').textContent = `${qual}（無傷度 ${intg}%）`;
+  } else if (G.golem.kind === 'stone') {
+    save.streak = 0;
+    qual = 'ハズレ・ただの石';
+    qCol = '#b8becb';
+    reward = Math.round(G.golem.reward * valMul);
+    $('resTitle').textContent = '🪨 中身はただの石だった…！';
+    $('resTitle').style.color = '#c5cbd6';
+    $('resQuality').textContent = '石クズとして少し売れた';
+  } else {
+    save.streak = 0;
+    qual = '大ハズレ・空洞';
+    qCol = '#8a93ad';
+    reward = 0;
+    $('resTitle').textContent = '🕳️ 中身が空っぽだった…！';
+    $('resTitle').style.color = '#9ea7c4';
+    $('resQuality').textContent = 'クモの巣しか入っていなかった…';
+  }
+
   save.money += reward;
   G.lastReward = reward;
   G.lastQuality = qual;
@@ -683,23 +782,29 @@ function finishExcavation() {
   G.isNewDex = !prev;
   save.dex[G.golem.id] = {
     count: (prev ? prev.count : 0) + 1,
-    bestIntegrity: Math.max(prev ? prev.bestIntegrity : 0, intg),
+    bestIntegrity: G.golem.kind === 'crystal' ? Math.max(prev ? prev.bestIntegrity : 0, G.integrity) : 100,
   };
   storeSave();
 
-  $('resQuality').textContent = `${qual}（無傷度 ${intg}%）`;
   $('resQuality').style.color = qCol;
-  $('resMoney').textContent = `+${reward.toLocaleString()} G`;
-  $('resGrid').innerHTML = [
-    ['ゴーレム', `${G.golem.name} [${G.golem.rarity}]`],
-    ['発掘結晶', `${G.golem.crystal}${G.isNewDex ? ' 🆕初発見!' : ''}`],
-    ['品質ボーナス', `×${mult.toFixed(2)}`],
-    ['鑑定眼ボーナス', `×${valMul.toFixed(2)}`],
+  $('resMoney').textContent = reward > 0 ? `+${reward.toLocaleString()} G` : '0 G';
+
+  const othersText = G.candidates
+    .map((c, i) => i === G.selectedIdx ? null : `${c.slot}:${c.outcome.kind === 'crystal' ? '💎' + c.outcome.crystal : (c.outcome.kind === 'stone' ? '🪨ただの石' : '🕳️空っぽ')}`)
+    .filter(Boolean)
+    .join(' ／ ');
+
+  const rows = [
+    ['選んだゴーレム', `${SLOT_NAMES[G.selectedIdx]}・${G.golem.name} [${G.golem.rarity}]`],
+    ['中身', `${G.golem.crystal}${G.isNewDex ? ' 🆕初登録!' : ''}`],
+    ['他の2体の中身', othersText],
+    ['連続当たり', `${save.streak}連勝（最高 ${save.bestStreak}連）`],
     ['現在の所持金', `${save.money.toLocaleString()} G`],
-  ].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+  ];
+  $('resGrid').innerHTML = rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
 
   $('ovResult').hidden = false;
-  G.autoT = 1.6;
+  G.autoT = 1.15;
   syncHUD();
 }
 
@@ -737,16 +842,25 @@ function renderShop() {
 
 function renderDex() {
   const found = Object.keys(save.dex).length;
-  $('dexTotal').textContent = `${found}/${GOLEMS.length}`;
+  $('dexTotal').textContent = `${found}/${OUTCOMES.length}`;
   const list = $('dexList'); list.innerHTML = '';
-  for (const g of GOLEMS) {
+  for (const g of OUTCOMES) {
     const rec = save.dex[g.id];
     const row = document.createElement('div');
     row.className = 'dex-item' + (rec ? '' : ' locked');
-    const sw = `<div class="dex-swatch" style="background:linear-gradient(135deg,${g.col1},${g.col2})">${rec ? '💎' : '❓'}</div>`;
+    const icon = g.kind === 'crystal' ? '💎' : (g.kind === 'stone' ? '🪨' : '🕳️');
+    const sw = `<div class="dex-swatch" style="background:linear-gradient(135deg,${g.col1},${g.col2})">${rec ? icon : '❓'}</div>`;
+    let sub = '';
+    if (rec) {
+      sub = g.kind === 'crystal'
+        ? `${g.name} ・ 発掘 ${rec.count}回 ・ 最高無傷 ${rec.bestIntegrity}%`
+        : `${g.name} ・ 遭遇 ${rec.count}回`;
+    } else {
+      sub = 'まだ確認されていないゴーレム';
+    }
     const info = rec
-      ? `<div class="info"><b>[${g.rarity}] ${g.crystal}</b><small>${g.name} ・ 発掘 ${rec.count}回 ・ 最高無傷 ${rec.bestIntegrity}%</small></div>`
-      : `<div class="info"><b>[${g.rarity}] ？？？</b><small>まだ発掘されていないゴーレム</small></div>`;
+      ? `<div class="info"><b>[${g.rarity}] ${g.crystal}</b><small>${sub}</small></div>`
+      : `<div class="info"><b>[${g.rarity}] ？？？</b><small>${sub}</small></div>`;
     row.innerHTML = sw + info;
     list.appendChild(row);
   }
@@ -754,10 +868,33 @@ function renderDex() {
 
 /* ===================== Step & Auto Mode ===================== */
 function stepAuto(dt) {
+  if (G.screen === 'select') {
+    G.autoT -= dt;
+    if (G.autoT <= 0) {
+      let bestIdx = 0, bestScore = -1e9;
+      const radarLv = save.upgrades.radar || 1;
+      for (let i = 0; i < G.candidates.length; i++) {
+        const c = G.candidates[i];
+        const hintBonus = c.hintKind === 'crystal' ? 18 : (c.hintKind === 'stone' ? -5 : -14);
+        const s = (radarLv >= 2 ? c.radarScore : 50) + hintBonus;
+        if (s > bestScore) { bestScore = s; bestIdx = i; }
+      }
+      selectCandidate(bestIdx);
+    }
+    return;
+  }
+
+  if (G.screen === 'ready') {
+    setTool('hammer');
+    if (Math.abs(currentRingR() - TARGET_R) <= 4.5) {
+      strike();
+    }
+    return;
+  }
+
   if (G.screen === 'result') {
     G.autoT -= dt;
     if (G.autoT <= 0) {
-      // Auto buy cheapest affordable upgrade
       let bought = true;
       while (bought) {
         bought = false;
@@ -770,261 +907,411 @@ function stepAuto(dt) {
         }
         if (bestKey) bought = buyUpgrade(bestKey);
       }
-      spawnGolem(false);
+      startSelectRound();
     }
-    return;
   }
-
-  if (G.screen !== 'play') return;
-  G.autoT -= dt;
-  if (G.autoT > 0) return;
-  G.autoT = 0.14;
-
-  const unbroken = G.cells.filter(c => !c.broken);
-  if (!unbroken.length) return;
-
-  // Prefer weak spot if unbroken, else thickest cell
-  let tgt = unbroken.find(c => c.id === G.weakId);
-  if (!tgt) {
-    tgt = unbroken.reduce((a, b) => (b.hp > a.hp ? b : a), unbroken[0]);
-  }
-
-  // Choose Hammer on thick armor (safe from overkill scratch), switch to Chisel on thin rock for 100% FLAWLESS!
-  const hDmg = hammerDamage() * (tgt.id === G.weakId ? 1.75 : 1);
-  if (tgt.hp > tgt.maxHp * 0.28 || tgt.id === G.weakId || hDmg <= tgt.hp * 2.0) {
-    setTool('hammer');
-  } else {
-    setTool('chisel');
-  }
-  hitCell(tgt.id);
 }
 
 function stepGame(dt) {
   for (let i = G.particles.length - 1; i >= 0; i--) {
     const p = G.particles[i];
-    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 360 * dt; p.life -= dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 380 * dt; p.life -= dt;
     if (p.life <= 0) G.particles.splice(i, 1);
+  }
+  for (let i = G.flyingShards.length - 1; i >= 0; i--) {
+    const s = G.flyingShards[i];
+    s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 560 * dt; s.rot += s.vr * dt; s.life -= dt;
+    if (s.life <= 0) G.flyingShards.splice(i, 1);
   }
   for (let i = G.floats.length - 1; i >= 0; i--) {
     const f = G.floats[i];
-    f.y -= 32 * dt; f.life -= dt;
+    f.y -= 28 * dt; f.life -= dt;
     if (f.life <= 0) G.floats.splice(i, 1);
   }
-  for (const c of G.cells) if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - dt);
+  if (G.shockRing) {
+    G.shockRing.r += 420 * dt;
+    G.shockRing.life -= dt;
+    if (G.shockRing.life <= 0) G.shockRing = null;
+  }
   if (G.toolAnim.active) { G.toolAnim.t -= dt; if (G.toolAnim.t <= 0) G.toolAnim.active = false; }
-  if (G.flashAlpha > 0) G.flashAlpha = Math.max(0, G.flashAlpha - dt * 1.8);
+  if (G.flashAlpha > 0) G.flashAlpha = Math.max(0, G.flashAlpha - dt * 1.9);
   if (G.shakeT > 0) G.shakeT = Math.max(0, G.shakeT - dt);
-  if (G.swipe.cd > 0) G.swipe.cd = Math.max(0, G.swipe.cd - dt);
 
   if (G.hitstopT > 0) {
     G.hitstopT = Math.max(0, G.hitstopT - dt);
     return;
   }
 
-  if (G.screen === 'finale') {
-    G.finaleT += dt;
-    if (Math.random() < 0.45) {
-      addParticles(W / 2 + (Math.random() - 0.5) * 160, H * 0.52 + (Math.random() - 0.5) * 160, G.golem.col1, 2, 110);
-    }
-    if (G.finaleT >= 1.35) finishExcavation();
-    return;
+  if (G.screen === 'ready') {
+    G.ringPhase = (G.ringPhase + dt * G.ringSpeed) % 2;
   }
 
-  if (G.screen === 'play') {
-    G.weakTimer -= dt;
-    if (G.weakTimer <= 0) {
-      const unbroken = G.cells.filter(c => !c.broken);
-      if (unbroken.length > 0) G.weakId = unbroken[Math.floor(Math.random() * unbroken.length)].id;
-      G.weakTimer = 2.2;
+  if (G.screen === 'shatter') {
+    G.finaleT += dt;
+    if (G.golem.kind === 'crystal' && Math.random() < 0.45) {
+      addParticles(W / 2 + (Math.random() - 0.5) * 160, H * 0.50 + (Math.random() - 0.5) * 160, G.golem.col1, 2, 110);
     }
+    if (G.finaleT >= 1.45) finishRound();
+    return;
   }
 
   if (G.auto) stepAuto(dt);
 }
 
 /* ===================== Rendering ===================== */
-function render() {
-  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-  const t = performance.now() / 1000;
-
-  // Cave cavern background
-  const bg = ctx.createRadialGradient(W / 2, H * 0.48, 30, W / 2, H * 0.5, H * 0.72);
-  bg.addColorStop(0, '#22263b');
-  bg.addColorStop(1, '#090b12');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
-  // Subtle background cavern crystals
-  ctx.fillStyle = 'rgba(255,255,255,0.03)';
-  for (let i = 0; i < 6; i++) {
-    const x = i * 74 + 12;
-    ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 22, H - 55 - (i % 3) * 20); ctx.lineTo(x + 48, H); ctx.fill();
-  }
-
-  // Golem Header Tag on canvas
-  const gData = G.golem;
-  ctx.fillStyle = 'rgba(15,17,28,0.8)';
-  ctx.fillRect(14, 10, W - 28, 34);
-  ctx.strokeStyle = '#394161'; ctx.lineWidth = 1.5; ctx.strokeRect(14, 10, W - 28, 34);
-  ctx.font = '900 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = gData.col1;
-  ctx.fillText(`[${gData.rarity}] ${gData.name}`, 24, 32);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#9ea7c4'; ctx.font = '800 11px sans-serif';
-  ctx.fillText(`硬度 ×${gData.hard.toFixed(1)}`, W - 24, 32);
-
-  // Camera shake
-  const sx = G.shakeT > 0 ? Math.sin(t * 90) * 5 : 0;
-  const sy = G.shakeT > 0 ? Math.cos(t * 78) * 4 : 0;
-  ctx.save();
-  ctx.translate(sx, sy);
-
-  const cx = W / 2, cy = H * 0.52;
-  const rx = 136, ry = 152;
-
-  // Rock golem arms / shoulders silhouette
-  ctx.fillStyle = gData.rock2;
-  ctx.beginPath(); ctx.ellipse(cx - rx - 14, cy + 28, 28, 56, 0.25, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(cx + rx + 14, cy + 28, 28, 56, -0.25, 0, Math.PI * 2); ctx.fill();
-
-  // Inner Geode Cavity (dark base + glowing radial crystals)
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rx * 0.90, ry * 0.90, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#0e0a1c';
-  ctx.fill();
-  ctx.clip();
-
-  const innerGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, rx * 0.92);
-  innerGlow.addColorStop(0, gData.col1);
-  innerGlow.addColorStop(0.55, gData.col2);
-  innerGlow.addColorStop(1, '#0c0818');
-  ctx.globalAlpha = G.screen === 'finale' ? 0.95 : 0.42;
-  ctx.fillStyle = innerGlow;
-  ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
-  ctx.globalAlpha = 1;
-
-  // Draw crystal shards inside cavity (local coords)
-  for (const sh of G.crystals) {
-    ctx.save();
-    ctx.translate(sh.x, sh.y);
-    ctx.rotate(sh.ang);
-    const pulse = 0.78 + 0.22 * Math.sin(t * 4 + sh.phase);
-    const gr = ctx.createLinearGradient(0, 0, sh.len, 0);
-    gr.addColorStop(0, gData.col2);
-    gr.addColorStop(1, gData.col1);
-    ctx.fillStyle = gr;
-    ctx.beginPath();
-    ctx.moveTo(0, -sh.w * 0.5);
-    ctx.lineTo(sh.len * 0.72, -sh.w * 0.42);
-    ctx.lineTo(sh.len, 0);
-    ctx.lineTo(sh.len * 0.72, sh.w * 0.42);
-    ctx.lineTo(0, sh.w * 0.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = `rgba(255,255,255,${0.38 * pulse})`;
-    ctx.beginPath();
-    ctx.moveTo(2, -sh.w * 0.42);
-    ctx.lineTo(sh.len * 0.72, -sh.w * 0.36);
-    ctx.lineTo(sh.len, 0);
-    ctx.lineTo(2, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Scratches on crystals if damaged (local coords)
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 2;
-  for (const sc of G.scratches) {
-    ctx.save();
-    ctx.translate(sc.x, sc.y); ctx.rotate(sc.ang);
-    ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.stroke();
-    ctx.restore();
-  }
-  ctx.restore();
-
-  // Unbroken Outer Rock Armor Plates (translated to golem center)
-  ctx.save();
-  ctx.translate(cx, cy);
-  for (const c of G.cells) {
+function drawArmorPlates(cells, skin, lw = 2.4) {
+  for (const c of cells) {
     if (c.broken) continue;
     ctx.beginPath();
     ctx.moveTo(c.pts[0].x, c.pts[0].y);
     for (let i = 1; i < c.pts.length; i++) ctx.lineTo(c.pts[i].x, c.pts[i].y);
     ctx.closePath();
-
-    ctx.fillStyle = c.hitFlash > 0 ? '#9aa2bd' : (c.ring === 0 ? gData.rock1 : gData.rock2);
+    ctx.fillStyle = c.ring === 0 ? skin.rock1 : skin.rock2;
     ctx.fill();
     ctx.strokeStyle = '#181a24';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = lw;
     ctx.stroke();
-
     ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.9;
     ctx.stroke();
+  }
+}
 
-    const dmgRatio = 1 - c.hp / c.maxHp;
-    if (dmgRatio > 0.05) {
-      ctx.strokeStyle = '#101218';
-      ctx.lineWidth = 1.8;
-      const lines = Math.ceil(dmgRatio * 5);
-      for (let k = 0; k < lines; k++) {
-        const ang = c.crackSeed + k * 1.45;
-        ctx.beginPath();
-        ctx.moveTo(c.cx, c.cy);
-        ctx.lineTo(c.cx + Math.cos(ang) * 18, c.cy + Math.sin(ang) * 18);
-        ctx.lineTo(c.cx + Math.cos(ang + 0.45) * 28, c.cy + Math.sin(ang + 0.45) * 28);
-        ctx.stroke();
+function drawInterior(cx, cy, rx, ry, t) {
+  const gData = G.golem;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx * 0.90, ry * 0.90, 0, 0, Math.PI * 2);
+  ctx.fillStyle = gData.kind === 'stone' ? '#585c67' : '#090a10';
+  ctx.fill();
+  ctx.clip();
+
+  if (gData.kind === 'crystal') {
+    const innerGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, rx * 0.92);
+    innerGlow.addColorStop(0, gData.col1);
+    innerGlow.addColorStop(0.55, gData.col2);
+    innerGlow.addColorStop(1, '#0c0818');
+    ctx.globalAlpha = G.screen === 'shatter' || G.screen === 'result' ? 0.95 : 0.45;
+    ctx.fillStyle = innerGlow;
+    ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+    ctx.globalAlpha = 1;
+
+    for (const sh of G.crystals) {
+      ctx.save();
+      ctx.translate(sh.x, sh.y);
+      ctx.rotate(sh.ang);
+      const pulse = 0.78 + 0.22 * Math.sin(t * 4 + sh.phase);
+      const gr = ctx.createLinearGradient(0, 0, sh.len, 0);
+      gr.addColorStop(0, gData.col2);
+      gr.addColorStop(1, gData.col1);
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.moveTo(0, -sh.w * 0.5);
+      ctx.lineTo(sh.len * 0.72, -sh.w * 0.42);
+      ctx.lineTo(sh.len, 0);
+      ctx.lineTo(sh.len * 0.72, sh.w * 0.42);
+      ctx.lineTo(0, sh.w * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${0.38 * pulse})`;
+      ctx.beginPath();
+      ctx.moveTo(2, -sh.w * 0.42);
+      ctx.lineTo(sh.len * 0.72, -sh.w * 0.36);
+      ctx.lineTo(sh.len, 0);
+      ctx.lineTo(2, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+    ctx.lineWidth = 2.2;
+    for (const sc of G.scratches) {
+      ctx.save();
+      ctx.translate(sc.x, sc.y); ctx.rotate(sc.ang);
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
+      ctx.restore();
+    }
+  } else if (gData.kind === 'stone') {
+    // Plain matte rock cross-section
+    const sg = ctx.createRadialGradient(-20, -25, 10, 0, 0, rx);
+    sg.addColorStop(0, '#808592');
+    sg.addColorStop(0.6, '#5c606c');
+    sg.addColorStop(1, '#3d404a');
+    ctx.fillStyle = sg;
+    ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+
+    // Rock strata lines
+    ctx.strokeStyle = '#333640';
+    ctx.lineWidth = 2.5;
+    for (let y = -95; y <= 95; y += 36) {
+      ctx.beginPath();
+      ctx.moveTo(-rx, y);
+      ctx.lineTo(-40, y + 10);
+      ctx.lineTo(35, y - 6);
+      ctx.lineTo(rx, y + 8);
+      ctx.stroke();
+    }
+    for (const sp of G.stoneSpots) {
+      ctx.fillStyle = sp.tone;
+      ctx.beginPath(); ctx.ellipse(sp.x, sp.y, sp.r, sp.r * 0.65, 0.3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(235,238,245,0.85)';
+    ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🪨 ただの石…', 0, 6);
+  } else {
+    // Hollow empty void + cobweb + dust
+    const eg = ctx.createRadialGradient(0, 0, 18, 0, 0, rx * 0.92);
+    eg.addColorStop(0, '#07080d');
+    eg.addColorStop(0.8, '#131621');
+    eg.addColorStop(1, '#262b3b');
+    ctx.fillStyle = eg;
+    ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+
+    // Vector cobweb in upper-left corner of cavity
+    const wx = -rx * 0.72, wy = -ry * 0.68;
+    ctx.strokeStyle = 'rgba(220,226,245,0.42)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i <= 5; i++) {
+      const a = 0.05 + i * 0.28;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * 95, wy + Math.sin(a) * 95); ctx.stroke();
+    }
+    for (const r of [24, 46, 68, 88]) {
+      ctx.beginPath();
+      for (let i = 0; i <= 5; i++) {
+        const a = 0.05 + i * 0.28;
+        const px = wx + Math.cos(a) * r, py = wy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
+      ctx.stroke();
     }
 
-    if (c.id === G.weakId && G.screen === 'play') {
-      const pulse = 0.65 + 0.35 * Math.sin(t * 9);
-      ctx.strokeStyle = `rgba(255,210,76,${pulse})`;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(c.cx, c.cy, 11 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = `rgba(255,210,76,${pulse})`;
-      ctx.beginPath(); ctx.arc(c.cx, c.cy, 4, 0, Math.PI * 2); ctx.fill();
+    // Gentle breeze lines
+    ctx.strokeStyle = 'rgba(160,175,210,0.35)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 3; i++) {
+      const oy = -18 + i * 26;
+      const shift = ((t * 45 + i * 35) % 80) - 40;
+      ctx.beginPath();
+      ctx.moveTo(-45 + shift, oy);
+      ctx.quadraticCurveTo(shift, oy - 6, 45 + shift, oy);
+      ctx.stroke();
     }
+
+    ctx.fillStyle = 'rgba(180,190,218,0.88)';
+    ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🕳️ 空っぽ…', 0, 12);
   }
   ctx.restore();
+}
 
-  // Glowing Golem Rune Eyes (drawn on top if upper cells still intact, or glowing spirit eyes)
-  if (G.screen === 'play') {
+function drawSelectScene(t) {
+  // Top banner
+  ctx.fillStyle = 'rgba(15,17,28,0.86)';
+  ctx.fillRect(14, 12, W - 28, 44);
+  ctx.strokeStyle = '#ffd24c'; ctx.lineWidth = 1.5; ctx.strokeRect(14, 12, W - 28, 44);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd24c'; ctx.font = '900 14px sans-serif';
+  ctx.fillText('🪨 3体のゴーレムから1体を選べ！', W / 2, 32);
+  ctx.fillStyle = '#aeb7d4'; ctx.font = '700 10.5px sans-serif';
+  ctx.fillText('どれが結晶？ どれが石や空っぽ？ タップして選ぼう', W / 2, 49);
+
+  const radarLv = save.upgrades.radar || 1;
+  const xs = [72, 200, 328];
+  const gy = H * 0.42;
+
+  G.candidates.forEach((cand, idx) => {
+    const x = xs[idx];
+    const bob = Math.sin(t * 2.4 + cand.bobPhase) * 3.5;
+    const cy = gy + bob;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath(); ctx.ellipse(x, gy + 66, 42, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Mini rock arms
+    ctx.fillStyle = cand.skin.rock2;
+    ctx.beginPath(); ctx.ellipse(x - 49, cy + 10, 10, 20, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 49, cy + 10, 10, 20, -0.25, 0, Math.PI * 2); ctx.fill();
+
+    // Mini armor body
+    ctx.save();
+    ctx.translate(x, cy);
+    drawArmorPlates(cand.cells, cand.skin, 1.5);
+    ctx.restore();
+
+    // Mini glowing eyes
+    for (const ex of [x - 14, x + 14]) {
+      ctx.fillStyle = cand.skin.eye;
+      ctx.shadowColor = cand.skin.eye; ctx.shadowBlur = 7;
+      ctx.beginPath(); ctx.ellipse(ex, cy - 18, 4.8, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Slot badge above golem
+    ctx.fillStyle = '#252b3f';
+    ctx.strokeStyle = '#ffd24c'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(x - 18, gy - 84, 36, 20, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd24c'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(cand.slot, x, gy - 70);
+
+    // Info card below golem
+    const cw = 114, ch = 108, cx0 = x - cw / 2, cy0 = H * 0.61;
+    ctx.fillStyle = 'rgba(20,24,38,0.92)';
+    ctx.strokeStyle = '#394161'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#5ce1e6'; ctx.font = '800 10.5px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('鑑定メモ', x, cy0 + 18);
+    ctx.fillStyle = '#f2f4ff'; ctx.font = '800 11px sans-serif';
+    ctx.fillText(cand.hint, x, cy0 + 35, cw - 8);
+
+    if (radarLv >= 2) {
+      ctx.fillStyle = '#ffd24c'; ctx.font = '900 11px sans-serif';
+      ctx.fillText(`反応 ${cand.radarScore}%`, x, cy0 + 55);
+      ctx.fillStyle = '#111524';
+      ctx.fillRect(cx0 + 10, cy0 + 61, cw - 20, 6);
+      ctx.fillStyle = cand.radarScore >= 60 ? '#57e39c' : (cand.radarScore >= 35 ? '#ffd24c' : '#ff6b98');
+      ctx.fillRect(cx0 + 10, cy0 + 61, ((cw - 20) * cand.radarScore) / 100, 6);
+    } else {
+      ctx.fillStyle = '#7f89aa'; ctx.font = '700 9.5px sans-serif';
+      ctx.fillText('センサーLv2解放', x, cy0 + 61);
+    }
+
+    // Tap CTA pill
+    ctx.fillStyle = '#eba820';
+    ctx.beginPath(); ctx.roundRect(x - 38, cy0 + 76, 76, 22, 11); ctx.fill();
+    ctx.fillStyle = '#1f1604'; ctx.font = '900 11.5px sans-serif';
+    ctx.fillText('これを選ぶ', x, cy0 + 91);
+  });
+}
+
+function drawBattleScene(t) {
+  const gData = G.golem;
+  const skin = G.skin;
+
+  // Header Banner
+  ctx.fillStyle = 'rgba(15,17,28,0.86)';
+  ctx.fillRect(14, 10, W - 28, 38);
+  ctx.strokeStyle = '#394161'; ctx.lineWidth = 1.5; ctx.strokeRect(14, 10, W - 28, 38);
+  ctx.textAlign = 'center';
+  if (G.screen === 'ready') {
+    ctx.fillStyle = '#ffd24c'; ctx.font = '900 13px sans-serif';
+    ctx.fillText('💥 タップ or スワイプで一発全破砕！', W / 2, 27);
+    ctx.fillStyle = '#9ea7c4'; ctx.font = '700 10.5px sans-serif';
+    ctx.fillText('金の輪に合わせると無傷100%！', W / 2, 42);
+  } else {
+    ctx.fillStyle = gData.col1; ctx.font = '900 13.5px sans-serif';
+    ctx.fillText(`[${gData.rarity}] ${gData.name}`, W / 2, 34);
+  }
+
+  // Camera shake
+  const sx = G.shakeT > 0 ? Math.sin(t * 95) * 7 : 0;
+  const sy = G.shakeT > 0 ? Math.cos(t * 82) * 6 : 0;
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  const gc = golemCenter();
+  const cx = gc.x, cy = gc.y;
+  const rx = 136, ry = 152;
+
+  // Rock golem arms
+  ctx.fillStyle = skin.rock2;
+  ctx.beginPath(); ctx.ellipse(cx - rx - 14, cy + 28, 28, 56, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx + rx + 14, cy + 28, 28, 56, -0.25, 0, Math.PI * 2); ctx.fill();
+
+  // Inner cavity (visible once shattered!)
+  drawInterior(cx, cy, rx, ry, t);
+
+  // Ready state: intact 18 plates + eyes + one-shot timing ring
+  if (G.screen === 'ready') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    drawArmorPlates(G.cells, skin, 2.4);
+    ctx.restore();
+
     const eyeY = cy - ry * 0.35;
     for (const ex of [cx - 38, cx + 38]) {
-      ctx.fillStyle = gData.eye;
-      ctx.shadowColor = gData.eye; ctx.shadowBlur = 10;
-      const h = G.shakeT > 0 ? 4 : 10;
-      ctx.beginPath(); ctx.ellipse(ex, eyeY, 12, h, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = skin.eye;
+      ctx.shadowColor = skin.eye; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.ellipse(ex, eyeY, 12, 9, 0, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
+    }
+
+    // Timing Target Ring
+    const rNow = currentRingR();
+    const tol = justTolerance();
+    const inJust = Math.abs(rNow - TARGET_R) <= tol;
+
+    // Tolerance band
+    ctx.strokeStyle = 'rgba(255,210,76,0.22)';
+    ctx.lineWidth = tol * 2;
+    ctx.beginPath(); ctx.arc(cx, cy + 10, TARGET_R, 0, Math.PI * 2); ctx.stroke();
+
+    // Target circle
+    ctx.strokeStyle = '#ffd24c';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy + 10, TARGET_R, 0, Math.PI * 2); ctx.stroke();
+
+    // Moving pulse ring
+    ctx.strokeStyle = inJust ? '#57e39c' : '#5ce1e6';
+    ctx.lineWidth = inJust ? 5 : 3.5;
+    ctx.beginPath(); ctx.arc(cx, cy + 10, rNow, 0, Math.PI * 2); ctx.stroke();
+
+    if (inJust) {
+      ctx.fillStyle = '#57e39c'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('JUST!! 今だ！', cx, cy + 10 + 4);
     }
   }
 
-  // Finale rays!
-  if (G.screen === 'finale') {
-    const pr = G.finaleT / 1.35;
+  // Finale rays on crystal reveal
+  if (G.screen === 'shatter' && gData.kind === 'crystal') {
+    const pr = Math.min(1, G.finaleT / 1.45);
     ctx.save();
     ctx.translate(cx, cy);
     for (let i = 0; i < 12; i++) {
       ctx.rotate(Math.PI / 6);
-      ctx.fillStyle = `rgba(255,255,220,${(1 - pr) * 0.35})`;
+      ctx.fillStyle = `rgba(255,255,220,${(1 - pr) * 0.36})`;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -260 * pr); ctx.lineTo(14, -260 * pr); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
   }
 
+  // Flying exploded rock armor shards (all 18!)
+  for (const s of G.flyingShards) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, s.life / 0.55));
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.rot);
+    ctx.beginPath();
+    ctx.moveTo(s.pts[0].x, s.pts[0].y);
+    for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i].x, s.pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = s.col;
+    ctx.fill();
+    ctx.strokeStyle = '#181a24';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+
+  if (G.shockRing) {
+    ctx.strokeStyle = `rgba(255,230,130,${G.shockRing.life / G.shockRing.maxLife})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(G.shockRing.x, G.shockRing.y, G.shockRing.r, 0, Math.PI * 2); ctx.stroke();
+  }
+
   // Tool strike visual
   if (G.toolAnim.active) {
-    const p = G.toolAnim.t / 0.22;
+    const p = G.toolAnim.t / 0.28;
     ctx.save();
     ctx.translate(G.toolAnim.x, G.toolAnim.y);
-    ctx.rotate(-0.6 + (1 - p) * 0.8);
-    ctx.font = '28px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.toolAnim.tool === 'hammer' ? '🔨' : '🪡', 10, -8);
+    ctx.rotate(-0.7 + (1 - p) * 0.9);
+    ctx.font = '34px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(G.toolAnim.tool === 'hammer' ? '🔨' : '🪡', 12, -10);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,' + p + ')';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(G.toolAnim.x, G.toolAnim.y, (1 - p) * 28, 0, Math.PI * 2); ctx.stroke();
   }
 
   // Particles & Floating Texts
@@ -1034,10 +1321,10 @@ function render() {
     ctx.fillRect(pt.x - pt.sz / 2, pt.y - pt.sz / 2, pt.sz, pt.sz);
   }
   ctx.globalAlpha = 1;
-  ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+  ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
   for (const f of G.floats) {
-    ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
-    ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5; ctx.strokeText(f.text, f.x, f.y);
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.5));
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y);
     ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y);
   }
   ctx.globalAlpha = 1;
@@ -1050,17 +1337,34 @@ function render() {
   ctx.restore();
 }
 
+function render() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const t = performance.now() / 1000;
+
+  const bg = ctx.createRadialGradient(W / 2, H * 0.48, 30, W / 2, H * 0.5, H * 0.72);
+  bg.addColorStop(0, '#22263b');
+  bg.addColorStop(1, '#090b12');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let i = 0; i < 6; i++) {
+    const x = i * 74 + 12;
+    ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 22, H - 55 - (i % 3) * 20); ctx.lineTo(x + 48, H); ctx.fill();
+  }
+
+  if (G.screen === 'select') drawSelectScene(t);
+  else drawBattleScene(t);
+}
+
 /* ===================== HUD & Inputs ===================== */
 function syncHUD() {
   $('hudMoney').textContent = `${save.money.toLocaleString()} G`;
-  const broken = G.cells.filter(c => c.broken).length;
-  const pct = G.cells.length ? Math.round((broken / G.cells.length) * 100) : 0;
-  $('hudBroken').textContent = `${pct}%`;
-  $('hudInt').textContent = `${G.integrity}%`;
+  $('hudCount').textContent = `${save.excavated}体`;
+  $('hudStreak').textContent = `${save.streak}連`;
   const dexCnt = Object.keys(save.dex).length;
-  $('hudDex').textContent = `${dexCnt} / ${GOLEMS.length}`;
+  $('hudDex').textContent = `${dexCnt} / ${OUTCOMES.length}`;
   $('shopBadge').textContent = `${save.money.toLocaleString()}G`;
-  $('dexBadge').textContent = `${dexCnt}/${GOLEMS.length}`;
+  $('dexBadge').textContent = `${dexCnt}/${OUTCOMES.length}`;
 }
 
 function setTool(t) {
@@ -1072,8 +1376,8 @@ function setTool(t) {
 function setAuto(on) {
   G.auto = !!on;
   $('btnAuto').setAttribute('aria-pressed', String(G.auto));
-  G.autoT = 0.2;
-  if (G.auto && G.screen === 'title') spawnGolem(true);
+  G.autoT = 0.25;
+  if (G.auto && G.screen === 'title') startSelectRound();
 }
 
 function syncSndBtn() {
@@ -1089,13 +1393,13 @@ function canvasPoint(e) {
   };
 }
 
-$('btnStart').onclick = () => { ensureAudio(); spawnGolem(true); };
+$('btnStart').onclick = () => { ensureAudio(); startSelectRound(); };
 $('btnAutoStart').onclick = () => { ensureAudio(); setAuto(true); };
 $('btnAuto').onclick = () => { ensureAudio(); setAuto(!G.auto); };
-$('btnSnd').onclick = () => { save.snd = save.snd ? 0 : 1; storeSave(); syncSndBtn(); if (save.snd) SFX.chiselTap(); };
+$('btnSnd').onclick = () => { save.snd = save.snd ? 0 : 1; storeSave(); syncSndBtn(); if (save.snd) SFX.pick(); };
 $('btnHammer').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); setTool('hammer'); };
 $('btnChisel').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); setTool('chisel'); };
-$('btnNextGolem').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); spawnGolem(false); };
+$('btnNextGolem').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); startSelectRound(); };
 $('btnOpenShopRes').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); renderShop(); $('ovShop').hidden = false; };
 $('btnShop').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); renderShop(); $('ovShop').hidden = false; };
 $('btnShopClose').onclick = () => { $('ovShop').hidden = true; };
@@ -1106,24 +1410,25 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   ensureAudio();
   if (G.auto) setAuto(false);
-  if (G.screen !== 'play') return;
   const pt = canvasPoint(e);
-  const c = findCellAt(pt.x, pt.y);
-  G.swipe = { active: true, pointerId: e.pointerId, lastCellId: c ? c.id : -1, cd: 0.1 };
-  if (c) hitCell(c.id, pt.x, pt.y);
-  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  if (G.screen === 'select') {
+    const idx = pt.x < W / 3 ? 0 : (pt.x < (2 * W) / 3 ? 1 : 2);
+    selectCandidate(idx);
+    return;
+  }
+  if (G.screen === 'ready') {
+    G.swipe = { active: true, pointerId: e.pointerId, triggered: true };
+    strike(null, pt.x, pt.y);
+  }
 });
 
 cv.addEventListener('pointermove', e => {
-  if (!G.swipe.active || e.pointerId !== G.swipe.pointerId || G.screen !== 'play') return;
+  if (!G.swipe.active || e.pointerId !== G.swipe.pointerId) return;
   e.preventDefault();
-  if (G.swipe.cd > 0) return;
-  const pt = canvasPoint(e);
-  const c = findCellAt(pt.x, pt.y);
-  if (c && c.id !== G.swipe.lastCellId) {
-    G.swipe.lastCellId = c.id;
-    G.swipe.cd = 0.09;
-    hitCell(c.id, pt.x, pt.y);
+  if (G.screen === 'ready' && !G.swipe.triggered) {
+    G.swipe.triggered = true;
+    const pt = canvasPoint(e);
+    strike(null, pt.x, pt.y);
   }
 });
 
@@ -1138,45 +1443,58 @@ cv.addEventListener('pointercancel', endSwipe);
 
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyO') { ensureAudio(); setAuto(!G.auto); return; }
+  if (G.screen === 'select') {
+    if (e.code === 'Digit1') { selectCandidate(0); return; }
+    if (e.code === 'Digit2') { selectCandidate(1); return; }
+    if (e.code === 'Digit3') { selectCandidate(2); return; }
+  }
   if (e.code === 'Digit1') { if (G.auto) setAuto(false); setTool('hammer'); }
   if (e.code === 'Digit2') { if (G.auto) setAuto(false); setTool('chisel'); }
   if (e.code === 'Enter' || e.code === 'Space') {
-    if (G.screen === 'title') { e.preventDefault(); spawnGolem(true); }
-    else if (G.screen === 'result') { e.preventDefault(); spawnGolem(false); }
+    if (G.screen === 'title') { e.preventDefault(); startSelectRound(); }
+    else if (G.screen === 'ready') { e.preventDefault(); strike(); }
+    else if (G.screen === 'result') { e.preventDefault(); startSelectRound(); }
   }
 });
 
 /* ===================== Test Hook ===================== */
 window.__golem = {
   state() {
-    const brokenCells = G.cells.filter(c => c.broken).length;
     return {
       screen: G.screen,
       auto: G.auto,
       tool: G.tool,
       money: save.money,
       excavated: save.excavated,
+      streak: save.streak,
+      bestStreak: save.bestStreak,
       dexCount: Object.keys(save.dex).length,
+      selectedIdx: G.selectedIdx,
       golemId: G.golem.id,
+      golemKind: G.golem.kind,
       rarity: G.golem.rarity,
-      brokenCells,
+      brokenCells: G.cells.filter(c => c.broken).length,
       totalCells: G.cells.length,
+      flyingShards: G.flyingShards.length,
       integrity: G.integrity,
+      ringR: currentRingR(),
+      candidates: G.candidates.map(c => ({ slot: c.slot, id: c.outcome.id, kind: c.outcome.kind, hint: c.hint, radarScore: c.radarScore })),
       upgrades: { ...save.upgrades },
       lastReward: G.lastReward,
       lastQuality: G.lastQuality,
-      cells: G.cells.map(c => ({ id: c.id, hp: c.hp, broken: c.broken })),
     };
   },
   step(dt = 1 / 60) { stepGame(dt); return this.state(); },
   setAuto,
-  start() { spawnGolem(true); return this.state(); },
+  start() { startSelectRound(); return this.state(); },
+  selectCandidate(idx) { selectCandidate(idx); return this.state(); },
+  strike(timingOverride = null) { strike(timingOverride); return this.state(); },
   setTool,
-  hitCell,
   upgrade: buyUpgrade,
-  nextGolem() { spawnGolem(false); return this.state(); },
+  nextRound() { startSelectRound(); return this.state(); },
+  forceCandidates(ids) { startSelectRound(ids); return this.state(); },
   resetSave() {
-    save = { snd: 1, money: 0, excavated: 0, upgrades: { power: 1, precision: 1, luck: 1, value: 1 }, dex: {} };
+    save = { snd: 1, money: 0, excavated: 0, streak: 0, bestStreak: 0, upgrades: { radar: 1, precision: 1, luck: 1, value: 1 }, dex: {} };
     storeSave(); syncHUD();
   },
 };
@@ -1184,7 +1502,9 @@ window.__golem = {
 /* ===================== Boot & Loop ===================== */
 syncSndBtn();
 layout();
-buildGolemGeometry();
+generateCandidates();
+G.cells = buildPlateSet(136, 152, 1.0);
+buildInteriorDetails();
 syncHUD();
 
 let lastTs = 0;
@@ -1205,14 +1525,12 @@ requestAnimationFrame(loop);
 <script>
 (()=>{
   const EDGE=24;
-  // iPhone Safari: a touch that starts at the left/right edge would become the "go back" swipe
   addEventListener('touchstart',e=>{
     const t=e.touches[0]; if(!t||e.touches.length>1) return;
     if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
     if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
     e.preventDefault();
   },{passive:false});
-  // back gesture / back button: the first one stays in the game, a second one within 2.5s leaves
   let armed=false, lastBack=0, hideT=0;
   const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
   addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
