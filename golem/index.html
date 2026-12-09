@@ -1,0 +1,1232 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="岩石ゴーレムをハンマーとノミで砕き、内部に眠る美しいジオード結晶を発掘する採掘アクション『ゴーレム割り』">
+<title>ゴーレム割り</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<style>
+:root{
+  --bg:#0e1018;
+  --panel:#191d2b;
+  --panel2:#252b3f;
+  --ink:#f5f4fb;
+  --mute:#9ea7c4;
+  --gold:#ffd24c;
+  --cyan:#5ce1e6;
+  --pink:#ff6b98;
+  --mint:#57e39c;
+  --line:#394161;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{
+  margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  touch-action:manipulation;
+}
+[hidden]{display:none!important}
+.app{
+  max-width:480px;height:100dvh;margin:0 auto;
+  padding:max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:6px;
+}
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px 10px;
+}
+.hdr-left{display:flex;align-items:center;gap:8px;min-width:0}
+.back-btn{
+  display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+  color:var(--gold);background:var(--panel2);border:1.5px solid var(--line);
+  padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;
+}
+.title{font-size:15.5px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-right{display:flex;align-items:center;gap:5px;flex:none}
+.pill-btn{
+  appearance:none;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:4px 9px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.pill-btn[aria-pressed="true"]{
+  background:linear-gradient(135deg,#25636e,#1f8a6e);border-color:var(--mint);color:#fff;
+  box-shadow:0 0 10px rgba(87,227,156,.35);
+}
+
+.hud{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:5px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:5px 8px;
+}
+.hud-box{
+  background:rgba(10,12,20,.65);border:1px solid #2e3550;border-radius:8px;padding:3px 4px;text-align:center;
+}
+.hud-box span{display:block;font-size:9.5px;color:var(--mute);font-weight:700}
+.hud-box b{display:block;font-size:13px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.hud-box.gold b{color:var(--gold)}
+.hud-box.mint b{color:var(--mint)}
+
+.stage-wrap{
+  position:relative;flex:1;min-height:0;width:100%;background:#0a0b12;
+  border:2px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 12px 28px rgba(0,0,0,.55);
+}
+canvas#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+
+.toolbar{
+  display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;flex:none;
+}
+.tool-btn{
+  appearance:none;border:2px solid var(--line);border-radius:12px;padding:8px 6px;
+  font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;
+  background:var(--panel2);color:var(--ink);display:flex;flex-direction:column;align-items:center;line-height:1.15;
+}
+.tool-btn small{font-size:9.5px;font-weight:700;color:var(--mute);margin-top:2px}
+.tool-btn[aria-pressed="true"]{
+  border-color:var(--gold);background:linear-gradient(180deg,#3d3420,#262014);color:var(--gold);
+  box-shadow:0 0 10px rgba(255,210,76,.28);
+}
+.tool-btn[aria-pressed="true"] small{color:#f5df98}
+.menu-btn{
+  appearance:none;border:2px solid var(--line);border-radius:12px;padding:8px 11px;
+  font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;
+  background:var(--panel);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;
+  white-space:nowrap;
+}
+.menu-btn small{font-size:9.5px;color:var(--cyan);margin-top:2px}
+
+/* Overlays */
+.overlay{
+  position:fixed;inset:0;background:rgba(9,10,16,.88);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:12px;z-index:30;
+}
+.card{
+  width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;
+  background:linear-gradient(180deg,#1f2538,#131724);border:2px solid var(--gold);
+  border-radius:16px;padding:15px;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.65);
+}
+.card h1{margin:0 0 4px;font-size:26px;font-weight:900;color:var(--gold)}
+.card h2{margin:0 0 6px;font-size:20px;font-weight:900;color:var(--gold)}
+.card p{margin:6px 0;font-size:12.5px;line-height:1.55;color:#e5e9f7}
+.rule-box{
+  text-align:left;background:rgba(10,12,20,.72);border:1px solid var(--line);
+  border-radius:10px;padding:9px 11px;margin:8px 0;font-size:11.5px;line-height:1.55;color:#d8e0f5;
+}
+.rule-box b{color:var(--cyan)}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.btn-prim{
+  appearance:none;border:0;border-radius:999px;padding:10px 22px;font-size:14.5px;font-weight:900;
+  cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#ffe05d,#eba820);color:#1f1604;
+  box-shadow:0 4px 0 #8f6108;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-prim:active{transform:translateY(2px);box-shadow:0 2px 0 #8f6108}
+.btn-sec{
+  appearance:none;border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;
+  font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;background:var(--panel2);
+  color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+
+.res-quality{font-size:28px;font-weight:900;margin:4px 0;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.res-money{font-size:26px;font-weight:900;color:var(--gold);margin:2px 0;font-variant-numeric:tabular-nums}
+.res-grid{
+  display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;
+  background:rgba(10,12,20,.65);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:12px;
+}
+.res-grid b{text-align:right;color:#fff}
+
+.shop-list,.dex-list{display:flex;flex-direction:column;gap:6px;margin:8px 0;text-align:left}
+.shop-item,.dex-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:rgba(10,12,20,.72);border:1px solid var(--line);border-radius:10px;padding:8px 10px;
+}
+.shop-item .info b,.dex-item .info b{font-size:12.5px;color:#fff;display:block}
+.shop-item .info small,.dex-item .info small{font-size:11px;color:var(--mute)}
+.buy-btn{
+  appearance:none;border:0;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:900;
+  background:var(--gold);color:#201604;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.buy-btn:disabled{opacity:.38;cursor:not-allowed}
+.dex-swatch{width:28px;height:28px;border-radius:8px;flex:none;border:1.5px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:15px}
+.dex-item.locked{opacity:.48}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-left">
+      <a class="back-btn" href="../">← 一覧</a>
+      <div class="title">💎 ゴーレム割り</div>
+    </div>
+    <div class="hdr-right">
+      <button class="pill-btn" id="btnAuto" type="button" aria-pressed="false">🤖 オート</button>
+      <button class="pill-btn" id="btnSnd" type="button" aria-pressed="true">🔊 音</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="採掘ステータス">
+    <div class="hud-box gold"><span>所持金</span><b id="hudMoney">0 G</b></div>
+    <div class="hud-box"><span>破壊率</span><b id="hudBroken">0%</b></div>
+    <div class="hud-box mint"><span>結晶無傷</span><b id="hudInt">100%</b></div>
+    <div class="hud-box"><span>図鑑</span><b id="hudDex">0 / 8</b></div>
+  </section>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="cv"></canvas>
+
+    <!-- Title Overlay -->
+    <div class="overlay" id="ovTitle">
+      <div class="card">
+        <h1>💎 ゴーレム割り</h1>
+        <p>硬い岩装甲をまとうゴーレムを砕き、<br>中に眠る美しいジオード結晶を発掘しよう！</p>
+        <div class="rule-box">
+          <b>🔨 ハンマー：</b>威力大＆周囲も砕く！ ただし露出結晶や薄い岩を強打するとキズがつく。<br>
+          <b>🪡 ノミ：</b>精密で結晶を絶対に傷つけない！ 仕上げに最適。<br>
+          <b>✨ 弱点クラック：</b>光るヒビを狙うと大ダメージ＆無傷ボーナス！ タップでもスワイプでも連続破砕！
+        </div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnStart" type="button">⛏ 発掘をはじめる</button>
+          <button class="btn-sec" id="btnAutoStart" type="button">🤖 オートで見る</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Overlay -->
+    <div class="overlay" id="ovResult" hidden>
+      <div class="card">
+        <h2>✨ ジオード割り完了！</h2>
+        <div class="res-quality" id="resQuality">極上 FLAWLESS</div>
+        <div class="res-money" id="resMoney">+1,500 G</div>
+        <div class="res-grid" id="resGrid"></div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnNextGolem" type="button">🪨 次のゴーレムへ</button>
+          <button class="btn-sec" id="btnOpenShopRes" type="button">⚒️ 強化する</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shop Modal -->
+    <div class="overlay" id="ovShop" hidden>
+      <div class="card">
+        <h2>⚒️ 道具の強化</h2>
+        <p>所持金：<b id="shopMoney" style="color:var(--gold)">0 G</b></p>
+        <div class="shop-list" id="shopList"></div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnShopClose" type="button">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dex Modal -->
+    <div class="overlay" id="ovDex" hidden>
+      <div class="card">
+        <h2>📖 結晶ゴーレム図鑑 (<span id="dexTotal">0/8</span>)</h2>
+        <div class="dex-list" id="dexList"></div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnDexClose" type="button">とじる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool-btn" id="btnHammer" type="button" aria-pressed="true">🔨 ハンマー<small>範囲破壊 / 強</small></button>
+    <button class="tool-btn" id="btnChisel" type="button" aria-pressed="false">🪡 ノミ<small>無傷仕上げ / 精密</small></button>
+    <button class="menu-btn" id="btnShop" type="button">⚒️ 強化<small id="shopBadge">0G</small></button>
+    <button class="menu-btn" id="btnDex" type="button">📖 図鑑<small id="dexBadge">0/8</small></button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 400, H = 560, scale = 1, dpr = 1;
+const SAVE_KEY = 'golem_v1';
+
+/* ===================== Master Data ===================== */
+const GOLEMS = [
+  { id: 'amethyst',   name: 'アメジスト・ゴーレム', rarity: 'N',   crystal: '紫水晶アメジスト',   hard: 1.0, reward: 1000,  rock1: '#595f73', rock2: '#393d4d', col1: '#b56cff', col2: '#6a1fd1', eye: '#ff94e8', weight: 40 },
+  { id: 'citrine',    name: 'シトリン・ゴーレム',   rarity: 'N',   crystal: '黄金シトリン',       hard: 1.3, reward: 1500,  rock1: '#6e614e', rock2: '#473e31', col1: '#ffd447', col2: '#d98a14', eye: '#fff08a', weight: 32 },
+  { id: 'emerald',    name: 'エメラルド・ゴーレム', rarity: 'R',   crystal: '深緑エメラルド',     hard: 1.7, reward: 2600,  rock1: '#4c6358', rock2: '#2d3d35', col1: '#44e896', col2: '#0f8c4e', eye: '#8affc1', weight: 22 },
+  { id: 'sapphire',   name: 'サファイア・ゴーレム', rarity: 'R',   crystal: '星蒼サファイア',     hard: 2.2, reward: 3800,  rock1: '#4a5670', rock2: '#2a3347', col1: '#4fb0ff', col2: '#1652c9', eye: '#99e1ff', weight: 16 },
+  { id: 'ruby',       name: 'ルビー・ゴーレム',     rarity: 'SR',  crystal: '真紅ルビー',         hard: 2.8, reward: 5600,  rock1: '#694952', rock2: '#3f282f', col1: '#ff5274', col2: '#b80f35', eye: '#ff9eb1', weight: 10 },
+  { id: 'aquamarine', name: 'アクアマリン・ゴーレム',rarity: 'SR',  crystal: '清冽アクアマリン',   hard: 3.5, reward: 8000,  rock1: '#47656b', rock2: '#283d42', col1: '#62f2f5', col2: '#1896ad', eye: '#b5fcff', weight: 7 },
+  { id: 'opal',       name: 'ブラックオパール・ゴーレム', rarity: 'SSR', crystal: '遊色オパール',   hard: 4.3, reward: 12500, rock1: '#373545', rock2: '#1f1e29', col1: '#ff80ec', col2: '#5f32d4', eye: '#73ffdf', weight: 4 },
+  { id: 'rainbow',    name: 'レインボー・ジオード王', rarity: 'UR',  crystal: '虹輝ジオード',       hard: 5.2, reward: 22000, rock1: '#635c47', rock2: '#383324', col1: '#ffe96b', col2: '#ff5ca8', eye: '#ffffff', weight: 2 },
+];
+
+const UPGRADE_DEFS = [
+  { key: 'power',     name: '🔨 ハンマー威力',   desc: '1撃の破砕ダメージが増える',         base: 700,  mul: 1.55, max: 10 },
+  { key: 'precision', name: '🪡 精密さ',         desc: 'ノミ威力UP＆結晶の傷を軽減',       base: 700,  mul: 1.5,  max: 10 },
+  { key: 'luck',      name: '🔍 鉱脈レーダー',   desc: 'レアなゴーレムが出やすくなる',     base: 1000, mul: 1.65, max: 10 },
+  { key: 'value',     name: '✨ 鑑定眼',         desc: '獲得できる報酬 G がアップ (+25%)', base: 900,  mul: 1.6,  max: 10 },
+];
+
+/* ===================== Save State ===================== */
+let save = {
+  snd: 1,
+  money: 0,
+  excavated: 0,
+  upgrades: { power: 1, precision: 1, luck: 1, value: 1 },
+  dex: {}, // { id: { count: n, bestIntegrity: x } }
+};
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) {
+    const p = JSON.parse(raw);
+    save = {
+      ...save, ...p,
+      upgrades: { ...save.upgrades, ...(p.upgrades || {}) },
+      dex: { ...(p.dex || {}) },
+    };
+  }
+} catch (_) {}
+function storeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+}
+
+/* ===================== Web Audio API SFX ===================== */
+let actx = null;
+function ensureAudio() {
+  if (!save.snd) return null;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) actx = new AC();
+  }
+  if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+function tone(f1, f2, dur, type = 'triangle', vol = 0.09, delay = 0) {
+  const a = ensureAudio(); if (!a) return;
+  const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, t);
+  if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseBurst(dur = 0.1, freq = 600, vol = 0.16) {
+  const a = ensureAudio(); if (!a) return;
+  const len = Math.floor(a.sampleRate * dur);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+  s.connect(f); f.connect(g); g.connect(a.destination);
+  s.start();
+}
+
+const SFX = {
+  rockHit() {
+    tone(145, 52, 0.11, 'triangle', 0.16);
+    noiseBurst(0.09, 520, 0.22);
+  },
+  chiselTap() {
+    tone(780, 420, 0.055, 'square', 0.06);
+    noiseBurst(0.04, 1400, 0.08);
+  },
+  rockBreak() {
+    tone(120, 38, 0.16, 'sawtooth', 0.15);
+    noiseBurst(0.18, 950, 0.24);
+  },
+  crystalSparkle() {
+    tone(1318, 1760, 0.13, 'sine', 0.09);
+    tone(1975, 2637, 0.18, 'sine', 0.075, 0.05);
+  },
+  crystalScratch() {
+    tone(320, 170, 0.14, 'sawtooth', 0.085);
+    tone(450, 210, 0.12, 'sawtooth', 0.07, 0.03);
+  },
+  complete() {
+    [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, f, 0.2, 'sine', 0.085, i * 0.075));
+  },
+  upgrade() {
+    tone(587, 880, 0.09, 'triangle', 0.09);
+    tone(880, 1174, 0.13, 'triangle', 0.09, 0.07);
+  },
+};
+
+/* ===================== Game State ===================== */
+const G = {
+  screen: 'title', // title | play | finale | result
+  auto: false,
+  tool: 'hammer',  // hammer | chisel
+  golem: GOLEMS[0],
+  cells: [],       // 18 polygon rock plates
+  crystals: [],    // inner decorative crystal shards
+  scratches: [],   // crystal scratches if damaged
+  integrity: 100,
+  weakId: 0,
+  weakTimer: 2.2,
+  hitstopT: 0,
+  shakeT: 0,
+  flashAlpha: 0,
+  finaleT: 0,
+  toolAnim: { active: false, x: 200, y: 260, tool: 'hammer', t: 0 },
+  particles: [],
+  floats: [],
+  swipe: { active: false, pointerId: null, lastCellId: -1, cd: 0 },
+  autoT: 0,
+  lastReward: 0,
+  lastQuality: '',
+  isNewDex: false,
+};
+
+function layout() {
+  const sw = $('stageWrap');
+  const cw = (sw && sw.clientWidth) ? sw.clientWidth : 374;
+  const ch = (sw && sw.clientHeight) ? sw.clientHeight : 540;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = 400;
+  scale = cw / W;
+  H = Math.max(430, ch / scale);
+  cv.width = Math.round(cw * dpr);
+  cv.height = Math.round(ch * dpr);
+}
+window.addEventListener('resize', layout);
+
+function upgradeCost(key) {
+  const def = UPGRADE_DEFS.find(u => u.key === key);
+  const lv = save.upgrades[key] || 1;
+  if (lv >= def.max) return null;
+  return Math.round(def.base * Math.pow(def.mul, lv - 1));
+}
+function hammerDamage() {
+  return 28 + (save.upgrades.power - 1) * 14;
+}
+function chiselDamage() {
+  return 18 + (save.upgrades.precision - 1) * 9 + (save.upgrades.power - 1) * 4;
+}
+
+function pickGolem() {
+  const luckBonus = (save.upgrades.luck - 1) * 0.28;
+  const weights = GOLEMS.map((g, i) => g.weight * (i >= 2 ? 1 + luckBonus * (i * 0.45) : 1));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * sum;
+  for (let i = 0; i < GOLEMS.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return GOLEMS[i];
+  }
+  return GOLEMS[0];
+}
+
+function golemCenter() {
+  return { x: W / 2, y: H * 0.52 };
+}
+
+function buildGolemGeometry() {
+  const rx = 136, ry = 152;
+  const rMid = 0.50;
+  const baseHp = Math.round(42 * G.golem.hard);
+
+  // Build 12 outer ring vertices & 6 inner ring vertices in local (0,0)-centered coordinates
+  const outerPts = [], midPts = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (Math.PI * 2 * i) / 12 - Math.PI / 2;
+    const j = 0.92 + Math.random() * 0.14;
+    outerPts.push({ x: Math.cos(a) * rx * j, y: Math.sin(a) * ry * j });
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+    const j = 0.90 + Math.random() * 0.16;
+    midPts.push({ x: Math.cos(a) * rx * rMid * j, y: Math.sin(a) * ry * rMid * j });
+  }
+  const centerPt = { x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 8 };
+
+  const cells = [];
+  let id = 0;
+  for (let i = 0; i < 6; i++) {
+    const p1 = midPts[i], p2 = midPts[(i + 1) % 6];
+    const pts = [centerPt, p1, p2];
+    const mcx = (centerPt.x + p1.x + p2.x) / 3;
+    const mcy = (centerPt.y + p1.y + p2.y) / 3;
+    cells.push({
+      id: id++, pts, cx: mcx, cy: mcy,
+      hp: Math.round(baseHp * 1.1), maxHp: Math.round(baseHp * 1.1),
+      broken: false, hitFlash: 0, crackSeed: Math.random() * 100, ring: 0
+    });
+  }
+  for (let i = 0; i < 6; i++) {
+    const mA = midPts[i], mB = midPts[(i + 1) % 6];
+    const mHalf = { x: (mA.x + mB.x) / 2, y: (mA.y + mB.y) / 2 };
+    const o0 = outerPts[i * 2], o1 = outerPts[i * 2 + 1], o2 = outerPts[(i * 2 + 2) % 12];
+
+    const quads = [
+      [mA, o0, o1, mHalf],
+      [mHalf, o1, o2, mB],
+    ];
+    for (const pts of quads) {
+      const mcx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+      const mcy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+      cells.push({
+        id: id++, pts, cx: mcx, cy: mcy,
+        hp: baseHp, maxHp: baseHp,
+        broken: false, hitFlash: 0, crackSeed: Math.random() * 100, ring: 1
+      });
+    }
+  }
+  G.cells = cells;
+
+  // Inner geode crystal shards radiating inward (local coords)
+  G.crystals = [];
+  for (let i = 0; i < 22; i++) {
+    const a = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.15;
+    const dist = 26 + Math.random() * (Math.min(rx, ry) * 0.62);
+    const len = 24 + Math.random() * 34;
+    const w = 9 + Math.random() * 9;
+    G.crystals.push({
+      x: Math.cos(a) * dist,
+      y: Math.sin(a) * dist,
+      ang: a + Math.PI + (Math.random() - 0.5) * 0.5,
+      len, w, phase: Math.random() * 6
+    });
+  }
+}
+
+function spawnGolem(first = false) {
+  G.screen = 'play';
+  G.golem = first ? GOLEMS[0] : pickGolem();
+  G.integrity = 100;
+  G.scratches = [];
+  G.particles = [];
+  G.floats = [];
+  G.finaleT = 0;
+  G.hitstopT = 0;
+  G.shakeT = 0;
+  G.flashAlpha = 0;
+  buildGolemGeometry();
+  G.weakId = Math.floor(Math.random() * G.cells.length);
+  G.weakTimer = 2.2;
+  $('ovTitle').hidden = true;
+  $('ovResult').hidden = true;
+  $('ovShop').hidden = true;
+  $('ovDex').hidden = true;
+  syncHUD();
+}
+
+function pointInPoly(px, py, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+    const inter = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi + 1e-9) + xi);
+    if (inter) inside = !inside;
+  }
+  return inside;
+}
+
+function findCellAt(px, py) {
+  const gc = golemCenter();
+  const lx = px - gc.x, ly = py - gc.y;
+  for (const c of G.cells) {
+    if (pointInPoly(lx, ly, c.pts)) return c;
+  }
+  if (Math.hypot(lx / 145, ly / 162) <= 1.05) {
+    let best = null, bd = 1e9;
+    for (const c of G.cells) {
+      const d = Math.hypot(lx - c.cx, ly - c.cy);
+      if (d < bd) { bd = d; best = c; }
+    }
+    return best;
+  }
+  return null;
+}
+
+function addParticles(x, y, col, n = 10, spd = 150) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = spd * (0.35 + Math.random() * 0.8);
+    G.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, col, sz: 3 + Math.random() * 4, life: 0.45 + Math.random() * 0.3, maxLife: 0.75 });
+  }
+}
+
+function addFloat(x, y, text, col = '#fff') {
+  G.floats.push({ x, y, text, col, life: 0.75 });
+}
+
+function hitCell(cellIdx, tx = null, ty = null) {
+  if (G.screen !== 'play' || !G.cells[cellIdx]) return;
+  const c = G.cells[cellIdx];
+  const gc = golemCenter();
+  const wx = gc.x + c.cx, wy = gc.y + c.cy;
+  const hx = tx ?? wx, hy = ty ?? wy;
+  G.toolAnim = { active: true, x: hx, y: hy, tool: G.tool, t: 0.22 };
+
+  // Already broken (exposed crystal!)
+  if (c.broken) {
+    if (G.tool === 'hammer') {
+      const rawScratch = Math.max(4, Math.round(14 - (save.upgrades.precision - 1) * 1.0));
+      G.integrity = Math.max(20, G.integrity - rawScratch);
+      G.scratches.push({ x: (hx - gc.x) + (Math.random() - 0.5) * 18, y: (hy - gc.y) + (Math.random() - 0.5) * 18, ang: Math.random() * Math.PI });
+      G.shakeT = 0.14;
+      SFX.crystalScratch();
+      addParticles(hx, hy, '#ffffff', 8, 120);
+      addFloat(hx, hy - 14, `結晶にキズ -${rawScratch}%`, '#ff6b98');
+      syncHUD();
+    } else {
+      SFX.chiselTap();
+      addParticles(hx, hy, G.golem.col1, 4, 70);
+    }
+    return;
+  }
+
+  const isWeak = c.id === G.weakId;
+  let dmg = G.tool === 'hammer' ? hammerDamage() : chiselDamage();
+  if (isWeak) dmg = Math.round(dmg * 1.75);
+
+  if (G.tool === 'hammer' && !isWeak && c.hp <= c.maxHp * 0.28 && dmg > c.hp * 2.2) {
+    const scratch = Math.max(2, Math.round(7 - (save.upgrades.precision - 1) * 0.7));
+    G.integrity = Math.max(20, G.integrity - scratch);
+    G.scratches.push({ x: c.cx, y: c.cy, ang: Math.random() * Math.PI });
+    addFloat(hx, hy + 12, `強打キズ -${scratch}%`, '#ff9bb3');
+  }
+
+  const applyBreak = target => {
+    target.hp = 0;
+    target.broken = true;
+    target.hitFlash = 0.25;
+    SFX.rockBreak();
+    SFX.crystalSparkle();
+    addParticles(gc.x + target.cx, gc.y + target.cy, G.golem.rock1, 14, 180);
+    addParticles(gc.x + target.cx, gc.y + target.cy, G.golem.col1, 10, 150);
+    G.flashAlpha = 0.22;
+  };
+
+  c.hp -= dmg;
+  c.hitFlash = 0.16;
+
+  if (G.tool === 'hammer') {
+    SFX.rockHit();
+    G.hitstopT = isWeak ? 0.055 : 0.032;
+    G.shakeT = isWeak ? 0.22 : 0.12;
+  } else {
+    SFX.chiselTap();
+    G.hitstopT = 0.018;
+    G.shakeT = 0.06;
+  }
+
+  if (c.hp <= 0) {
+    applyBreak(c);
+    if (isWeak) addFloat(wx, wy - 18, 'PERFECT CRACK!!', '#ffd24c');
+    else addFloat(wx, wy - 14, 'キラーン✨', '#5ce1e6');
+  } else {
+    addParticles(hx, hy, G.golem.rock1, 7, 110);
+    if (isWeak) addFloat(hx, hy - 14, `WEAK! -${dmg}`, '#ffd24c');
+    else addFloat(hx, hy - 12, `-${dmg}`, '#fff');
+  }
+
+  // Hammer splash damage to neighbor unbroken cells
+  if (G.tool === 'hammer') {
+    const splash = Math.round(dmg * 0.42);
+    for (const nb of G.cells) {
+      if (nb.id !== c.id && !nb.broken && Math.hypot(nb.cx - c.cx, nb.cy - c.cy) < 92) {
+        nb.hp -= splash;
+        nb.hitFlash = 0.1;
+        if (nb.hp <= 0) applyBreak(nb);
+      }
+    }
+  }
+
+  // Move weak spot if broken
+  const unbroken = G.cells.filter(cell => !cell.broken);
+  if (isWeak && unbroken.length > 0) {
+    G.weakId = unbroken[Math.floor(Math.random() * unbroken.length)].id;
+    G.weakTimer = 2.2;
+  }
+
+  // Check completion (<= 1 left -> auto shatter last sliver for snappy satisfaction, or 0 left)
+  if (unbroken.length <= 1) {
+    for (const rem of unbroken) applyBreak(rem);
+    startFinale();
+  }
+  syncHUD();
+}
+
+function startFinale() {
+  G.screen = 'finale';
+  G.finaleT = 0;
+  G.flashAlpha = 0.65;
+  SFX.complete();
+  addParticles(W / 2, H * 0.52, G.golem.col1, 28, 220);
+  addParticles(W / 2, H * 0.52, '#ffffff', 16, 180);
+}
+
+function finishExcavation() {
+  G.screen = 'result';
+  save.excavated++;
+  const intg = G.integrity;
+  let qual = '傷あり', qCol = '#ff7b9c', mult = 0.7;
+  if (intg >= 95) { qual = '極上 FLAWLESS'; qCol = '#ffd24c'; mult = 1.5; }
+  else if (intg >= 80) { qual = '美麗 BEAUTIFUL'; qCol = '#57e39c'; mult = 1.25; }
+  else if (intg >= 60) { qual = '良好 GOOD'; qCol = '#5ce1e6'; mult = 1.0; }
+
+  const valMul = 1 + (save.upgrades.value - 1) * 0.25;
+  const reward = Math.round(G.golem.reward * mult * valMul);
+  save.money += reward;
+  G.lastReward = reward;
+  G.lastQuality = qual;
+
+  const prev = save.dex[G.golem.id];
+  G.isNewDex = !prev;
+  save.dex[G.golem.id] = {
+    count: (prev ? prev.count : 0) + 1,
+    bestIntegrity: Math.max(prev ? prev.bestIntegrity : 0, intg),
+  };
+  storeSave();
+
+  $('resQuality').textContent = `${qual}（無傷度 ${intg}%）`;
+  $('resQuality').style.color = qCol;
+  $('resMoney').textContent = `+${reward.toLocaleString()} G`;
+  $('resGrid').innerHTML = [
+    ['ゴーレム', `${G.golem.name} [${G.golem.rarity}]`],
+    ['発掘結晶', `${G.golem.crystal}${G.isNewDex ? ' 🆕初発見!' : ''}`],
+    ['品質ボーナス', `×${mult.toFixed(2)}`],
+    ['鑑定眼ボーナス', `×${valMul.toFixed(2)}`],
+    ['現在の所持金', `${save.money.toLocaleString()} G`],
+  ].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+
+  $('ovResult').hidden = false;
+  G.autoT = 1.6;
+  syncHUD();
+}
+
+/* ===================== Upgrades & Dex UI ===================== */
+function buyUpgrade(key) {
+  const cost = upgradeCost(key);
+  if (cost === null || save.money < cost) return false;
+  save.money -= cost;
+  save.upgrades[key]++;
+  storeSave();
+  SFX.upgrade();
+  renderShop();
+  syncHUD();
+  return true;
+}
+
+function renderShop() {
+  $('shopMoney').textContent = `${save.money.toLocaleString()} G`;
+  const list = $('shopList'); list.innerHTML = '';
+  for (const u of UPGRADE_DEFS) {
+    const lv = save.upgrades[u.key];
+    const cost = upgradeCost(u.key);
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.innerHTML = `<div class="info"><b>${u.name} Lv.${lv}/${u.max}</b><small>${u.desc}</small></div>`;
+    const b = document.createElement('button');
+    b.className = 'buy-btn';
+    b.textContent = cost === null ? 'MAX' : `${cost.toLocaleString()} G`;
+    b.disabled = cost === null || save.money < cost;
+    b.onclick = () => { ensureAudio(); buyUpgrade(u.key); };
+    row.appendChild(b);
+    list.appendChild(row);
+  }
+}
+
+function renderDex() {
+  const found = Object.keys(save.dex).length;
+  $('dexTotal').textContent = `${found}/${GOLEMS.length}`;
+  const list = $('dexList'); list.innerHTML = '';
+  for (const g of GOLEMS) {
+    const rec = save.dex[g.id];
+    const row = document.createElement('div');
+    row.className = 'dex-item' + (rec ? '' : ' locked');
+    const sw = `<div class="dex-swatch" style="background:linear-gradient(135deg,${g.col1},${g.col2})">${rec ? '💎' : '❓'}</div>`;
+    const info = rec
+      ? `<div class="info"><b>[${g.rarity}] ${g.crystal}</b><small>${g.name} ・ 発掘 ${rec.count}回 ・ 最高無傷 ${rec.bestIntegrity}%</small></div>`
+      : `<div class="info"><b>[${g.rarity}] ？？？</b><small>まだ発掘されていないゴーレム</small></div>`;
+    row.innerHTML = sw + info;
+    list.appendChild(row);
+  }
+}
+
+/* ===================== Step & Auto Mode ===================== */
+function stepAuto(dt) {
+  if (G.screen === 'result') {
+    G.autoT -= dt;
+    if (G.autoT <= 0) {
+      // Auto buy cheapest affordable upgrade
+      let bought = true;
+      while (bought) {
+        bought = false;
+        let bestKey = null, bestCost = 1e9;
+        for (const u of UPGRADE_DEFS) {
+          const c = upgradeCost(u.key);
+          if (c !== null && save.money >= c && c < bestCost) {
+            bestCost = c; bestKey = u.key;
+          }
+        }
+        if (bestKey) bought = buyUpgrade(bestKey);
+      }
+      spawnGolem(false);
+    }
+    return;
+  }
+
+  if (G.screen !== 'play') return;
+  G.autoT -= dt;
+  if (G.autoT > 0) return;
+  G.autoT = 0.14;
+
+  const unbroken = G.cells.filter(c => !c.broken);
+  if (!unbroken.length) return;
+
+  // Prefer weak spot if unbroken, else thickest cell
+  let tgt = unbroken.find(c => c.id === G.weakId);
+  if (!tgt) {
+    tgt = unbroken.reduce((a, b) => (b.hp > a.hp ? b : a), unbroken[0]);
+  }
+
+  // Choose Hammer on thick armor (safe from overkill scratch), switch to Chisel on thin rock for 100% FLAWLESS!
+  const hDmg = hammerDamage() * (tgt.id === G.weakId ? 1.75 : 1);
+  if (tgt.hp > tgt.maxHp * 0.28 || tgt.id === G.weakId || hDmg <= tgt.hp * 2.0) {
+    setTool('hammer');
+  } else {
+    setTool('chisel');
+  }
+  hitCell(tgt.id);
+}
+
+function stepGame(dt) {
+  for (let i = G.particles.length - 1; i >= 0; i--) {
+    const p = G.particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 360 * dt; p.life -= dt;
+    if (p.life <= 0) G.particles.splice(i, 1);
+  }
+  for (let i = G.floats.length - 1; i >= 0; i--) {
+    const f = G.floats[i];
+    f.y -= 32 * dt; f.life -= dt;
+    if (f.life <= 0) G.floats.splice(i, 1);
+  }
+  for (const c of G.cells) if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - dt);
+  if (G.toolAnim.active) { G.toolAnim.t -= dt; if (G.toolAnim.t <= 0) G.toolAnim.active = false; }
+  if (G.flashAlpha > 0) G.flashAlpha = Math.max(0, G.flashAlpha - dt * 1.8);
+  if (G.shakeT > 0) G.shakeT = Math.max(0, G.shakeT - dt);
+  if (G.swipe.cd > 0) G.swipe.cd = Math.max(0, G.swipe.cd - dt);
+
+  if (G.hitstopT > 0) {
+    G.hitstopT = Math.max(0, G.hitstopT - dt);
+    return;
+  }
+
+  if (G.screen === 'finale') {
+    G.finaleT += dt;
+    if (Math.random() < 0.45) {
+      addParticles(W / 2 + (Math.random() - 0.5) * 160, H * 0.52 + (Math.random() - 0.5) * 160, G.golem.col1, 2, 110);
+    }
+    if (G.finaleT >= 1.35) finishExcavation();
+    return;
+  }
+
+  if (G.screen === 'play') {
+    G.weakTimer -= dt;
+    if (G.weakTimer <= 0) {
+      const unbroken = G.cells.filter(c => !c.broken);
+      if (unbroken.length > 0) G.weakId = unbroken[Math.floor(Math.random() * unbroken.length)].id;
+      G.weakTimer = 2.2;
+    }
+  }
+
+  if (G.auto) stepAuto(dt);
+}
+
+/* ===================== Rendering ===================== */
+function render() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const t = performance.now() / 1000;
+
+  // Cave cavern background
+  const bg = ctx.createRadialGradient(W / 2, H * 0.48, 30, W / 2, H * 0.5, H * 0.72);
+  bg.addColorStop(0, '#22263b');
+  bg.addColorStop(1, '#090b12');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Subtle background cavern crystals
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let i = 0; i < 6; i++) {
+    const x = i * 74 + 12;
+    ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 22, H - 55 - (i % 3) * 20); ctx.lineTo(x + 48, H); ctx.fill();
+  }
+
+  // Golem Header Tag on canvas
+  const gData = G.golem;
+  ctx.fillStyle = 'rgba(15,17,28,0.8)';
+  ctx.fillRect(14, 10, W - 28, 34);
+  ctx.strokeStyle = '#394161'; ctx.lineWidth = 1.5; ctx.strokeRect(14, 10, W - 28, 34);
+  ctx.font = '900 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = gData.col1;
+  ctx.fillText(`[${gData.rarity}] ${gData.name}`, 24, 32);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#9ea7c4'; ctx.font = '800 11px sans-serif';
+  ctx.fillText(`硬度 ×${gData.hard.toFixed(1)}`, W - 24, 32);
+
+  // Camera shake
+  const sx = G.shakeT > 0 ? Math.sin(t * 90) * 5 : 0;
+  const sy = G.shakeT > 0 ? Math.cos(t * 78) * 4 : 0;
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  const cx = W / 2, cy = H * 0.52;
+  const rx = 136, ry = 152;
+
+  // Rock golem arms / shoulders silhouette
+  ctx.fillStyle = gData.rock2;
+  ctx.beginPath(); ctx.ellipse(cx - rx - 14, cy + 28, 28, 56, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx + rx + 14, cy + 28, 28, 56, -0.25, 0, Math.PI * 2); ctx.fill();
+
+  // Inner Geode Cavity (dark base + glowing radial crystals)
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx * 0.90, ry * 0.90, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#0e0a1c';
+  ctx.fill();
+  ctx.clip();
+
+  const innerGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, rx * 0.92);
+  innerGlow.addColorStop(0, gData.col1);
+  innerGlow.addColorStop(0.55, gData.col2);
+  innerGlow.addColorStop(1, '#0c0818');
+  ctx.globalAlpha = G.screen === 'finale' ? 0.95 : 0.42;
+  ctx.fillStyle = innerGlow;
+  ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+  ctx.globalAlpha = 1;
+
+  // Draw crystal shards inside cavity (local coords)
+  for (const sh of G.crystals) {
+    ctx.save();
+    ctx.translate(sh.x, sh.y);
+    ctx.rotate(sh.ang);
+    const pulse = 0.78 + 0.22 * Math.sin(t * 4 + sh.phase);
+    const gr = ctx.createLinearGradient(0, 0, sh.len, 0);
+    gr.addColorStop(0, gData.col2);
+    gr.addColorStop(1, gData.col1);
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(0, -sh.w * 0.5);
+    ctx.lineTo(sh.len * 0.72, -sh.w * 0.42);
+    ctx.lineTo(sh.len, 0);
+    ctx.lineTo(sh.len * 0.72, sh.w * 0.42);
+    ctx.lineTo(0, sh.w * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = `rgba(255,255,255,${0.38 * pulse})`;
+    ctx.beginPath();
+    ctx.moveTo(2, -sh.w * 0.42);
+    ctx.lineTo(sh.len * 0.72, -sh.w * 0.36);
+    ctx.lineTo(sh.len, 0);
+    ctx.lineTo(2, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Scratches on crystals if damaged (local coords)
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 2;
+  for (const sc of G.scratches) {
+    ctx.save();
+    ctx.translate(sc.x, sc.y); ctx.rotate(sc.ang);
+    ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Unbroken Outer Rock Armor Plates (translated to golem center)
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (const c of G.cells) {
+    if (c.broken) continue;
+    ctx.beginPath();
+    ctx.moveTo(c.pts[0].x, c.pts[0].y);
+    for (let i = 1; i < c.pts.length; i++) ctx.lineTo(c.pts[i].x, c.pts[i].y);
+    ctx.closePath();
+
+    ctx.fillStyle = c.hitFlash > 0 ? '#9aa2bd' : (c.ring === 0 ? gData.rock1 : gData.rock2);
+    ctx.fill();
+    ctx.strokeStyle = '#181a24';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const dmgRatio = 1 - c.hp / c.maxHp;
+    if (dmgRatio > 0.05) {
+      ctx.strokeStyle = '#101218';
+      ctx.lineWidth = 1.8;
+      const lines = Math.ceil(dmgRatio * 5);
+      for (let k = 0; k < lines; k++) {
+        const ang = c.crackSeed + k * 1.45;
+        ctx.beginPath();
+        ctx.moveTo(c.cx, c.cy);
+        ctx.lineTo(c.cx + Math.cos(ang) * 18, c.cy + Math.sin(ang) * 18);
+        ctx.lineTo(c.cx + Math.cos(ang + 0.45) * 28, c.cy + Math.sin(ang + 0.45) * 28);
+        ctx.stroke();
+      }
+    }
+
+    if (c.id === G.weakId && G.screen === 'play') {
+      const pulse = 0.65 + 0.35 * Math.sin(t * 9);
+      ctx.strokeStyle = `rgba(255,210,76,${pulse})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(c.cx, c.cy, 11 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(255,210,76,${pulse})`;
+      ctx.beginPath(); ctx.arc(c.cx, c.cy, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Glowing Golem Rune Eyes (drawn on top if upper cells still intact, or glowing spirit eyes)
+  if (G.screen === 'play') {
+    const eyeY = cy - ry * 0.35;
+    for (const ex of [cx - 38, cx + 38]) {
+      ctx.fillStyle = gData.eye;
+      ctx.shadowColor = gData.eye; ctx.shadowBlur = 10;
+      const h = G.shakeT > 0 ? 4 : 10;
+      ctx.beginPath(); ctx.ellipse(ex, eyeY, 12, h, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  // Finale rays!
+  if (G.screen === 'finale') {
+    const pr = G.finaleT / 1.35;
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.fillStyle = `rgba(255,255,220,${(1 - pr) * 0.35})`;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -260 * pr); ctx.lineTo(14, -260 * pr); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Tool strike visual
+  if (G.toolAnim.active) {
+    const p = G.toolAnim.t / 0.22;
+    ctx.save();
+    ctx.translate(G.toolAnim.x, G.toolAnim.y);
+    ctx.rotate(-0.6 + (1 - p) * 0.8);
+    ctx.font = '28px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(G.toolAnim.tool === 'hammer' ? '🔨' : '🪡', 10, -8);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,' + p + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(G.toolAnim.x, G.toolAnim.y, (1 - p) * 28, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Particles & Floating Texts
+  for (const pt of G.particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.col;
+    ctx.fillRect(pt.x - pt.sz / 2, pt.y - pt.sz / 2, pt.sz, pt.sz);
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+  for (const f of G.floats) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5; ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  if (G.flashAlpha > 0) {
+    ctx.fillStyle = `rgba(255,255,255,${G.flashAlpha})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  ctx.restore();
+}
+
+/* ===================== HUD & Inputs ===================== */
+function syncHUD() {
+  $('hudMoney').textContent = `${save.money.toLocaleString()} G`;
+  const broken = G.cells.filter(c => c.broken).length;
+  const pct = G.cells.length ? Math.round((broken / G.cells.length) * 100) : 0;
+  $('hudBroken').textContent = `${pct}%`;
+  $('hudInt').textContent = `${G.integrity}%`;
+  const dexCnt = Object.keys(save.dex).length;
+  $('hudDex').textContent = `${dexCnt} / ${GOLEMS.length}`;
+  $('shopBadge').textContent = `${save.money.toLocaleString()}G`;
+  $('dexBadge').textContent = `${dexCnt}/${GOLEMS.length}`;
+}
+
+function setTool(t) {
+  G.tool = t;
+  $('btnHammer').setAttribute('aria-pressed', String(t === 'hammer'));
+  $('btnChisel').setAttribute('aria-pressed', String(t === 'chisel'));
+}
+
+function setAuto(on) {
+  G.auto = !!on;
+  $('btnAuto').setAttribute('aria-pressed', String(G.auto));
+  G.autoT = 0.2;
+  if (G.auto && G.screen === 'title') spawnGolem(true);
+}
+
+function syncSndBtn() {
+  $('btnSnd').setAttribute('aria-pressed', String(!!save.snd));
+  $('btnSnd').textContent = save.snd ? '🔊 音' : '🔇 消音';
+}
+
+function canvasPoint(e) {
+  const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
+  return {
+    x: ((e.clientX - r.left) / (r.width || W)) * W,
+    y: ((e.clientY - r.top) / (r.height || H)) * H,
+  };
+}
+
+$('btnStart').onclick = () => { ensureAudio(); spawnGolem(true); };
+$('btnAutoStart').onclick = () => { ensureAudio(); setAuto(true); };
+$('btnAuto').onclick = () => { ensureAudio(); setAuto(!G.auto); };
+$('btnSnd').onclick = () => { save.snd = save.snd ? 0 : 1; storeSave(); syncSndBtn(); if (save.snd) SFX.chiselTap(); };
+$('btnHammer').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); setTool('hammer'); };
+$('btnChisel').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); setTool('chisel'); };
+$('btnNextGolem').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); spawnGolem(false); };
+$('btnOpenShopRes').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); renderShop(); $('ovShop').hidden = false; };
+$('btnShop').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); renderShop(); $('ovShop').hidden = false; };
+$('btnShopClose').onclick = () => { $('ovShop').hidden = true; };
+$('btnDex').onclick = () => { ensureAudio(); renderDex(); $('ovDex').hidden = false; };
+$('btnDexClose').onclick = () => { $('ovDex').hidden = true; };
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  ensureAudio();
+  if (G.auto) setAuto(false);
+  if (G.screen !== 'play') return;
+  const pt = canvasPoint(e);
+  const c = findCellAt(pt.x, pt.y);
+  G.swipe = { active: true, pointerId: e.pointerId, lastCellId: c ? c.id : -1, cd: 0.1 };
+  if (c) hitCell(c.id, pt.x, pt.y);
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+
+cv.addEventListener('pointermove', e => {
+  if (!G.swipe.active || e.pointerId !== G.swipe.pointerId || G.screen !== 'play') return;
+  e.preventDefault();
+  if (G.swipe.cd > 0) return;
+  const pt = canvasPoint(e);
+  const c = findCellAt(pt.x, pt.y);
+  if (c && c.id !== G.swipe.lastCellId) {
+    G.swipe.lastCellId = c.id;
+    G.swipe.cd = 0.09;
+    hitCell(c.id, pt.x, pt.y);
+  }
+});
+
+const endSwipe = e => {
+  if (G.swipe.active && e.pointerId === G.swipe.pointerId) {
+    G.swipe.active = false;
+    G.swipe.pointerId = null;
+  }
+};
+cv.addEventListener('pointerup', endSwipe);
+cv.addEventListener('pointercancel', endSwipe);
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyO') { ensureAudio(); setAuto(!G.auto); return; }
+  if (e.code === 'Digit1') { if (G.auto) setAuto(false); setTool('hammer'); }
+  if (e.code === 'Digit2') { if (G.auto) setAuto(false); setTool('chisel'); }
+  if (e.code === 'Enter' || e.code === 'Space') {
+    if (G.screen === 'title') { e.preventDefault(); spawnGolem(true); }
+    else if (G.screen === 'result') { e.preventDefault(); spawnGolem(false); }
+  }
+});
+
+/* ===================== Test Hook ===================== */
+window.__golem = {
+  state() {
+    const brokenCells = G.cells.filter(c => c.broken).length;
+    return {
+      screen: G.screen,
+      auto: G.auto,
+      tool: G.tool,
+      money: save.money,
+      excavated: save.excavated,
+      dexCount: Object.keys(save.dex).length,
+      golemId: G.golem.id,
+      rarity: G.golem.rarity,
+      brokenCells,
+      totalCells: G.cells.length,
+      integrity: G.integrity,
+      upgrades: { ...save.upgrades },
+      lastReward: G.lastReward,
+      lastQuality: G.lastQuality,
+      cells: G.cells.map(c => ({ id: c.id, hp: c.hp, broken: c.broken })),
+    };
+  },
+  step(dt = 1 / 60) { stepGame(dt); return this.state(); },
+  setAuto,
+  start() { spawnGolem(true); return this.state(); },
+  setTool,
+  hitCell,
+  upgrade: buyUpgrade,
+  nextGolem() { spawnGolem(false); return this.state(); },
+  resetSave() {
+    save = { snd: 1, money: 0, excavated: 0, upgrades: { power: 1, precision: 1, luck: 1, value: 1 }, dex: {} };
+    storeSave(); syncHUD();
+  },
+};
+
+/* ===================== Boot & Loop ===================== */
+syncSndBtn();
+layout();
+buildGolemGeometry();
+syncHUD();
+
+let lastTs = 0;
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  stepGame(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  // iPhone Safari: a touch that starts at the left/right edge would become the "go back" swipe
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  // back gesture / back button: the first one stays in the game, a second one within 2.5s leaves
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
