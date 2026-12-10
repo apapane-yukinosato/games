@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="口から挿入される胃カメラの激しい嘔吐反射・息苦しさ・ゲップの衝動に耐え抜くリアルな経口内視鏡検査シミュレーター『耐えろ！胃カメラ！』">
+<title>耐えろ！胃カメラ！ ― 経口内視鏡検査シミュレーター</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<style>
+:root{
+  --bg:#09111a;--panel:#101c2b;--panel2:#18293d;--ink:#eef6ff;--mute:#8fa7c2;
+  --line:#27405c;--cyan:#4be3e8;--mint:#5de29a;--gold:#ffd15c;--coral:#ff846b;
+  --red:#ff4d63;--purple:#b678ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;touch-action:manipulation}
+[hidden]{display:none!important}
+.app{max-width:540px;height:100dvh;margin:0 auto;
+  padding:max(5px,env(safe-area-inset-top)) 7px max(7px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:5px}
+
+/* ヘッダー */
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:5px 8px}
+.hdr-left{display:flex;align-items:center;gap:6px;min-width:0}
+.back-btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--gold);
+  background:var(--panel2);border:1.5px solid var(--line);padding:3px 8px;border-radius:999px;
+  font-size:11px;font-weight:800;white-space:nowrap}
+.title{font-size:14px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-right{display:flex;align-items:center;gap:4px;flex:none}
+.pill-btn{appearance:none;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:4px 8px;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap}
+.pill-btn[aria-pressed="true"]{background:linear-gradient(135deg,#185f6e,#1b8c66);border-color:var(--mint);color:#fff}
+.pill-btn.vomit-btn{background:linear-gradient(135deg,#4f6318,#88351c);border-color:#c6db5c;color:#fff8d6}
+.pill-btn.vomit-btn:active,.btn-sec.vomit-btn:active{filter:brightness(1.2)}
+.btn-sec.vomit-btn{background:linear-gradient(180deg,#596f1d,#402116);border-color:#b8d44a;color:#fff8d6}
+
+/* 上部：進行度と経過時間 */
+.top-info{flex:none;display:flex;flex-direction:column;gap:4px}
+.prog-card{background:var(--panel);border:1.5px solid var(--line);border-radius:11px;padding:5px 8px}
+.prog-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;font-size:11px;font-weight:800}
+.phase-lbl{color:var(--cyan);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.time-box{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.time-val{color:#fff;font-size:12px;font-weight:900}
+.time-pen{color:var(--coral);font-size:10.5px;font-weight:900;background:rgba(255,77,99,.18);
+  border:1px solid rgba(255,77,99,.45);border-radius:999px;padding:0 5px}
+.prog-track{position:relative;height:6px;background:#0a131e;border-radius:999px;overflow:hidden;border:1px solid #233850;margin-bottom:4px}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--mint));transition:width .06s linear}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.step-node{text-align:center;font-size:9.5px;font-weight:800;color:var(--mute);padding:2px 1px;
+  border-radius:6px;background:rgba(9,16,26,.65);border:1px solid transparent;white-space:nowrap}
+.step-node.done{color:var(--mint);border-color:rgba(93,226,154,.35);background:rgba(93,226,154,.1)}
+.step-node.cur{color:#fff;border-color:var(--cyan);background:rgba(75,227,232,.2);box-shadow:0 0 8px rgba(75,227,232,.25)}
+
+/* 医師・看護師セリフウィンドウ */
+.dialog{background:linear-gradient(180deg,#152436,#101b29);border:1.5px solid var(--line);
+  border-radius:11px;padding:6px 8px;display:flex;align-items:center;gap:8px;min-height:48px}
+.ava{width:34px;height:34px;border-radius:10px;background:#0a1420;border:1.5px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.dlg-body{flex:1;min-width:0}
+.dlg-top{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:1px}
+.spk{font-size:10.5px;font-weight:900;color:var(--gold)}
+.ev-badge{font-size:9.5px;font-weight:900;padding:1px 6px;border-radius:999px;
+  background:rgba(75,227,232,.15);border:1px solid rgba(75,227,232,.4);color:var(--cyan);white-space:nowrap}
+.ev-badge.warn{background:rgba(255,77,99,.22);border-color:var(--red);color:#ffd2d8;animation:pulseWarn .55s infinite alternate}
+.dlg-text{font-size:12px;font-weight:800;line-height:1.3;color:#f3f8ff;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@keyframes pulseWarn{from{opacity:.75}to{opacity:1;transform:scale(1.03)}}
+
+/* 中央：内視鏡モニター */
+.scope-wrap{position:relative;flex:1;min-height:140px;background:#04080d;border:2px solid #2b445e;
+  border-radius:16px;overflow:hidden;box-shadow:inset 0 0 28px rgba(0,0,0,.9)}
+.scope-fx{position:absolute;inset:0;will-change:transform,filter}
+canvas#cv{display:block;width:100%;height:100%}
+.scope-mask{position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 0 42px 14px rgba(2,5,9,.94);border-radius:14px}
+.scope-osd-top,.scope-osd-bot{position:absolute;left:9px;right:9px;display:flex;
+  align-items:center;justify-content:space-between;gap:6px;pointer-events:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.scope-osd-top{top:7px;font-size:10px;font-weight:800;color:#bce8ff;text-shadow:0 1px 3px #000}
+.scope-osd-bot{bottom:7px;font-size:10px;font-weight:800;color:#d6ecff;text-shadow:0 1px 3px #000}
+.osd-pill{background:rgba(4,10,18,.68);border:1px solid rgba(110,180,220,.32);border-radius:6px;padding:2px 6px}
+.osd-pill.air{border-color:var(--gold);color:var(--gold);background:rgba(40,26,4,.75)}
+.osd-pill.biopsy{border-color:var(--cyan);color:var(--cyan);background:rgba(6,32,40,.78)}
+.osd-pill.danger{border-color:var(--red);color:#ffbcc5;background:rgba(50,8,16,.8)}
+.pre-warn{position:absolute;left:50%;top:36px;transform:translateX(-50%);pointer-events:none;
+  background:rgba(180,22,42,.92);border:1.5px solid #ffd5dc;color:#fff;font-size:11px;font-weight:900;
+  padding:3px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.6);white-space:nowrap}
+.panic-banner,.vomit-banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
+  background:rgba(130,10,30,.88);border:2px solid #ff94a3;color:#fff;font-size:14px;font-weight:900;
+  padding:6px 14px;border-radius:12px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.7)}
+.vomit-banner{background:rgba(96,118,18,.94);border-color:#e5ff6e;color:#fffee6;font-size:18px;padding:10px 18px}
+
+/* 下部：ゲージ＆操作ボタン */
+.bot{flex:none;display:flex;flex-direction:column;gap:5px}
+.gauges{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:6px 8px;
+  display:flex;flex-direction:column;gap:5px}
+.g-row{display:grid;grid-template-columns:108px 1fr 40px;align-items:center;gap:6px}
+.g-lbl{font-size:11px;font-weight:900;color:#dce9f7;white-space:nowrap;display:flex;align-items:center;gap:3px}
+.g-bar{position:relative;height:11px;background:#081018;border-radius:999px;overflow:hidden;border:1px solid #22384f}
+.g-fill{height:100%;width:0%;border-radius:999px;transition:width .05s linear}
+.g-fill.gag{background:linear-gradient(90deg,#3cc98c,#f2c144,#ff465e)}
+.g-fill.breath{background:linear-gradient(90deg,#48bfe3,#8f7aff,#e0407b)}
+.g-fill.bloat{background:linear-gradient(90deg,#6ad99b,#f4b942,#ff6b4a)}
+.g-val{font-size:11.5px;font-weight:900;text-align:right;font-variant-numeric:tabular-nums;color:#fff}
+.g-row.crit .g-bar{border-color:var(--red);box-shadow:0 0 8px rgba(255,77,99,.45)}
+.g-row.crit .g-val{color:#ff8ea0}
+.sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:1px;
+  border-top:1px dashed rgba(143,167,194,.22);font-size:10px;font-weight:800;color:var(--mute)}
+.ten-wrap{display:flex;align-items:center;gap:5px;flex:1}
+.ten-bar{flex:1;max-width:110px;height:6px;background:#081018;border-radius:999px;overflow:hidden;border:1px solid #22384f}
+.ten-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--mint),var(--gold),var(--coral))}
+
+/* アクションボタン */
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.act-btn{appearance:none;border:2px solid #355273;border-radius:14px;min-height:66px;padding:7px 4px;
+  font-family:inherit;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;transition:transform .06s,box-shadow .06s,filter .06s;touch-action:none}
+.act-btn .ic{font-size:20px;line-height:1}
+.act-btn b{font-size:13.5px;font-weight:900;line-height:1.1}
+.act-btn small{font-size:9.5px;font-weight:700;opacity:.88;line-height:1.1}
+.act-btn.hold{background:linear-gradient(180deg,#8d2740,#5b1628);border-color:#d85a76;box-shadow:0 4px 0 #370b17}
+.act-btn.exhale{background:linear-gradient(180deg,#1b6985,#114358);border-color:#4ec6e8;box-shadow:0 4px 0 #092735}
+.act-btn.relax{background:linear-gradient(180deg,#1f6f52,#134835);border-color:#5de29a;box-shadow:0 4px 0 #09291e}
+.act-btn.active,.act-btn:active{transform:translateY(3px);filter:brightness(1.22)}
+.act-btn.hold.active{box-shadow:0 1px 0 #370b17,0 0 14px rgba(255,100,130,.55)}
+.act-btn.exhale.active{box-shadow:0 1px 0 #092735,0 0 14px rgba(75,227,232,.55)}
+.act-btn.relax.active{box-shadow:0 1px 0 #09291e,0 0 14px rgba(93,226,154,.55)}
+
+/* オーバーレイ */
+.overlay{position:fixed;inset:0;background:rgba(4,9,15,.88);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:12px;z-index:30}
+.card{width:100%;max-width:440px;max-height:92dvh;overflow-y:auto;background:linear-gradient(180deg,#152334,#0d1724);
+  border:2px solid var(--cyan);border-radius:18px;padding:16px 14px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.72)}
+.card h1{margin:0 0 4px;font-size:25px;font-weight:900;color:var(--cyan)}
+.card h2{margin:0 0 6px;font-size:21px;font-weight:900;color:var(--gold)}
+.card p{margin:5px 0;font-size:12.5px;line-height:1.5;color:#dbe9f8}
+.rule-box{text-align:left;background:rgba(6,12,20,.78);border:1px solid var(--line);border-radius:12px;
+  padding:9px 11px;margin:9px 0;font-size:11.5px;line-height:1.55;color:#d0e2f5}
+.rule-box b{color:var(--gold)}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0}
+.stat-cell{background:rgba(6,12,20,.78);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.stat-cell span{display:block;font-size:10px;color:var(--mute);font-weight:800}
+.stat-cell b{display:block;font-size:15px;color:#fff;font-weight:900;font-variant-numeric:tabular-nums;margin-top:1px}
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;
+  font-size:30px;font-weight:900;margin:4px auto 6px;border:3px solid var(--gold);color:var(--gold);
+  background:radial-gradient(circle,rgba(255,209,92,.25),rgba(10,18,28,.9))}
+.rank-badge.S{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(75,227,232,.45)}
+.rank-badge.fail{border-color:var(--red);color:var(--red)}
+.doc-comment{background:rgba(16,32,48,.85);border-left:4px solid var(--mint);border-radius:8px;
+  padding:8px 10px;text-align:left;font-size:12px;font-weight:800;color:#eaf6ff;margin:8px 0}
+.doc-comment.fail{border-left-color:var(--red)}
+.best-line{font-size:11.5px;font-weight:800;color:var(--gold);margin:4px 0}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.btn-prim{appearance:none;border:0;border-radius:999px;padding:11px 22px;font-size:14.5px;font-weight:900;
+  cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#64f0f5,#22b0c4);color:#041e24;
+  box-shadow:0 4px 0 #12616e;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn-prim:active{transform:translateY(2px);box-shadow:0 2px 0 #12616e}
+.btn-sec{appearance:none;border:1.5px solid var(--line);border-radius:999px;padding:10px 15px;font-size:12.5px;
+  font-weight:800;cursor:pointer;font-family:inherit;background:var(--panel2);color:var(--ink);
+  text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+
+@media (max-width:410px){
+  .title{font-size:13px}
+  .g-row{grid-template-columns:98px 1fr 36px;gap:5px}
+  .g-lbl{font-size:10.5px}
+  .act-btn{min-height:64px}
+  .act-btn b{font-size:13px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-left">
+      <a class="back-btn" href="../">← 一覧</a>
+      <div class="title">🩺 耐えろ！胃カメラ！</div>
+    </div>
+    <div class="hdr-right">
+      <button id="btnVomit" class="pill-btn vomit-btn" type="button" title="Oキーでも嘔吐">🤮 嘔吐</button>
+      <button id="btnSnd" class="pill-btn" type="button" aria-pressed="true">🔊 音ON</button>
+    </div>
+  </header>
+
+  <section class="top-info">
+    <div class="prog-card">
+      <div class="prog-head">
+        <span class="phase-lbl" id="phaseLbl">待機中：検査室</span>
+        <div class="time-box">
+          <span class="time-pen" id="timePen" hidden>+0.0s</span>
+          <span class="time-val" id="timeVal">00:00.0</span>
+        </div>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      <div class="steps" id="stepsRow">
+        <div class="step-node cur">口</div>
+        <div class="step-node">喉</div>
+        <div class="step-node">食道</div>
+        <div class="step-node">胃</div>
+        <div class="step-node">十二指腸</div>
+        <div class="step-node">抜去</div>
+      </div>
+    </div>
+
+    <div class="dialog">
+      <div class="ava" id="dlgAva">👨‍⚕️</div>
+      <div class="dlg-body">
+        <div class="dlg-top">
+          <span class="spk" id="dlgSpk">消化器内科・医師</span>
+          <span class="ev-badge" id="evBadge">準備中</span>
+        </div>
+        <div class="dlg-text" id="dlgText">マウスピースを軽く噛んで、検査スタートを待ってくださいね。</div>
+      </div>
+    </div>
+  </section>
+
+  <main class="scope-wrap" id="scopeWrap">
+    <div class="scope-fx" id="scopeFx">
+      <canvas id="cv"></canvas>
+    </div>
+    <div class="scope-mask"></div>
+    <div class="scope-osd-top">
+      <span class="osd-pill" id="osdSite">LOC: 口（挿入前）</span>
+      <span class="osd-pill" id="osdBpm">♥ 72 BPM</span>
+    </div>
+    <div class="pre-warn" id="preWarn" hidden>⚠️ 強い刺激が来る！ [耐える] 準備！</div>
+    <div class="panic-banner" id="panicBanner" hidden>😵 酸欠パニック！！<br><small>嘔吐反射が急上昇中！</small></div>
+    <div class="vomit-banner" id="vomitBanner" hidden>🤮 オエェェェッ！！！</div>
+    <div class="scope-osd-bot">
+      <span class="osd-pill" id="osdDepth">DEPTH: 0 cm</span>
+      <div style="display:flex;gap:4px">
+        <span class="osd-pill air" id="osdAir" hidden>💨 AIR 送気中</span>
+        <span class="osd-pill biopsy" id="osdBiopsy" hidden>🗜️ 生検鉗子</span>
+      </div>
+    </div>
+  </main>
+
+  <section class="bot">
+    <div class="gauges">
+      <div class="g-row" id="rowGag">
+        <div class="g-lbl">🤢 嘔吐反射</div>
+        <div class="g-bar"><div class="g-fill gag" id="fillGag"></div></div>
+        <div class="g-val" id="valGag">0%</div>
+      </div>
+      <div class="g-row" id="rowBreath">
+        <div class="g-lbl">😮‍💨 息苦しさ</div>
+        <div class="g-bar"><div class="g-fill breath" id="fillBreath"></div></div>
+        <div class="g-val" id="valBreath">0%</div>
+      </div>
+      <div class="g-row" id="rowBloat">
+        <div class="g-lbl">🎈 膨満(ゲップ)</div>
+        <div class="g-bar"><div class="g-fill bloat" id="fillBloat"></div></div>
+        <div class="g-val" id="valBloat">0%</div>
+      </div>
+      <div class="sub-row">
+        <div class="ten-wrap">
+          <span>💢 力み(揺れ)</span>
+          <div class="ten-bar"><div class="ten-fill" id="fillTen"></div></div>
+          <span id="valTen">0%</span>
+        </div>
+        <span id="belchStat">ゲップ 0回 ／ ﾊﾟﾆｯｸ 0回</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="btnHold" class="act-btn hold" type="button">
+        <span class="ic">😣</span>
+        <b>耐える</b>
+        <small>長押し [Space/Z]</small>
+      </button>
+      <button id="btnExhale" class="act-btn exhale" type="button">
+        <span class="ic">😮‍💨</span>
+        <b>息を吐く</b>
+        <small>長押し/連打 [S/X]</small>
+      </button>
+      <button id="btnRelax" class="act-btn relax" type="button">
+        <span class="ic">🧘</span>
+        <b>力を抜く</b>
+        <small>長押し [D/C]</small>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- タイトル画面 -->
+<div class="overlay" id="ovTitle">
+  <div class="card">
+    <div style="font-size:40px;line-height:1;margin-bottom:4px">🩺</div>
+    <h1>耐えろ！胃カメラ！</h1>
+    <p>経口内視鏡検査シミュレーター</p>
+    <div class="rule-box">
+      <div>🤢 <b>嘔吐反射</b>が100%になると検査中断（ゲームオーバー）。</div>
+      <div>😣 <b>耐える</b>：強刺激を防ぐが、息が止まり<b>息苦しさ</b>が急上昇（100%で酸欠パニック）。</div>
+      <div>😮‍💨 <b>息を吐く</b>：「ふーーっ」で息苦しさと嘔吐反射を回復（強刺激中は効果薄）。</div>
+      <div>🧘 <b>力を抜く</b>：力み・画面の揺れを鎮め、唾液や送気の不快感を軽減。</div>
+      <div>🎈 <b>胃の膨満感</b>が100%になるとゲップが出て医師に怒られ、<b>検査時間が+6秒延長</b>！</div>
+      <div>🤮 <b>嘔吐</b>：限界ならヘッダーの「嘔吐」ボタン（または O キー）で即座に嘔吐して検査中断。</div>
+    </div>
+    <div class="best-line" id="titleBest">まだクリア記録がありません</div>
+    <div class="btn-row">
+      <button class="btn-prim" id="btnStart" type="button">▶ 検査を受ける</button>
+      <button class="btn-sec vomit-btn" id="btnTitleVomit" type="button">🤮 嘔吐</button>
+    </div>
+  </div>
+</div>
+
+<!-- リザルト画面 -->
+<div class="overlay" id="ovResult" hidden>
+  <div class="card">
+    <div class="rank-badge" id="resRank">S</div>
+    <h2 id="resTitle">検査完了！</h2>
+    <div class="doc-comment" id="resDoc"></div>
+    <div class="stat-grid">
+      <div class="stat-cell"><span>検査スコア</span><b id="resScore">0 点</b></div>
+      <div class="stat-cell"><span>所要時間</span><b id="resTime">00:00.0</b></div>
+      <div class="stat-cell"><span>最大オエッ度</span><b id="resMaxGag">0%</b></div>
+      <div class="stat-cell"><span>ゲップ / パニック</span><b id="resMistakes">0回 / 0回</b></div>
+    </div>
+    <div class="best-line" id="resBest"></div>
+    <div class="btn-row">
+      <button class="btn-prim" id="btnRetry" type="button">🔁 もう一度検査する</button>
+      <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const SAVE_KEY = 'ikamera_save_v1';
+let save = { snd: true, bestScore: -1, bestTime: 0, clears: 0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = { ...save, ...JSON.parse(raw) };
+} catch (_) {}
+function storeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+}
+
+/* ===================== Web Audio API 合成 ===================== */
+let actx = null;
+let airGain = null;
+let airStarted = false;
+let exhaleGain = null;
+
+function ensureAudio() {
+  if (!save.snd) return null;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    actx = new AC();
+  }
+  if (actx.state === 'suspended') actx.resume().catch(() => {});
+  if (!airStarted && actx) {
+    airStarted = true;
+    const len = actx.sampleRate * 2;
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    // 送気ループ「シューッ」
+    const src1 = actx.createBufferSource();
+    src1.buffer = buf; src1.loop = true;
+    const bp1 = actx.createBiquadFilter();
+    bp1.type = 'bandpass'; bp1.frequency.value = 2500; bp1.Q.value = 1.4;
+    airGain = actx.createGain();
+    airGain.gain.value = 0;
+    src1.connect(bp1).connect(airGain).connect(actx.destination);
+    src1.start();
+
+    // 呼気ループ「ふーーっ」
+    const src2 = actx.createBufferSource();
+    src2.buffer = buf; src2.loop = true;
+    const bp2 = actx.createBiquadFilter();
+    bp2.type = 'lowpass'; bp2.frequency.value = 620;
+    exhaleGain = actx.createGain();
+    exhaleGain.gain.value = 0;
+    src2.connect(bp2).connect(exhaleGain).connect(actx.destination);
+    src2.start();
+  }
+  return actx;
+}
+
+function playTone(freq, dur, type = 'sine', vol = 0.12, slideTo = 0, delay = 0) {
+  if (!save.snd) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (slideTo > 0) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+function playHeartbeat() {
+  playTone(62, 0.09, 'sine', 0.13, 38, 0);
+  playTone(54, 0.11, 'sine', 0.09, 34, 0.15);
+}
+function playWarnBeep() { playTone(980, 0.09, 'triangle', 0.08, 860, 0); }
+function playPreCue() { playTone(560, 0.08, 'sine', 0.07, 740, 0); }
+function playGagSound() {
+  playTone(170, 0.18, 'sawtooth', 0.1, 88, 0);
+  playTone(130, 0.16, 'triangle', 0.09, 72, 0.07);
+}
+function playBelchSound() {
+  playTone(115, 0.34, 'sawtooth', 0.16, 62, 0);
+  playTone(86, 0.38, 'square', 0.08, 52, 0.06);
+}
+function playBiopsyClick() {
+  playTone(1320, 0.04, 'square', 0.08, 680, 0);
+  playTone(880, 0.05, 'triangle', 0.08, 520, 0.09);
+}
+function playPopOut() { playTone(240, 0.14, 'sine', 0.14, 640, 0); }
+function playSuccessChime() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.24, 'triangle', 0.11, 0, i * 0.1));
+}
+function playFailBuzzer() {
+  playTone(210, 0.28, 'sawtooth', 0.12, 160, 0);
+  playTone(155, 0.36, 'sawtooth', 0.12, 110, 0.22);
+}
+function playVomitSound() {
+  if (!save.snd) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  // 低周波うねり下降
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(165, t);
+  osc.frequency.exponentialRampToValueAtTime(92, t + 0.16);
+  osc.frequency.exponentialRampToValueAtTime(135, t + 0.28);
+  osc.frequency.exponentialRampToValueAtTime(58, t + 0.56);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.18, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.58);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.6);
+
+  // 飛沫ノイズバースト
+  const len = Math.floor(ctx.sampleRate * 0.52);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(950, t);
+  bp.frequency.exponentialRampToValueAtTime(340, t + 0.5);
+  bp.Q.value = 1.6;
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.linearRampToValueAtTime(0.16, t + 0.05);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
+  src.connect(bp).connect(ng).connect(ctx.destination);
+  src.start(t);
+}
+function updateLoopSounds(isAir, isExhale) {
+  if (!actx || !airGain || !exhaleGain) return;
+  const now = actx.currentTime;
+  airGain.gain.setTargetAtTime(save.snd && isAir ? 0.075 : 0, now, 0.06);
+  exhaleGain.gain.setTargetAtTime(save.snd && isExhale ? 0.065 : 0, now, 0.05);
+}
+
+/* ===================== 検査フェーズ＆イベント設計 ===================== */
+// 基本検査時間 68秒（progress 0..100）
+const BASE_DURATION = 68;
+const STEP_BOUNDS = [0, 4, 22, 40, 66, 86, 100]; // 0:口, 1:喉, 2:食道, 3:胃, 4:十二指腸, 5:抜去
+
+const PHASES = [
+  { id: 0, site: '口腔（マウスピース）', ava: '👩‍⚕️', spk: '看護師', text: 'マウスピースを軽く噛んで、肩の力を抜いてくださいね。' },
+  { id: 1, site: 'フェーズ1：咽頭通過', ava: '👨‍⚕️', spk: '医師', text: 'ここが一番つらい所です！はい、ごっくんと飲み込んで〜！' },
+  { id: 2, site: 'フェーズ2：食道通過', ava: '👩‍⚕️', spk: '看護師', text: '喉を通りましたよ〜。唾液は飲み込まず口から流してね。' },
+  { id: 3, site: 'フェーズ3：胃の観察＆送気', ava: '👨‍⚕️', spk: '医師', text: '胃のヒダを広げるために空気を入れますね。ゲップ我慢ですよ〜。' },
+  { id: 4, site: 'フェーズ4：十二指腸〜生検', ava: '👨‍⚕️', spk: '医師', text: 'もう少し奥を見ますね。念のため少し組織を取りますよ。' },
+  { id: 5, site: 'フェーズ5：抜去（ラスト）', ava: '👩‍⚕️', spk: '看護師', text: 'もうすぐ終わりです！最後にカメラを抜きますよ〜！' },
+];
+
+// 刺激波・イベント定義（progress ベース）
+const WAVES = [
+  // 咽頭通過：山場3連（合間に呼吸できる凪あり）
+  { a: 4.5, b: 8.5, peak: 1.15, msg: '喉の入り口に先端が当たった！', spk: '医師', ava: '👨‍⚕️', dlg: '力を抜いて、少しだけ我慢してくださいね〜。' },
+  { a: 10.5, b: 15.8, peak: 1.45, msg: '喉奥の最大刺激！「ごっくん」', spk: '医師', ava: '👨‍⚕️', dlg: 'はい、飲み込んで〜！ここが一番オエッとなりますよ！' },
+  { a: 17.5, b: 21.3, peak: 1.25, msg: '咽頭輪状部を押し通過中！', spk: '看護師', ava: '👩‍⚕️', dlg: 'いいですよ〜、あと少しで喉を抜けますからね！' },
+  // 食道通過：唾液イベント2回
+  { a: 25.0, b: 29.0, peak: 0.72, saliva: true, msg: '唾液が喉にたまってきた！', spk: '看護師', ava: '👩‍⚕️', dlg: '唾は飲まないで！肩の力を抜いてゆっくり息を吐いて〜。' },
+  { a: 32.5, b: 37.0, peak: 0.85, saliva: true, msg: '食道ぜん動＋唾液の違和感！', spk: '医師', ava: '👨‍⚕️', dlg: '胸の奥を通っていますよ。あと少しで胃に入ります。' },
+  // 胃の観察＆送気：空気注入3回
+  { a: 42.0, b: 48.0, peak: 0.52, air: 1.0, msg: '胃へ送気中…シューッ！', spk: '医師', ava: '👨‍⚕️', dlg: 'ちょっと空気入れますよ〜。ゲップは我慢してくださいね！' },
+  { a: 50.5, b: 56.5, peak: 0.58, air: 1.15, msg: 'さらに送気！胃がパンパン！', spk: '医師', ava: '👨‍⚕️', dlg: 'ヒダを伸ばしますね〜、苦しいけどゲップ堪えて〜！' },
+  { a: 58.5, b: 64.2, peak: 0.65, air: 1.25, msg: '胃角部を反転観察＋送気！', spk: '看護師', ava: '👩‍⚕️', dlg: 'カメラが胃の中で曲がりますよ。ふーーっと息を吐いて！' },
+  // 十二指腸〜生検：圧迫＋鉗子演出
+  { a: 68.0, b: 73.0, peak: 0.92, msg: '十二指腸へ押し込み圧迫！', spk: '医師', ava: '👨‍⚕️', dlg: 'ちょっと奥に押されますからね。力が入ると揺れますよ〜。' },
+  { a: 75.5, b: 83.5, peak: 1.02, biopsy: true, msg: '生検鉗子で組織を採取中！', spk: '医師', ava: '👨‍⚕️', dlg: 'ちょっと組織取りますね〜。痛みはないですが動かないで！' },
+  // 抜去：最後にもう一度喉を通過
+  { a: 87.5, b: 91.5, peak: 0.75, msg: 'カメラを高速で引き抜き中！', spk: '看護師', ava: '👩‍⚕️', dlg: 'さあ抜いていきますよ〜、楽にしてくださいね。' },
+  { a: 93.0, b: 98.2, peak: 1.40, msg: '最後の関門！再び喉を通過！', spk: '医師', ava: '👨‍⚕️', dlg: '最後にもう一回オエッと来ますよ！あと数秒、耐えて！' },
+];
+
+function evalStimAt(p) {
+  let stim = 0.08;
+  let air = 0;
+  let saliva = false;
+  let biopsy = false;
+  let wave = null;
+  if (p >= 4 && p < 22) stim = 0.24;
+  else if (p >= 22 && p < 40) stim = 0.14;
+  else if (p >= 40 && p < 66) stim = 0.16;
+  else if (p >= 66 && p < 86) stim = 0.22;
+  else if (p >= 86) stim = 0.20;
+
+  for (const w of WAVES) {
+    if (p >= w.a && p <= w.b) {
+      const u = (p - w.a) / (w.b - w.a);
+      const env = Math.sin(Math.PI * u);
+      stim += w.peak * Math.pow(env, 0.72);
+      if (w.air) air = Math.max(air, w.air * Math.sin(Math.PI * u));
+      if (w.saliva) saliva = true;
+      if (w.biopsy) biopsy = true;
+      wave = w;
+    }
+  }
+  return { stim, air, saliva, biopsy, wave };
+}
+
+/* ===================== ゲーム状態 ===================== */
+const G = {
+  screen: 'title', // title | play | vomiting | result
+  action: 'none', // none | hold | exhale | relax
+  keyAction: 'none',
+  ptrAction: 'none',
+  elapsed: 0,
+  extraTime: 0,
+  progress: 0,
+  phase: 0,
+  gag: 0,
+  breath: 0,
+  bloat: 0,
+  tension: 12,
+  maxGag: 0,
+  belches: 0,
+  panics: 0,
+  panicTimer: 0,
+  exhaleCd: 0,
+  belchBanner: 0,
+  biopsyCueDone: false,
+  warnBeepCd: 0,
+  hbTimer: 0,
+  preWarnPlayed: false,
+  exhaleCount: 0,
+  time: 0,
+  shakeX: 0,
+  shakeY: 0,
+  vomitTimer: 0,
+  vomited: false,
+  vomitBeforeStart: false,
+  failReason: '',
+  lastScore: 0,
+  lastRank: 'S',
+  isNewBest: false,
+  particles: [],
+  tears: [],
+};
+
+// 空気・泡パーティクル初期化
+for (let i = 0; i < 34; i++) {
+  G.particles.push({
+    ang: Math.random() * Math.PI * 2,
+    r: 0.1 + Math.random() * 0.9,
+    spd: 0.3 + Math.random() * 0.7,
+    sz: 2 + Math.random() * 4,
+  });
+}
+for (let i = 0; i < 16; i++) {
+  G.tears.push({ x: Math.random(), y: Math.random(), spd: 0.15 + Math.random() * 0.25, sz: 4 + Math.random() * 7 });
+}
+
+/* ===================== 操作・入力 ===================== */
+function syncAction() {
+  const next = G.ptrAction !== 'none' ? G.ptrAction : G.keyAction;
+  setActionInternal(next);
+}
+
+function setActionInternal(act) {
+  const prev = G.action;
+  G.action = act;
+  if (act === 'exhale' && prev !== 'exhale' && G.screen === 'play' && G.exhaleCd <= 0) {
+    // 押下開始タップで軽い即効呼吸ブースト（連打でも長押しでも心地よい）
+    const cur = evalStimAt(G.progress);
+    G.breath = clamp(G.breath - 4.2, 0, 100);
+    if (cur.stim < 0.85 && G.panicTimer <= 0) {
+      G.gag = clamp(G.gag - 1.6, 0, 100);
+    }
+    G.exhaleCd = 0.24;
+    G.exhaleCount++;
+  }
+}
+
+function triggerVomit() {
+  if (G.screen === 'result' || G.screen === 'vomiting') return;
+  ensureAudio();
+  G.vomitBeforeStart = (G.screen === 'title');
+  $('ovTitle').hidden = true;
+  $('ovResult').hidden = true;
+  G.screen = 'vomiting';
+  G.vomitTimer = 0.6;
+  G.vomited = true;
+  G.gag = 100;
+  G.maxGag = 100;
+  G.action = 'none';
+  G.ptrAction = 'none';
+  G.keyAction = 'none';
+  heldKeys.clear();
+  updateLoopSounds(false, false);
+  playVomitSound();
+  updateUI();
+}
+
+function startRun() {
+  ensureAudio();
+  G.screen = 'play';
+  G.action = 'none';
+  G.ptrAction = 'none';
+  G.keyAction = 'none';
+  heldKeys.clear();
+  G.elapsed = 0;
+  G.extraTime = 0;
+  G.progress = 0;
+  G.phase = 0;
+  G.gag = 8;
+  G.breath = 6;
+  G.bloat = 4;
+  G.tension = 18;
+  G.maxGag = 8;
+  G.belches = 0;
+  G.panics = 0;
+  G.panicTimer = 0;
+  G.exhaleCd = 0;
+  G.belchBanner = 0;
+  G.biopsyCueDone = false;
+  G.warnBeepCd = 0;
+  G.hbTimer = 0;
+  G.preWarnPlayed = false;
+  G.vomitTimer = 0;
+  G.vomited = false;
+  G.vomitBeforeStart = false;
+  G.shakeX = 0;
+  G.shakeY = 0;
+  G.failReason = '';
+  G.isNewBest = false;
+  $('ovTitle').hidden = true;
+  $('ovResult').hidden = true;
+  updateUI();
+}
+
+/* ===================== シミュレーション 1ステップ ===================== */
+function stepSim(dt) {
+  if (dt <= 0) return;
+  G.time += dt;
+
+  if (G.screen === 'vomiting') {
+    updateLoopSounds(false, false);
+    G.vomitTimer -= dt;
+    G.shakeX = (Math.random() * 2 - 1) * 14;
+    G.shakeY = (Math.random() * 2 - 1) * 14;
+    if (G.vomitTimer <= 0) {
+      G.shakeX = 0;
+      G.shakeY = 0;
+      const reason = G.vomitBeforeStart
+        ? 'カメラ挿入前に耐えきれず嘔吐してしまいました。'
+        : '我慢の限界で嘔吐してしまい、緊急でカメラを抜去しました。';
+      finishGame(false, reason, true);
+    }
+    return;
+  }
+
+  if (G.screen === 'result') {
+    updateLoopSounds(false, false);
+    return;
+  }
+  if (G.screen !== 'play') {
+    updateLoopSounds(false, false);
+    return;
+  }
+
+  if (G.exhaleCd > 0) G.exhaleCd = Math.max(0, G.exhaleCd - dt);
+  if (G.belchBanner > 0) G.belchBanner = Math.max(0, G.belchBanner - dt);
+  if (G.warnBeepCd > 0) G.warnBeepCd = Math.max(0, G.warnBeepCd - dt);
+
+  G.elapsed += dt;
+  const cur = evalStimAt(G.progress);
+  const ahead = evalStimAt(clamp(G.progress + 1.15, 0, 100));
+
+  // 生検クリック音演出
+  if (cur.biopsy && !G.biopsyCueDone) {
+    G.biopsyCueDone = true;
+    playBiopsyClick();
+  }
+
+  // 強刺激予兆音
+  const preWarning = cur.stim < 0.78 && ahead.stim >= 0.95;
+  if (preWarning && !G.preWarnPlayed) {
+    G.preWarnPlayed = true;
+    playPreCue();
+  } else if (!preWarning) {
+    G.preWarnPlayed = false;
+  }
+
+  // 進行スピード（基本約68秒で100%。抜去は高速、ゲップ直後やパニック中は少し遅れる）
+  let speed = 100 / BASE_DURATION;
+  if (G.progress >= 86) speed *= 1.38; // 抜去ラストスパート
+  if (G.panicTimer > 0) speed *= 0.65;
+  G.progress = clamp(G.progress + speed * dt, 0, 100);
+
+  // フェーズ判定
+  let ph = 0;
+  for (let i = 0; i < 6; i++) {
+    if (G.progress >= STEP_BOUNDS[i]) ph = i;
+  }
+  G.phase = ph;
+
+  // 力み(tension)の計算
+  if (G.action === 'hold') {
+    G.tension = clamp(G.tension + 15 * dt, 0, 100);
+  } else if (G.action === 'relax') {
+    G.tension = clamp(G.tension - 38 * dt, 0, 100);
+  } else if (G.action === 'exhale') {
+    G.tension = clamp(G.tension - 12 * dt, 0, 100);
+  } else {
+    G.tension = clamp(G.tension + (cur.stim * 10 - 6) * dt, 0, 100);
+  }
+
+  // 息苦しさ(breath)の計算
+  if (G.panicTimer > 0) {
+    G.panicTimer = Math.max(0, G.panicTimer - dt);
+    if (G.action === 'exhale') G.breath = clamp(G.breath - 24 * dt, 0, 100);
+    else if (G.action === 'relax') G.breath = clamp(G.breath - 10 * dt, 0, 100);
+    else if (G.action === 'hold') G.breath = clamp(G.breath + 12 * dt, 0, 100);
+    else G.breath = clamp(G.breath - 8 * dt, 0, 100);
+  } else {
+    if (G.action === 'hold') {
+      // 耐える：息が止まって急上昇
+      G.breath = clamp(G.breath + 26 * dt, 0, 100);
+    } else if (G.action === 'exhale') {
+      // 息を吐く：急速に回復
+      G.breath = clamp(G.breath - 34 * dt, 0, 100);
+    } else if (G.action === 'relax') {
+      G.breath = clamp(G.breath - 14 * dt, 0, 100);
+    } else {
+      // 自然呼吸はやや浅くなる
+      G.breath = clamp(G.breath + (cur.stim * 6.5 - 4.0) * dt, 0, 100);
+    }
+  }
+
+  // 酸欠100%でパニック発動
+  if (G.breath >= 100 && G.panicTimer <= 0) {
+    G.panicTimer = 2.2;
+    G.panics++;
+    G.tension = clamp(G.tension + 30, 0, 100);
+    playGagSound();
+  }
+
+  // 胃の膨満感(bloat)の計算
+  if (cur.air > 0) {
+    const bloatRate = 24 * cur.air * (G.action === 'hold' ? 0.52 : G.action === 'relax' ? 0.72 : 1.0);
+    G.bloat = clamp(G.bloat + bloatRate * dt, 0, 100);
+  } else {
+    const cool = G.action === 'exhale' ? 14 : G.action === 'relax' ? 12 : 7;
+    G.bloat = clamp(G.bloat - cool * dt, 0, 100);
+  }
+
+  // 膨満感100%でゲップ暴発！
+  if (G.bloat >= 100) {
+    G.bloat = 22;
+    G.belches++;
+    G.extraTime += 6.0;
+    G.progress = Math.max(40.5, G.progress - 5.5);
+    G.gag = clamp(G.gag + 10, 0, 100);
+    G.belchBanner = 2.3;
+    playBelchSound();
+  }
+
+  // 嘔吐反射(gag)の計算
+  const tensionMul = 1 + (G.tension / 100) * 0.42;
+  let stimDmg = cur.stim * 16.5 * tensionMul;
+  if (cur.saliva && G.action !== 'relax') stimDmg += 4.5;
+
+  if (G.action === 'hold') {
+    // 強い刺激を大幅カット（ただし息苦しさ増加のリスクあり）
+    stimDmg *= 0.14;
+  } else if (G.action === 'exhale') {
+    // 激しい刺激にはガードが薄いが、落ち着いていれば回復
+    if (cur.stim >= 0.82) {
+      stimDmg *= 0.85;
+    } else {
+      stimDmg = stimDmg * 0.35 - 11.5;
+    }
+  } else if (G.action === 'relax') {
+    stimDmg *= 0.58;
+    if (cur.stim < 0.45) stimDmg -= 3.2;
+  } else {
+    // 無操作はそのまま食らう（少しだけ自然回復の余地あり）
+    if (cur.stim < 0.25) stimDmg -= 2.0;
+  }
+
+  if (G.panicTimer > 0) {
+    stimDmg += 17.5;
+  }
+
+  const prevGag = G.gag;
+  G.gag = clamp(G.gag + stimDmg * dt, 0, 100);
+  if (G.gag > G.maxGag) G.maxGag = G.gag;
+
+  if (prevGag < 65 && G.gag >= 65) playGagSound();
+
+  // 心拍音・警告音
+  const bpm = Math.round(68 + G.gag * 0.48 + G.breath * 0.25 + (G.tension * 0.12));
+  G.hbTimer -= dt;
+  if (G.hbTimer <= 0) {
+    G.hbTimer = 60 / clamp(bpm, 64, 152);
+    playHeartbeat();
+  }
+  if ((G.gag >= 80 || G.breath >= 82 || G.bloat >= 85) && G.warnBeepCd <= 0) {
+    G.warnBeepCd = 0.55;
+    playWarnBeep();
+  }
+  updateLoopSounds(cur.air > 0.12, G.action === 'exhale');
+
+  // 画面揺れベクトル更新
+  const shakeMag = (cur.stim * 4.5 + (G.gag / 100) * 6.5) * (0.45 + G.tension / 90) * (G.action === 'relax' ? 0.35 : 1.0);
+  G.shakeX = (Math.random() * 2 - 1) * shakeMag;
+  G.shakeY = (Math.random() * 2 - 1) * shakeMag;
+
+  // ゲームオーバー判定
+  if (G.gag >= 100) {
+    finishGame(false, '嘔吐反射が限界に達し、安全のため検査を中断しました。');
+    return;
+  }
+
+  // クリア判定
+  if (G.progress >= 100) {
+    playPopOut();
+    finishGame(true, '');
+  }
+}
+
+function stepGame(dt) {
+  let rem = Math.min(dt, 10);
+  while (rem > 0) {
+    const slice = Math.min(rem, 1 / 30);
+    stepSim(slice);
+    rem -= slice;
+  }
+}
+
+/* ===================== 終了・リザルト ===================== */
+function finishGame(win, reason, byVomit = false) {
+  G.screen = 'result';
+  G.action = 'none';
+  G.shakeX = 0;
+  G.shakeY = 0;
+  updateLoopSounds(false, false);
+
+  if (win) {
+    playSuccessChime();
+    const totalTime = G.elapsed + G.extraTime;
+    const penalty = G.belches * 12 + G.panics * 15 + Math.max(0, G.maxGag - 40) * 0.45;
+    const score = Math.round(clamp(100 - penalty, 10, 100));
+    let rank = 'C';
+    let doc = 'かなり力が入って大変でしたね。次回は肩の力を抜いてゆっくり息を吐いてみましょう。';
+    if (score >= 90 && G.belches === 0 && G.panics === 0) {
+      rank = 'S';
+      doc = '「非常にスムーズでした！まるでプロ並みの脱力と呼吸コントロールですね！」';
+    } else if (score >= 76) {
+      rank = 'A';
+      doc = '「上手に耐えられましたね。とても綺麗な胃の写真が撮れましたよ！」';
+    } else if (score >= 55) {
+      rank = 'B';
+      doc = '「少し力みすぎて時間がかかりましたが、しっかり最後まで観察できました！」';
+    }
+
+    G.lastScore = score;
+    G.lastRank = rank;
+    save.clears++;
+    if (score > save.bestScore) {
+      save.bestScore = score;
+      G.isNewBest = true;
+    }
+    if (save.bestTime === 0 || totalTime < save.bestTime) {
+      save.bestTime = totalTime;
+    }
+    storeSave();
+
+    $('resRank').textContent = rank;
+    $('resRank').className = 'rank-badge' + (rank === 'S' ? ' S' : '');
+    $('resTitle').textContent = '検査完了！おつかれさま！';
+    $('resDoc').textContent = doc;
+    $('resDoc').className = 'doc-comment';
+    $('resScore').textContent = `${score} 点 (${rank})`;
+    $('resTime').textContent = fmtTime(totalTime);
+  } else if (byVomit) {
+    playFailBuzzer();
+    G.failReason = reason;
+    G.lastScore = 0;
+    G.lastRank = '嘔吐';
+    $('resRank').textContent = '🤮';
+    $('resRank').className = 'rank-badge fail';
+    $('resTitle').textContent = '嘔吐！！検査中断（ゲームオーバー）';
+    $('resDoc').textContent = G.vomitBeforeStart
+      ? '👨‍⚕️「えっ！？まだカメラ入れてないのに吐いちゃったんですか！？大丈夫ですか、看護師さんガーグルベース（膿盆）！」'
+      : '👨‍⚕️「うわっ！！急に吐いちゃいましたね！！すぐカメラ抜きますから、看護師さんガーグルベース（膿盆）急いで！！」';
+    $('resDoc').className = 'doc-comment fail';
+    $('resScore').textContent = G.vomitBeforeStart ? '開始前に嘔吐' : `${Math.round(G.progress)}% で嘔吐`;
+    $('resTime').textContent = fmtTime(G.elapsed + G.extraTime);
+  } else {
+    playFailBuzzer();
+    G.failReason = reason;
+    G.lastScore = 0;
+    G.lastRank = '中断';
+    $('resRank').textContent = '×';
+    $('resRank').className = 'rank-badge fail';
+    $('resTitle').textContent = '検査中断（ゲームオーバー）';
+    $('resDoc').textContent = `👨‍⚕️「無理は禁物です。${reason} 次は強刺激で『耐える』、凪で『息を吐く』を意識しましょう！」`;
+    $('resDoc').className = 'doc-comment fail';
+    $('resScore').textContent = `${Math.round(G.progress)}% で中断`;
+    $('resTime').textContent = fmtTime(G.elapsed + G.extraTime);
+  }
+
+  $('resMaxGag').textContent = `${Math.round(G.maxGag)}%`;
+  $('resMistakes').textContent = `${G.belches}回 / ${G.panics}回`;
+  $('resBest').textContent = save.bestScore >= 0
+    ? `${G.isNewBest ? '🎉 ベスト更新！ ' : ''}ベスト：${save.bestScore}点 / 最速 ${fmtTime(save.bestTime)}（完了 ${save.clears}回）`
+    : 'まだクリア記録がありません';
+
+  $('ovResult').hidden = false;
+  updateUI();
+}
+
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${s < 10 ? '0' : ''}${s.toFixed(1)}`;
+}
+
+/* ===================== UI 更新 ===================== */
+function updateUI() {
+  const cur = evalStimAt(G.progress);
+  const ahead = evalStimAt(clamp(G.progress + 1.15, 0, 100));
+  const ph = PHASES[G.phase] || PHASES[0];
+
+  $('phaseLbl').textContent = G.screen === 'title' ? '待機中：検査室' : ph.site;
+  $('timeVal').textContent = fmtTime(G.elapsed + G.extraTime);
+  $('timePen').hidden = G.extraTime <= 0;
+  if (G.extraTime > 0) $('timePen').textContent = `+${G.extraTime.toFixed(0)}s`;
+  $('progFill').style.width = `${G.progress.toFixed(1)}%`;
+
+  const nodes = $('stepsRow').children;
+  for (let i = 0; i < 6; i++) {
+    nodes[i].className = 'step-node' + (i < G.phase ? ' done' : i === G.phase ? ' cur' : '');
+  }
+
+  // セリフウィンドウ
+  if (G.screen === 'vomiting') {
+    $('dlgAva').textContent = '🤮';
+    $('dlgSpk').textContent = '患者（あなた）';
+    $('dlgText').textContent = '「うっ…おえぇぇぇっ！！無理ぃぃっ！！」';
+    $('evBadge').textContent = '嘔吐中！！';
+    $('evBadge').className = 'ev-badge warn';
+  } else if (G.belchBanner > 0) {
+    $('dlgAva').textContent = '😠';
+    $('dlgSpk').textContent = '医師（注意）';
+    $('dlgText').textContent = '「あっ、ゲップで胃が縮んじゃった！空気入れ直しますね（+6秒延長）」';
+    $('evBadge').textContent = 'ゲップペナルティ！';
+    $('evBadge').className = 'ev-badge warn';
+  } else if (cur.wave) {
+    $('dlgAva').textContent = cur.wave.ava;
+    $('dlgSpk').textContent = cur.wave.spk;
+    $('dlgText').textContent = cur.wave.dlg;
+    $('evBadge').textContent = cur.wave.msg;
+    $('evBadge').className = 'ev-badge' + (cur.stim >= 0.9 ? ' warn' : '');
+  } else {
+    $('dlgAva').textContent = ph.ava;
+    $('dlgSpk').textContent = ph.spk;
+    $('dlgText').textContent = ph.text;
+    $('evBadge').textContent = G.screen === 'play' ? '観察中' : '待機中';
+    $('evBadge').className = 'ev-badge';
+  }
+
+  // OSD
+  const siteNames = ['口（マウスピース）', '咽頭（喉）', '食道', '胃体部・胃角', '十二指腸', '抜去中'];
+  $('osdSite').textContent = `LOC: ${siteNames[G.phase]}`;
+  const depth = G.progress < 86 ? Math.round((G.progress / 86) * 75) : Math.round(((100 - G.progress) / 14) * 75);
+  $('osdDepth').textContent = `DEPTH: ${depth} cm`;
+  const bpm = Math.round(68 + G.gag * 0.48 + G.breath * 0.25 + G.tension * 0.12);
+  $('osdBpm').textContent = `♥ ${bpm} BPM`;
+  $('osdBpm').className = 'osd-pill' + (bpm >= 115 ? ' danger' : '');
+  $('osdAir').hidden = !(G.screen === 'play' && cur.air > 0.12);
+  $('osdBiopsy').hidden = !(G.screen === 'play' && cur.biopsy);
+
+  const showPreWarn = G.screen === 'play' && cur.stim < 0.78 && ahead.stim >= 0.95;
+  $('preWarn').hidden = !showPreWarn;
+  $('panicBanner').hidden = !(G.screen === 'play' && G.panicTimer > 0);
+  $('vomitBanner').hidden = G.screen !== 'vomiting';
+
+  // ゲージ
+  $('fillGag').style.width = `${G.gag.toFixed(1)}%`;
+  $('valGag').textContent = `${Math.round(G.gag)}%`;
+  $('rowGag').className = 'g-row' + (G.gag >= 78 ? ' crit' : '');
+
+  $('fillBreath').style.width = `${G.breath.toFixed(1)}%`;
+  $('valBreath').textContent = `${Math.round(G.breath)}%`;
+  $('rowBreath').className = 'g-row' + (G.breath >= 80 ? ' crit' : '');
+
+  $('fillBloat').style.width = `${G.bloat.toFixed(1)}%`;
+  $('valBloat').textContent = `${Math.round(G.bloat)}%`;
+  $('rowBloat').className = 'g-row' + (G.bloat >= 80 ? ' crit' : '');
+
+  $('fillTen').style.width = `${G.tension.toFixed(1)}%`;
+  $('valTen').textContent = `${Math.round(G.tension)}%`;
+  $('belchStat').textContent = `ゲップ ${G.belches}回 ／ パニック ${G.panics}回`;
+
+  // ボタンアクティブ表示
+  $('btnHold').classList.toggle('active', G.action === 'hold');
+  $('btnExhale').classList.toggle('active', G.action === 'exhale');
+  $('btnRelax').classList.toggle('active', G.action === 'relax');
+
+  // タイトル画面ベスト
+  $('titleBest').textContent = save.bestScore >= 0
+    ? `🏆 ベスト記録：${save.bestScore}点 ／ 最速 ${fmtTime(save.bestTime)}（完了 ${save.clears}回）`
+    : 'まだクリア記録がありません';
+
+  // 涙目ぼやけ＆シェイクの適用
+  const blurPx = G.screen === 'vomiting' ? 4.2 : G.screen === 'play' ? (G.gag > 32 ? ((G.gag - 32) / 68) * 3.8 : 0) : 0;
+  const fx = $('scopeFx');
+  fx.style.filter = blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
+  fx.style.transform = (G.screen === 'play' || G.screen === 'vomiting')
+    ? `translate(${G.shakeX.toFixed(1)}px, ${G.shakeY.toFixed(1)}px) scale(1.03)`
+    : 'scale(1.01)';
+}
+
+/* ===================== Canvas 内視鏡映像描画 ===================== */
+const cv = $('cv');
+const ctx = cv.getContext('2d');
+let cw = 360, ch = 260, dpr = 1;
+
+function resizeCanvas() {
+  const rect = $('scopeWrap').getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cw = Math.max(200, Math.floor(rect.width));
+  ch = Math.max(140, Math.floor(rect.height));
+  cv.width = Math.floor(cw * dpr);
+  cv.height = Math.floor(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function renderScope() {
+  const w = cw, h = ch;
+  const cx = w * 0.5, cy = h * 0.5;
+  const maxR = Math.hypot(cx, cy);
+  const cur = evalStimAt(G.progress);
+  const t = G.time;
+
+  // フェーズ別の粘膜色調
+  let cIn = [52, 14, 18], cMid = [165, 58, 66], cHi = [235, 130, 128];
+  let tunnelTwist = 0.4;
+  let foldCount = 7;
+  let openness = 1.0;
+
+  if (G.phase === 0) {
+    cIn = [60, 20, 24]; cMid = [180, 75, 80]; foldCount = 5; openness = 1.1;
+  } else if (G.phase === 1) {
+    // 咽頭：狭くて赤みが強い
+    cIn = [45, 8, 14]; cMid = [175, 48, 56]; foldCount = 6; openness = 0.68;
+  } else if (G.phase === 2) {
+    // 食道：縦ヒダのピンク管
+    cIn = [55, 16, 24]; cMid = [195, 92, 102]; foldCount = 9; openness = 0.85;
+  } else if (G.phase === 3) {
+    // 胃：広く赤いヒダ＋送気で大きく膨らむ
+    cIn = [42, 10, 14]; cMid = [172, 54, 52]; foldCount = 11;
+    openness = 0.95 + (G.bloat / 100) * 0.65 - (G.belchBanner > 0 ? 0.35 : 0);
+  } else if (G.phase === 4) {
+    // 十二指腸：やや黄みがかった輪状ヒダ
+    cIn = [48, 22, 14]; cMid = [188, 102, 74]; foldCount = 12; openness = 0.9;
+  } else {
+    // 抜去：高速で戻る
+    cIn = [55, 14, 20]; cMid = [188, 74, 80]; foldCount = 8; openness = 0.82;
+  }
+
+  // 奥の暗がり背景
+  const bgGrad = ctx.createRadialGradient(cx, cy, maxR * 0.04, cx, cy, maxR);
+  bgGrad.addColorStop(0, `rgb(${cIn[0]},${cIn[1]},${cIn[2]})`);
+  bgGrad.addColorStop(0.55, `rgb(${cMid[0] >> 1},${cMid[1] >> 1},${cMid[2] >> 1})`);
+  bgGrad.addColorStop(1, `rgb(${Math.min(255, cMid[0] + 25)},${Math.min(255, cMid[1] + 15)},${Math.min(255, cMid[2] + 15)})`);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // 奥へ進む（抜去時は手前へ戻る）有機的粘膜リング
+  const dir = G.phase === 5 ? -1.85 : 0.72;
+  const ringNum = 13;
+  const movePhase = (t * dir) % 1;
+  const swerveX = Math.sin(t * 1.3 + G.progress * 0.25) * 16 * (G.phase === 1 ? 0.5 : 1);
+  const swerveY = Math.cos(t * 1.1 + G.progress * 0.2) * 12;
+
+  for (let i = ringNum; i >= 1; i--) {
+    let z = (i - movePhase) / ringNum;
+    if (z <= 0.02) z += 1;
+    if (z > 1) z -= 1;
+    const depth = Math.pow(z, 1.65);
+    const rx = (w * 0.62) * depth * openness;
+    const ry = (h * 0.62) * depth * openness;
+    const ox = cx + swerveX * (1 - depth);
+    const oy = cy + swerveY * (1 - depth);
+
+    const shade = 0.28 + 0.72 * depth;
+    const rCol = Math.min(255, Math.round(lerp(cIn[0], cMid[0], shade)));
+    const gCol = Math.min(255, Math.round(lerp(cIn[1], cMid[1], shade)));
+    const bCol = Math.min(255, Math.round(lerp(cIn[2], cMid[2], shade)));
+
+    ctx.beginPath();
+    const pts = 32;
+    for (let k = 0; k <= pts; k++) {
+      const ang = (k / pts) * Math.PI * 2;
+      const wave = Math.sin(ang * foldCount + t * 2.1 + i * 0.7) * (0.075 + (G.phase === 3 ? 0.04 : 0))
+                 + Math.cos(ang * (foldCount - 3) - t * 1.5) * 0.03;
+      const rr = 1 + wave * (1 - (G.phase === 3 ? (G.bloat / 180) : 0));
+      const px = ox + Math.cos(ang + tunnelTwist * (1 - depth)) * rx * rr;
+      const py = oy + Math.sin(ang + tunnelTwist * (1 - depth)) * ry * rr;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = `rgba(${Math.min(255, rCol + 42)},${Math.min(255, gCol + 26)},${Math.min(255, bCol + 26)},${0.55 * depth})`;
+    ctx.lineWidth = Math.max(1.5, 5.5 * depth);
+    ctx.stroke();
+
+    // 粘液ハイライト（カメラLED反射）
+    ctx.beginPath();
+    ctx.arc(ox - rx * 0.28, oy - ry * 0.25, Math.max(1.5, 4.5 * depth), 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,225,225,${0.22 * depth})`;
+    ctx.fill();
+  }
+
+  // 送気パーティクル演出（フェーズ3）
+  if (cur.air > 0.08) {
+    ctx.save();
+    for (const p of G.particles) {
+      const pr = ((p.r + t * p.spd * 1.4) % 1);
+      const px = cx + Math.cos(p.ang) * pr * maxR * 0.9;
+      const py = cy + Math.sin(p.ang) * pr * maxR * 0.9;
+      ctx.fillStyle = `rgba(215,248,255,${(1 - pr) * 0.55 * cur.air})`;
+      ctx.beginPath();
+      ctx.arc(px, py, p.sz * (0.6 + pr), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 唾液の泡（フェーズ2）
+  if (cur.saliva) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(220,245,255,0.45)';
+    ctx.fillStyle = 'rgba(220,245,255,0.16)';
+    for (let i = 0; i < 6; i++) {
+      const bx = cx + Math.sin(t * 1.4 + i * 1.7) * w * 0.28;
+      const by = h * 0.72 + Math.cos(t * 1.9 + i * 2.1) * 18;
+      const br = 6 + (i % 3) * 4;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 生検鉗子の金属アーム演出（フェーズ4）
+  if (cur.biopsy) {
+    const u = clamp((G.progress - 75.5) / 8.0, 0, 1);
+    const reach = Math.sin(u * Math.PI);
+    const fx = lerp(w * 0.88, cx + 16, reach);
+    const fy = lerp(h * 1.05, cy + 10, reach);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#6c859c';
+    ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(w * 0.92, h * 1.06); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.strokeStyle = '#cfe4f7';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(w * 0.92, h * 1.06); ctx.lineTo(fx, fy); ctx.stroke();
+    // 鉗子先端のハサミ
+    const pinch = Math.abs(Math.sin(t * 6)) * 0.45;
+    ctx.translate(fx, fy);
+    ctx.rotate(-0.9);
+    ctx.fillStyle = '#e5f2ff';
+    ctx.beginPath(); ctx.ellipse(0, -3 - pinch * 7, 10, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 3 + pinch * 7, 10, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // 酸欠・パニックの視界狭窄オーバーレイ
+  if (G.breath > 55 || G.panicTimer > 0) {
+    const op = clamp((G.breath - 55) / 45, 0, 1) * 0.65 + (G.panicTimer > 0 ? 0.25 : 0);
+    const dg = ctx.createRadialGradient(cx, cy, maxR * (0.42 - op * 0.22), cx, cy, maxR * 0.95);
+    dg.addColorStop(0, 'rgba(0,0,0,0)');
+    dg.addColorStop(1, G.panicTimer > 0 ? `rgba(110,8,28,${op})` : `rgba(8,6,22,${op})`);
+    ctx.fillStyle = dg;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // 涙目による水膜＆涙滴演出（嘔吐反射が高いとき）
+  if (G.gag > 30) {
+    const tearAlpha = clamp((G.gag - 30) / 70, 0, 1);
+    const tg = ctx.createRadialGradient(cx, cy, maxR * 0.3, cx, cy, maxR);
+    tg.addColorStop(0, 'rgba(180,225,255,0)');
+    tg.addColorStop(1, `rgba(160,215,255,${tearAlpha * 0.34})`);
+    ctx.fillStyle = tg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = `rgba(210,240,255,${tearAlpha * 0.42})`;
+    for (const d of G.tears) {
+      const tx = d.x * w;
+      const ty = ((d.y + t * d.spd) % 1.1) * h;
+      ctx.beginPath();
+      ctx.arc(tx, ty, d.sz, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // アクション中の視覚リング
+  if (G.screen === 'play' && G.action !== 'none') {
+    const col = G.action === 'hold' ? 'rgba(255,95,120,0.45)'
+              : G.action === 'exhale' ? 'rgba(75,227,232,0.45)'
+              : 'rgba(93,226,154,0.45)';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+  }
+
+  // 嘔吐スプラッシュ演出
+  if (G.screen === 'vomiting' || (G.screen === 'result' && G.vomited)) {
+    const vg = ctx.createRadialGradient(cx, cy, maxR * 0.08, cx, cy, maxR);
+    vg.addColorStop(0, 'rgba(218,228,74,0.74)');
+    vg.addColorStop(0.55, 'rgba(138,164,34,0.78)');
+    vg.addColorStop(1, 'rgba(72,92,16,0.9)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(240,250,150,0.68)';
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + 0.3;
+      const dist = (0.2 + ((i * 37) % 10) / 14) * maxR;
+      const sx = cx + Math.cos(a) * dist;
+      const sy = cy + Math.sin(a) * dist + (G.screen === 'vomiting' ? ((0.6 - G.vomitTimer) * 70) : 24);
+      const sr = 6 + (i % 5) * 4;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+/* ===================== イベントバインド ===================== */
+function bindActionBtn(id, act) {
+  const el = $(id);
+  const down = e => {
+    e.preventDefault();
+    ensureAudio();
+    G.ptrAction = act;
+    syncAction();
+    updateUI();
+  };
+  const up = e => {
+    e.preventDefault();
+    if (G.ptrAction === act) {
+      G.ptrAction = 'none';
+      syncAction();
+      updateUI();
+    }
+  };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+}
+bindActionBtn('btnHold', 'hold');
+bindActionBtn('btnExhale', 'exhale');
+bindActionBtn('btnRelax', 'relax');
+
+$('btnVomit').onclick = () => { triggerVomit(); };
+$('btnTitleVomit').onclick = () => { triggerVomit(); };
+$('btnStart').onclick = () => { startRun(); };
+$('btnRetry').onclick = () => { startRun(); };
+$('btnSnd').onclick = () => {
+  save.snd = !save.snd;
+  storeSave();
+  if (save.snd) ensureAudio();
+  syncSndBtn();
+};
+function syncSndBtn() {
+  $('btnSnd').setAttribute('aria-pressed', save.snd ? 'true' : 'false');
+  $('btnSnd').textContent = save.snd ? '🔊 音ON' : '🔇 ミュート';
+}
+
+const KEY_MAP = {
+  Space: 'hold', KeyZ: 'hold', KeyA: 'hold', ArrowUp: 'hold',
+  KeyS: 'exhale', KeyX: 'exhale', ArrowDown: 'exhale',
+  KeyD: 'relax', KeyC: 'relax', ArrowRight: 'relax',
+};
+const heldKeys = new Set();
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyO') { triggerVomit(); return; }
+  if (G.screen === 'title' && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault(); startRun(); return;
+  }
+  if (G.screen === 'result' && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault(); startRun(); return;
+  }
+  const act = KEY_MAP[e.code];
+  if (act && G.screen === 'play') {
+    e.preventDefault();
+    ensureAudio();
+    heldKeys.add(e.code);
+    G.keyAction = act;
+    syncAction();
+    updateUI();
+  }
+});
+
+window.addEventListener('keyup', e => {
+  if (!heldKeys.has(e.code)) return;
+  heldKeys.delete(e.code);
+  let next = 'none';
+  for (const k of heldKeys) next = KEY_MAP[k];
+  G.keyAction = next;
+  syncAction();
+  updateUI();
+});
+
+/* ===================== テスト用フック ===================== */
+window.__ikamera = {
+  state() {
+    const cur = evalStimAt(G.progress);
+    return {
+      screen: G.screen, action: G.action, vomited: G.vomited,
+      elapsed: Number(G.elapsed.toFixed(3)),
+      extraTime: G.extraTime,
+      totalTime: Number((G.elapsed + G.extraTime).toFixed(3)),
+      progress: Number(G.progress.toFixed(2)),
+      phase: G.phase,
+      gag: Number(G.gag.toFixed(2)),
+      breath: Number(G.breath.toFixed(2)),
+      bloat: Number(G.bloat.toFixed(2)),
+      tension: Number(G.tension.toFixed(2)),
+      maxGag: Number(G.maxGag.toFixed(2)),
+      belches: G.belches,
+      panics: G.panics,
+      panicTimer: Number(G.panicTimer.toFixed(2)),
+      stim: Number(cur.stim.toFixed(3)),
+      air: Number(cur.air.toFixed(3)),
+      biopsy: cur.biopsy,
+      lastScore: G.lastScore,
+      lastRank: G.lastRank,
+      failReason: G.failReason,
+      bestScore: save.bestScore,
+      clears: save.clears,
+    };
+  },
+  step(dt = 1 / 60) { stepGame(dt); updateUI(); renderScope(); return this.state(); },
+  start() { startRun(); return this.state(); },
+  vomit() { triggerVomit(); return this.state(); },
+  setAction(act) { G.ptrAction = act || 'none'; syncAction(); updateUI(); return this.state(); },
+  resetSave() { save = { snd: save.snd, bestScore: -1, bestTime: 0, clears: 0 }; storeSave(); updateUI(); },
+};
+
+/* ===================== 起動 ===================== */
+syncSndBtn();
+resizeCanvas();
+updateUI();
+renderScope();
+
+let lastTs = 0;
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  stepGame(dt);
+  updateUI();
+  renderScope();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
