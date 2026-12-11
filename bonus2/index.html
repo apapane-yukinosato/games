@@ -1,0 +1,1281 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="社長のスニーカーを履く目線で見下ろし、サソリに刺されないようにバラバラの10万円コインを1枚ずつタップで掴み出せ！『今年のボーナス〜冬のボーナス編〜』">
+<title>今年のボーナス〜冬のボーナス編〜</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<style>
+:root{
+  --bg:#0d111a;
+  --panel:#192233;
+  --panel2:#253147;
+  --ink:#f5f7fc;
+  --mute:#9cb0cf;
+  --gold:#ffd24c;
+  --crimson:#e04438;
+  --mint:#57e39c;
+  --ice:#8de0ff;
+  --line:#3a4c6e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{
+  margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  touch-action:manipulation;
+}
+[hidden]{display:none!important}
+.app{
+  max-width:480px;height:100dvh;margin:0 auto;
+  padding:max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:6px;
+}
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px 9px;
+}
+.hdr-left{display:flex;align-items:center;gap:6px;min-width:0}
+.back-btn{
+  display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+  color:var(--gold);background:var(--panel2);border:1.5px solid var(--line);
+  padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;
+}
+.title{font-size:14.5px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title small{font-size:10.5px;color:var(--ice);margin-left:5px;font-weight:800}
+.hdr-right{display:flex;align-items:center;gap:5px;flex:none}
+.pill-btn{
+  appearance:none;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:4px 9px;font-size:11.5px;font-weight:800;cursor:pointer;
+  font-family:inherit;white-space:nowrap;
+}
+.pill-btn[aria-pressed="true"]{
+  background:linear-gradient(135deg,#255f7d,#1e8c6e);border-color:var(--mint);color:#fff;
+  box-shadow:0 0 10px rgba(87,227,156,.35);
+}
+
+.hud{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:5px 8px;
+}
+.hud-box{
+  background:rgba(8,12,22,.72);border:1px solid #2c3b59;border-radius:8px;padding:4px 6px;text-align:center;
+}
+.hud-box span{display:block;font-size:9.5px;color:var(--mute);font-weight:700}
+.hud-box b{display:block;font-size:14px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.hud-box.money b{color:var(--gold)}
+
+.stage-wrap{
+  position:relative;flex:1;min-height:0;width:100%;background:#111726;
+  border:2px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 12px 30px rgba(0,0,0,.6);
+}
+canvas#cv{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
+
+.actions{display:flex;flex:none}
+.act-confirm{
+  width:100%;appearance:none;border:2px solid var(--mint);border-radius:13px;padding:11px 16px;
+  font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;color:#062113;
+  background:linear-gradient(180deg,#82ebb0,#41bd77);box-shadow:0 4px 0 #1c6b3f;
+}
+.act-confirm:active{transform:translateY(2px);box-shadow:0 2px 0 #1c6b3f}
+.act-confirm:disabled{
+  background:#1f2738;border-color:#34435e;color:#6e809e;box-shadow:none;cursor:not-allowed;
+}
+
+/* Overlays */
+.overlay{
+  position:fixed;inset:0;background:rgba(7,10,18,.89);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:12px;z-index:30;
+}
+.card{
+  width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;
+  background:linear-gradient(180deg,#1f293d,#131a29);border:2px solid var(--gold);
+  border-radius:16px;padding:15px;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.7);
+}
+.card h1{margin:0 0 2px;font-size:25px;font-weight:900;color:var(--gold);text-shadow:0 2px 0 #4d190a}
+.sub-ttl{font-size:14.5px;font-weight:900;color:var(--ice);margin-bottom:8px}
+.card h2{margin:0 0 6px;font-size:20px;font-weight:900;color:var(--gold)}
+.card p{margin:6px 0;font-size:12.5px;line-height:1.58;color:#e7eefc}
+.rule-panel{
+  text-align:left;background:rgba(8,12,22,.76);border:1.5px solid var(--line);
+  border-radius:10px;padding:9px 11px;margin:8px 0;font-size:12px;line-height:1.6;color:#dbe6fa;
+}
+.rule-panel b{color:#ff8473}
+.rule-panel em{font-style:normal;color:var(--gold);font-weight:800}
+.best-tag{font-size:12px;font-weight:800;color:var(--mint);margin:6px 0}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.btn-prim{
+  appearance:none;border:0;border-radius:999px;padding:10px 22px;font-size:14.5px;font-weight:900;
+  cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#ffe05d,#eba820);color:#201304;
+  box-shadow:0 4px 0 #8a5e05;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-prim:active{transform:translateY(2px);box-shadow:0 2px 0 #8a5e05}
+.btn-sec{
+  appearance:none;border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;
+  font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;background:var(--panel2);
+  color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.res-yen{font-size:34px;font-weight:900;color:var(--gold);margin:4px 0;font-variant-numeric:tabular-nums}
+.res-yen.zero{color:#ff6b57}
+.boss-quote{
+  background:rgba(8,12,22,.78);border:1.5px solid var(--line);border-radius:10px;
+  padding:8px 12px;margin:8px 0;font-size:12.5px;font-weight:700;color:#fff;line-height:1.55;
+}
+
+/* Intro Novel Box */
+.novel-box{
+  position:absolute;left:10px;right:10px;bottom:10px;z-index:8;
+  background:rgba(12,17,30,.93);border:2px solid var(--gold);border-radius:12px;
+  padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.7);cursor:pointer;
+}
+.novel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.novel-speaker{font-size:11.5px;font-weight:900;color:var(--gold);background:#26324a;padding:2px 9px;border-radius:6px}
+.novel-skip{
+  appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--mute);
+  font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;cursor:pointer;font-family:inherit;
+}
+.novel-text{font-size:13px;line-height:1.55;color:#fff;min-height:42px}
+.novel-next{text-align:right;font-size:10.5px;color:var(--gold);font-weight:800;margin-top:3px;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+@media (max-width:480px){
+  .title small{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-left">
+      <a class="back-btn" href="../">← 一覧</a>
+      <div class="title">🦂 今年のボーナス<small>〜冬のボーナス編〜</small></div>
+    </div>
+    <div class="hdr-right">
+      <button class="pill-btn" id="btnAuto" type="button" aria-pressed="false">🤖 オート</button>
+      <button class="pill-btn" id="btnSnd" type="button" aria-pressed="true">🔊 音</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="ステータス">
+    <div class="hud-box"><span>残りコイン</span><b id="hudRemain">10 枚</b></div>
+    <div class="hud-box"><span>サソリ機嫌</span><b id="hudMood">おとなしい</b></div>
+    <div class="hud-box money"><span>獲得予定ボーナス</span><b id="hudYen">¥0</b></div>
+  </section>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="cv"></canvas>
+
+    <!-- Title Overlay -->
+    <div class="overlay" id="ovTitle">
+      <div class="card">
+        <h1>🦂 今年のボーナス</h1>
+        <div class="sub-ttl">〜冬のボーナス編〜</div>
+        <p>社長のスニーカーの中に、生きたサソリと<br>10枚の10万円コイン（計100万円）が入った！<br>上から覗き込んで、刺されないように<b>タップで1枚ずつ</b>取れ！</p>
+        <div class="best-tag" id="titleBest">まだ支給記録がありません</div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnStart" type="button">▶ 社長室へ入る</button>
+          <button class="btn-sec" id="btnAutoStart" type="button">🤖 オートで見る</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Intro Novel Box -->
+    <div class="novel-box" id="novelBox" hidden>
+      <div class="novel-head">
+        <span class="novel-speaker" id="novelSpeaker">社長</span>
+        <button class="novel-skip" id="btnSkipIntro" type="button">スキップ ▶▶</button>
+      </div>
+      <div class="novel-text" id="novelText"></div>
+      <div class="novel-next">▼ クリック / タップで次へ</div>
+    </div>
+
+    <!-- Rule Modal -->
+    <div class="overlay" id="ovRule" hidden>
+      <div class="card">
+        <h2>📋 冬のボーナス支給ルール</h2>
+        <div class="rule-panel">
+          履く前の社長のスニーカーの中に、<em>10万円コイン10枚（最大100万円）</em>がバラ撒かれている。<br>
+          ただし、中にはペットの<b>毒サソリ</b>も放り込んであるぞ！<br><br>
+          <em>操作方法：</em>サソリに気をつけながら、靴の中の<b>コインを1枚ずつタップ</b>して取れ！<br>
+          取るほどサソリが暴れ、タップ音に反応して素早く這い寄ってくるぞ。<br><br>
+          ・<b>サソリに触れて刺されたら即ゲームオーバー！</b> 獲得分はすべて<b>【0円】没収</b>！<br>
+          ・1枚でも取ったら下の<em>『ボーナスを確定する』</em>でいつでも持ち帰れる！
+        </div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnChallenge" type="button">👟 挑戦する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Overlay -->
+    <div class="overlay" id="ovResult" hidden>
+      <div class="card">
+        <h2 id="resHeading">ボーナス確定！</h2>
+        <div class="res-yen" id="resYen">¥0</div>
+        <p id="resSub">獲得コイン：0 / 10 枚</p>
+        <div class="boss-quote" id="resQuote"></div>
+        <div class="best-tag" id="resBest"></div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnRetry" type="button">🔄 もう一度挑戦する</button>
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="act-confirm" id="btnConfirm" type="button" disabled>💰 ボーナスを確定する（¥0）</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 420, H = 560, scale = 1, dpr = 1;
+const SAVE_KEY = 'bonus2_v2';
+
+const INTRO_LINES = [
+  { sp: '社長', txt: '「諸君、寒い冬もよく残業してくれたな。お待ちかね『冬のボーナス』の時間だ！」' },
+  { sp: '社長', txt: '「夏のナイフ刺しは好評すぎて労災請求が殺到した。だから冬は獲得方法を変更する！」' },
+  { sp: '社長', txt: '「ワシがさっきまで履いていたスニーカーの中に、1枚10万円のコイン10枚……計100万円を放り込んだ！」' },
+  { sp: '社長', txt: '「ただし！ ワシのペットの『サソリ』も一緒に寝かせてある。靴を覗き込んで、刺されずに1枚ずつタップで掴め！」' },
+];
+
+let save = { snd: 1, bestYen: 0, clears: 0, stings: 0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = { ...save, ...JSON.parse(raw) };
+} catch (_) {}
+function storeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+}
+
+/* ===================== Web Audio API SFX ===================== */
+let actx = null;
+function ensureAudio() {
+  if (!save.snd) return null;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) actx = new AC();
+  }
+  if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+function tone(f1, f2, dur, type = 'triangle', vol = 0.09, delay = 0) {
+  const a = ensureAudio(); if (!a) return;
+  const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, t);
+  if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+
+const SFX = {
+  talk() { tone(360, 440, 0.05, 'square', 0.04); },
+  coinBank() {
+    tone(987, 1318, 0.09, 'sine', 0.10);
+    tone(1318, 1760, 0.14, 'triangle', 0.09, 0.06);
+  },
+  tapMiss() {
+    tone(220, 170, 0.04, 'triangle', 0.04);
+  },
+  warn() {
+    tone(520, 720, 0.09, 'sawtooth', 0.07);
+  },
+  sting() {
+    tone(780, 140, 0.32, 'sawtooth', 0.16);
+    tone(520, 95, 0.45, 'square', 0.12, 0.08);
+  },
+  cashout() {
+    [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.085, i * 0.07));
+  },
+  grandWin() {
+    [523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, f, 0.24, 'sine', 0.09, i * 0.065));
+  },
+};
+
+/* ===================== Top-Down Wearer POV Sneaker Geometry ===================== */
+function sneakerGeom() {
+  const cx = W / 2;
+  const topY = Math.round(H * 0.08);     // toe tip (top)
+  const botY = Math.round(H * 0.90);     // heel end (bottom)
+  const cavTop = Math.round(H * 0.35);   // start of open footbed cavity (below laced tongue)
+  const cavBot = Math.round(H * 0.85);   // back inside heel wall
+  const cavSpan = Math.max(180, cavBot - cavTop);
+
+  function halfW(y) {
+    const u = Math.max(0, Math.min(1, (y - cavTop) / cavSpan));
+    return 86 + Math.sin(u * Math.PI) * 20 - u * 16;
+  }
+
+  function insideCavity(x, y, margin = 0) {
+    if (y < cavTop + margin || y > cavBot - margin) return false;
+    return Math.abs(x - cx) <= halfW(y) - margin;
+  }
+
+  return { cx, topY, botY, cavTop, cavBot, cavSpan, halfW, insideCavity };
+}
+
+/* ===================== Game State ===================== */
+const G = {
+  phase: 'title', // title | intro | rule | play | sting | result
+  auto: false,
+  introIdx: 0,
+  coins: [],       // 10 randomly scattered coins { id, x, y, tilt, taken }
+  coinsBanked: 0,
+  bonusYen: 0,
+  scorpion: {
+    x: 210, y: 260, ang: 0,
+    tx: 210, ty: 380,
+    spd: 92, state: 'patrol', timer: 1.5, lungeTx: 210, lungeTy: 380,
+  },
+  stingPos: null,
+  stingTimer: 0,
+  shakeT: 0,
+  flashRed: 0,
+  flashGold: 0,
+  resultType: 'cashout', // cashout | max | sting
+  tapRipples: [],
+  particles: [],
+  floats: [],
+  autoT: 0,
+};
+
+function syncCoinsToGeom() {
+  const sg = sneakerGeom();
+  for (const c of G.coins) {
+    if (typeof c.u === 'number') {
+      c.y = sg.cavTop + c.u * sg.cavSpan;
+      c.x = sg.cx + c.nx * sg.halfW(c.y);
+    }
+  }
+  const s = G.scorpion;
+  if (s && !sg.insideCavity(s.x, s.y, 20)) {
+    s.x = Math.max(sg.cx - sg.halfW(s.y) + 22, Math.min(sg.cx + sg.halfW(s.y) - 22, s.x));
+    s.y = Math.max(sg.cavTop + 26, Math.min(sg.cavBot - 26, s.y));
+  }
+}
+
+function layout() {
+  const sw = $('stageWrap');
+  const cw = (sw && sw.clientWidth) ? sw.clientWidth : 374;
+  const ch = (sw && sw.clientHeight) ? sw.clientHeight : 540;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = 420;
+  scale = cw / W;
+  H = Math.max(460, ch / scale);
+  cv.width = Math.round(cw * dpr);
+  cv.height = Math.round(ch * dpr);
+  syncCoinsToGeom();
+}
+window.addEventListener('resize', layout);
+
+function buildCoins() {
+  const sg = sneakerGeom();
+  const list = [];
+  const minDist = 33;
+
+  for (let i = 0; i < 10; i++) {
+    let placed = false;
+    for (let attempt = 0; attempt < 250; attempt++) {
+      const u = 0.11 + Math.random() * 0.78;
+      const nx = (Math.random() * 2 - 1) * 0.76;
+      const y = sg.cavTop + u * sg.cavSpan;
+      const x = sg.cx + nx * sg.halfW(y);
+      if (list.some(c => Math.hypot(c.x - x, c.y - y) < minDist)) continue;
+      list.push({ id: i, u, nx, x, y, tilt: (Math.random() - 0.5) * 0.5, taken: false });
+      placed = true;
+      break;
+    }
+    if (!placed) {
+      for (let attempt = 0; attempt < 150; attempt++) {
+        const u = 0.10 + Math.random() * 0.80;
+        const nx = (Math.random() * 2 - 1) * 0.78;
+        const y = sg.cavTop + u * sg.cavSpan;
+        const x = sg.cx + nx * sg.halfW(y);
+        if (list.every(c => Math.hypot(c.x - x, c.y - y) >= 24)) {
+          list.push({ id: i, u, nx, x, y, tilt: (Math.random() - 0.5) * 0.5, taken: false });
+          break;
+        }
+      }
+    }
+  }
+  G.coins = list;
+}
+
+function pickRandomWaypoint(sg, biasTarget = null) {
+  const margin = 26;
+  if (biasTarget && Math.random() < 0.65) {
+    const jx = biasTarget.x + (Math.random() - 0.5) * 70;
+    const jy = biasTarget.y + (Math.random() - 0.5) * 70;
+    if (sg.insideCavity(jx, jy, margin)) return { x: jx, y: jy };
+  }
+  const y = sg.cavTop + margin + Math.random() * (sg.cavSpan - margin * 2);
+  const hw = Math.max(10, sg.halfW(y) - margin);
+  const x = sg.cx + (Math.random() * 2 - 1) * hw;
+  return { x, y };
+}
+
+function resetPlay() {
+  layout();
+  const sg = sneakerGeom();
+  G.phase = 'play';
+  G.coinsBanked = 0;
+  G.bonusYen = 0;
+  buildCoins();
+
+  // Start scorpion near bottom/center, safely away from at least several coins
+  const sx = sg.cx;
+  const sy = sg.cavBot - 44;
+  const wp = pickRandomWaypoint(sg);
+  G.scorpion = {
+    x: sx, y: sy, ang: -Math.PI / 2,
+    tx: wp.x, ty: wp.y,
+    spd: 92, state: 'patrol', timer: 1.4, lungeTx: wp.x, lungeTy: wp.y,
+  };
+  G.stingPos = null;
+  G.stingTimer = 0;
+  G.shakeT = 0;
+  G.flashRed = 0;
+  G.flashGold = 0;
+  G.tapRipples = [];
+  G.particles = [];
+  G.floats = [];
+
+  $('ovTitle').hidden = true;
+  $('novelBox').hidden = true;
+  $('ovRule').hidden = true;
+  $('ovResult').hidden = true;
+  G.autoT = 0.25;
+  syncHUD();
+}
+
+function startIntro() {
+  G.phase = 'intro';
+  G.introIdx = 0;
+  $('ovTitle').hidden = true;
+  $('ovRule').hidden = true;
+  $('ovResult').hidden = true;
+  $('novelBox').hidden = false;
+  showIntroLine();
+  G.autoT = 0.35;
+}
+
+function showIntroLine() {
+  const line = INTRO_LINES[G.introIdx];
+  $('novelSpeaker').textContent = line.sp;
+  $('novelText').textContent = line.txt;
+}
+
+function advanceIntro() {
+  if (G.phase !== 'intro') return;
+  SFX.talk();
+  G.introIdx++;
+  if (G.introIdx >= INTRO_LINES.length) {
+    $('novelBox').hidden = true;
+    G.phase = 'rule';
+    $('ovRule').hidden = false;
+    G.autoT = 0.35;
+  } else {
+    showIntroLine();
+  }
+}
+
+function skipIntro() {
+  $('novelBox').hidden = true;
+  resetPlay();
+}
+
+function addParticles(x, y, col, n = 12, spd = 160) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = spd * (0.35 + Math.random() * 0.8);
+    G.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, col, sz: 3 + Math.random() * 4, life: 0.65 });
+  }
+}
+
+function addFloat(x, y, text, col = '#fff') {
+  G.floats.push({ x, y, text, col, life: 0.95 });
+}
+
+function scorpionMoodText() {
+  if (G.coinsBanked >= 6) return '激怒!!';
+  if (G.coinsBanked >= 3) return '警戒中';
+  return 'おとなしい';
+}
+
+function triggerSting(tx = G.scorpion.x, ty = G.scorpion.y) {
+  if (G.phase !== 'play') return;
+  G.phase = 'sting';
+  G.stingPos = { x: tx, y: ty };
+  G.bonusYen = 0;
+  G.stingTimer = G.auto ? 0.45 : 1.05;
+  G.shakeT = 0.42;
+  G.flashRed = 0.72;
+  save.stings++;
+  storeSave();
+  SFX.sting();
+  addParticles(tx, ty, '#ff5c6c', 22, 220);
+  addParticles(tx, ty, '#e040fb', 12, 160);
+  addFloat(tx, ty - 28, 'チクッ!! ギャアアア!!', '#ff5c6c');
+  syncHUD();
+}
+
+function tapAt(x, y) {
+  if (G.phase !== 'play') return false;
+  G.tapRipples.push({ x, y, life: 0.35, maxLife: 0.35 });
+
+  const sc = G.scorpion;
+  const stingRad = sc.state === 'lunge' ? 46 : 40;
+  if (Math.hypot(x - sc.x, y - sc.y) <= stingRad) {
+    triggerSting(x, y);
+    return false;
+  }
+
+  // Find closest untaken coin under tap radius
+  let best = null, bd = 1e9;
+  for (const c of G.coins) {
+    if (c.taken) continue;
+    const d = Math.hypot(x - c.x, y - c.y);
+    if (d <= 29 && d < bd) { bd = d; best = c; }
+  }
+
+  if (best) {
+    best.taken = true;
+    G.coinsBanked++;
+    G.bonusYen = G.coinsBanked * 100000;
+    G.flashGold = 0.25;
+    SFX.coinBank();
+    addParticles(best.x, best.y, '#ffd24c', 16, 170);
+    addFloat(best.x, best.y - 18, '+10万円!!', '#ffd24c');
+
+    // Startle scorpion toward the tapped spot!
+    if (sc.state === 'patrol') {
+      sc.tx = best.x;
+      sc.ty = best.y;
+    }
+    syncHUD();
+    if (G.coinsBanked >= 10) {
+      finishResult('max');
+    }
+    return true;
+  }
+
+  SFX.tapMiss();
+  return false;
+}
+
+function confirmBonus() {
+  if (G.phase !== 'play' || G.coinsBanked < 1) return;
+  finishResult(G.coinsBanked >= 10 ? 'max' : 'cashout');
+}
+
+function finishResult(type) {
+  G.phase = 'result';
+  G.resultType = type;
+  const finalYen = type === 'sting' ? 0 : G.bonusYen;
+  G.bonusYen = finalYen;
+
+  if (finalYen > 0) {
+    save.clears++;
+    if (finalYen > save.bestYen) save.bestYen = finalYen;
+    storeSave();
+    if (type === 'max') SFX.grandWin();
+    else SFX.cashout();
+  }
+
+  let heading = '冬のボーナス確定！';
+  let quote = '';
+  if (type === 'sting') {
+    heading = '🦂 サソリに刺された！！';
+    quote = '社長：「おっと、ワシのサソリに指を噛まれたか！ 労災は降りないぞ。治療費代わりに冬のボーナスは全額没収、0円だ！」';
+  } else if (type === 'max') {
+    heading = '👑 100万円 完全制覇！！';
+    quote = '社長：「なっ…スニーカーのサソリをかわして10枚全部つまみ出しただと！？ 化け物め…約束通り100万円持って帰れ！」';
+  } else if (finalYen >= 700000) {
+    quote = '社長：「ほう、サソリが激怒してるのにそこまで素早く拾うとは。見上げた根性だ！」';
+  } else if (finalYen >= 400000) {
+    quote = '社長：「まあまあ動体視力は悪くないな。毒を食らう前に切り上げたのは賢明かもしれん。」';
+  } else {
+    quote = '社長：「たったそれだけでビビって手を引くとはな。来冬はハイカットのブーツにしてやるぞ！」';
+  }
+
+  $('resHeading').textContent = heading;
+  $('resYen').textContent = `¥${finalYen.toLocaleString()}`;
+  $('resYen').className = 'res-yen' + (finalYen === 0 ? ' zero' : '');
+  $('resSub').textContent = `獲得コイン：${type === 'sting' ? 0 : G.coinsBanked} / 10 枚`;
+  $('resQuote').textContent = quote;
+  $('resBest').textContent = save.bestYen > 0 ? `最高記録：¥${save.bestYen.toLocaleString()}` : 'まだ最高記録がありません';
+  $('ovResult').hidden = false;
+  G.autoT = 1.6;
+  syncHUD();
+}
+
+/* ===================== Step & AI ===================== */
+function stepScorpion(dt) {
+  const sg = sneakerGeom();
+  const s = G.scorpion;
+  const speedMul = G.coinsBanked >= 6 ? 1.78 : (G.coinsBanked >= 3 ? 1.38 : 1.0);
+
+  if (s.state === 'windup') {
+    s.timer -= dt;
+    if (s.timer <= 0) {
+      s.state = 'lunge';
+      s.timer = 0.28;
+      const untaken = G.coins.filter(c => !c.taken);
+      const tgt = untaken.length ? untaken[Math.floor(Math.random() * untaken.length)] : pickRandomWaypoint(sg);
+      s.lungeTx = tgt.x;
+      s.lungeTy = tgt.y;
+      s.ang = Math.atan2(s.lungeTy - s.y, s.lungeTx - s.x);
+    }
+    return;
+  }
+
+  if (s.state === 'lunge') {
+    const dx = s.lungeTx - s.x, dy = s.lungeTy - s.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 2) {
+      const step = Math.min(dist, 300 * dt);
+      const nx = s.x + (dx / dist) * step;
+      const ny = s.y + (dy / dist) * step;
+      if (sg.insideCavity(nx, ny, 20)) { s.x = nx; s.y = ny; }
+    }
+    s.timer -= dt;
+    if (s.timer <= 0 || dist < 6) {
+      s.state = 'patrol';
+      s.timer = 1.3;
+      const wp = pickRandomWaypoint(sg);
+      s.tx = wp.x; s.ty = wp.y;
+    }
+    return;
+  }
+
+  // Patrol between waypoints inside sneaker cavity
+  const dx = s.tx - s.x, dy = s.ty - s.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 10) {
+    const untaken = G.coins.filter(c => !c.taken);
+    const bias = untaken.length && G.coinsBanked >= 3 ? untaken[Math.floor(Math.random() * untaken.length)] : null;
+    const wp = pickRandomWaypoint(sg, bias);
+    s.tx = wp.x; s.ty = wp.y;
+  } else {
+    const targetAng = Math.atan2(dy, dx);
+    s.ang = targetAng;
+    const step = Math.min(dist, s.spd * speedMul * dt);
+    const nx = s.x + (dx / dist) * step;
+    const ny = s.y + (dy / dist) * step;
+    if (sg.insideCavity(nx, ny, 20)) {
+      s.x = nx; s.y = ny;
+    } else {
+      const wp = pickRandomWaypoint(sg);
+      s.tx = wp.x; s.ty = wp.y;
+    }
+  }
+
+  if (G.coinsBanked >= 6) {
+    s.timer -= dt;
+    if (s.timer <= 0) {
+      s.state = 'windup';
+      s.timer = 0.45;
+      SFX.warn();
+    }
+  }
+}
+
+function stepAuto(dt) {
+  if (G.phase === 'title') { resetPlay(); return; }
+  if (G.phase === 'intro') {
+    G.autoT -= dt;
+    if (G.autoT <= 0) { advanceIntro(); G.autoT = 0.3; }
+    return;
+  }
+  if (G.phase === 'rule') {
+    G.autoT -= dt;
+    if (G.autoT <= 0) resetPlay();
+    return;
+  }
+  if (G.phase === 'result') {
+    G.autoT -= dt;
+    if (G.autoT <= 0) resetPlay();
+    return;
+  }
+  if (G.phase !== 'play') return;
+
+  G.autoT -= dt;
+  if (G.autoT > 0) return;
+
+  const sc = G.scorpion;
+  if (sc.state === 'windup' || sc.state === 'lunge') return;
+
+  // Pick untaken coin farthest from the scorpion
+  let best = null, bd = -1;
+  for (const c of G.coins) {
+    if (c.taken) continue;
+    const d = Math.hypot(c.x - sc.x, c.y - sc.y);
+    if (d > bd) { bd = d; best = c; }
+  }
+  if (best && bd >= 66) {
+    tapAt(best.x, best.y);
+    G.autoT = 0.38;
+  }
+}
+
+function stepGame(dt) {
+  for (let i = G.particles.length - 1; i >= 0; i--) {
+    const p = G.particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 280 * dt; p.life -= dt;
+    if (p.life <= 0) G.particles.splice(i, 1);
+  }
+  for (let i = G.tapRipples.length - 1; i >= 0; i--) {
+    const r = G.tapRipples[i];
+    r.life -= dt;
+    if (r.life <= 0) G.tapRipples.splice(i, 1);
+  }
+  for (let i = G.floats.length - 1; i >= 0; i--) {
+    const f = G.floats[i];
+    f.y -= 32 * dt; f.life -= dt;
+    if (f.life <= 0) G.floats.splice(i, 1);
+  }
+  if (G.shakeT > 0) G.shakeT = Math.max(0, G.shakeT - dt);
+  if (G.flashRed > 0) G.flashRed = Math.max(0, G.flashRed - dt * 1.4);
+  if (G.flashGold > 0) G.flashGold = Math.max(0, G.flashGold - dt * 1.6);
+
+  if (G.phase === 'sting') {
+    G.stingTimer -= dt;
+    if (G.stingTimer <= 0) finishResult('sting');
+    return;
+  }
+
+  if (G.phase === 'play') {
+    stepScorpion(dt);
+  }
+
+  if (G.auto) stepAuto(dt);
+}
+
+/* ===================== Rendering (Wearer's Top-Down POV Sneaker) ===================== */
+function drawFloorAndOffice(t) {
+  // Winter office wooden floor seen from straight above when looking down at your shoe
+  const bg = ctx.createRadialGradient(W / 2, H * 0.5, 40, W / 2, H * 0.5, H * 0.65);
+  bg.addColorStop(0, '#2a201b');
+  bg.addColorStop(1, '#12141c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle floorboard planks
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+  ctx.lineWidth = 2;
+  for (let x = 35; x < W; x += 70) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 40; y < H; y += 95) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Drifting snow shadows / light near window on intro
+  if (G.phase === 'intro' || G.phase === 'title') {
+    ctx.fillStyle = 'rgba(210,235,255,0.08)';
+    for (let i = 0; i < 12; i++) {
+      const sx = (i * 41 + t * 18) % W;
+      const sy = (i * 57 + t * 26) % H;
+      ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+function drawTopDownSneaker(sg) {
+  const { cx, topY, botY, cavTop, cavBot, halfW } = sg;
+  const toeW = 92;
+  const midW = 132;
+  const heelW = 104;
+
+  // Drop shadow on floor
+  ctx.fillStyle = 'rgba(0,0,0,0.48)';
+  ctx.beginPath();
+  ctx.moveTo(cx, topY - 4);
+  ctx.bezierCurveTo(cx + toeW + 18, topY - 2, cx + midW + 22, H * 0.42, cx + heelW + 16, botY);
+  ctx.quadraticCurveTo(cx, botY + 26, cx - heelW - 16, botY);
+  ctx.bezierCurveTo(cx - midW - 22, H * 0.42, cx - toeW - 18, topY - 2, cx, topY - 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Outer White Rubber Midsole Rim
+  ctx.fillStyle = '#eef2fa';
+  ctx.strokeStyle = '#181e2b';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, topY - 6);
+  ctx.bezierCurveTo(cx + toeW + 10, topY - 4, cx + midW + 12, H * 0.42, cx + heelW + 8, botY - 4);
+  ctx.quadraticCurveTo(cx, botY + 18, cx - heelW - 8, botY - 4);
+  ctx.bezierCurveTo(cx - midW - 12, H * 0.42, cx - toeW - 10, topY - 4, cx, topY - 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Main Sporty Sneaker Upper (Navy & Crimson panels)
+  const upperGrad = ctx.createLinearGradient(cx, topY, cx, botY);
+  upperGrad.addColorStop(0, '#2a416b');
+  upperGrad.addColorStop(0.55, '#1e3052');
+  upperGrad.addColorStop(1, '#18243d');
+  ctx.fillStyle = upperGrad;
+  ctx.strokeStyle = '#101624';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, topY + 6);
+  ctx.bezierCurveTo(cx + toeW - 2, topY + 6, cx + midW - 2, H * 0.42, cx + heelW - 4, botY - 12);
+  ctx.quadraticCurveTo(cx, botY + 6, cx - heelW + 4, botY - 12);
+  ctx.bezierCurveTo(cx - midW + 2, H * 0.42, cx - toeW + 2, topY + 6, cx, topY + 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Classic White Rubber Toe Cap (top)
+  ctx.fillStyle = '#f5f8ff';
+  ctx.strokeStyle = '#c5d0e6';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx, topY + 6);
+  ctx.bezierCurveTo(cx + 68, topY + 6, cx + 82, topY + 34, cx + 72, topY + 58);
+  ctx.quadraticCurveTo(cx, topY + 46, cx - 72, topY + 58);
+  ctx.bezierCurveTo(cx - 82, topY + 34, cx - 68, topY + 6, cx, topY + 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Sporty Crimson Side Stripes
+  ctx.fillStyle = '#d93848';
+  for (const dir of [-1, 1]) {
+    for (let k = 0; k < 2; k++) {
+      const sy = H * 0.44 + k * 28;
+      ctx.beginPath();
+      ctx.moveTo(cx + dir * 124, sy);
+      ctx.lineTo(cx + dir * 98, sy + 18);
+      ctx.lineTo(cx + dir * 96, sy + 30);
+      ctx.lineTo(cx + dir * 122, sy + 12);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Padded Heel Pull Tab at very bottom
+  ctx.fillStyle = '#d93848';
+  ctx.strokeStyle = '#111622'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(cx - 18, botY - 6, 36, 18, 6); ctx.fill(); ctx.stroke();
+
+  // Sneaker Tongue & Criss-Cross White Shoelaces (upper vamp)
+  const tongueTop = topY + 56;
+  const tongueBot = cavTop - 4;
+  ctx.fillStyle = '#253961';
+  ctx.strokeStyle = '#121929'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - 56, tongueTop, 112, tongueBot - tongueTop, 14);
+  ctx.fill(); ctx.stroke();
+
+  // Eyelets & Criss-cross laces
+  const laceRows = 4;
+  for (let i = 0; i < laceRows; i++) {
+    const ly1 = tongueTop + 14 + i * ((tongueBot - tongueTop - 28) / laceRows);
+    const ly2 = tongueTop + 14 + (i + 1) * ((tongueBot - tongueTop - 28) / laceRows);
+    const lx = 44 + i * 3.5;
+    // Cross laces
+    ctx.strokeStyle = '#d7e0f0'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - lx, ly1); ctx.lineTo(cx + lx, ly2);
+    ctx.moveTo(cx + lx, ly1); ctx.lineTo(cx - lx, ly2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    ctx.stroke();
+    // Metallic eyelets
+    for (const dir of [-1, 1]) {
+      ctx.fillStyle = '#b8c4d9'; ctx.strokeStyle = '#101522'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx + dir * lx, ly1, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // Open Padded Ankle Collar Cushion Surrounding Cavity
+  ctx.fillStyle = '#334870';
+  ctx.strokeStyle = '#101522'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const y = cavTop - 10 + (i / 24) * (cavBot - cavTop + 26);
+    const w = halfW(Math.max(cavTop, Math.min(cavBot, y))) + 14;
+    if (i === 0) ctx.moveTo(cx + w, y); else ctx.lineTo(cx + w, y);
+  }
+  for (let i = 24; i >= 0; i--) {
+    const y = cavTop - 10 + (i / 24) * (cavBot - cavTop + 26);
+    const w = halfW(Math.max(cavTop, Math.min(cavBot, y))) + 14;
+    ctx.lineTo(cx - w, y);
+  }
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Deep Dark Sneaker Interior Footbed (Wearer looking down into shoe!)
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const y = cavTop + (i / 24) * (cavBot - cavTop);
+    const w = halfW(y);
+    if (i === 0) ctx.moveTo(cx + w, y); else ctx.lineTo(cx + w, y);
+  }
+  for (let i = 24; i >= 0; i--) {
+    const y = cavTop + (i / 24) * (cavBot - cavTop);
+    const w = halfW(y);
+    ctx.lineTo(cx - w, y);
+  }
+  ctx.closePath();
+
+  const cavGrad = ctx.createRadialGradient(cx, (cavTop + cavBot) * 0.52, 20, cx, (cavTop + cavBot) * 0.52, 175);
+  cavGrad.addColorStop(0, '#232938');
+  cavGrad.addColorStop(0.75, '#151924');
+  cavGrad.addColorStop(1, '#0b0d14');
+  ctx.fillStyle = cavGrad;
+  ctx.fill();
+  ctx.strokeStyle = '#07090f';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Clip inside cavity for insole details
+  ctx.clip();
+  // Subtle insole heel logo patch
+  ctx.fillStyle = 'rgba(255,210,76,0.08)';
+  ctx.beginPath(); ctx.ellipse(cx, cavBot - 44, 34, 20, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,210,76,0.22)';
+  ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('BLACK CORP.', cx, cavBot - 41);
+
+  // Inner shadow near top tongue overhang
+  const sh = ctx.createLinearGradient(0, cavTop, 0, cavTop + 28);
+  sh.addColorStop(0, 'rgba(0,0,0,0.65)');
+  sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sh;
+  ctx.fillRect(cx - 140, cavTop, 280, 28);
+  ctx.restore();
+
+  // Top prompt hint above sneaker
+  ctx.textAlign = 'center';
+  ctx.font = '900 12px sans-serif';
+  ctx.fillStyle = '#ffd24c';
+  ctx.fillText('👟 靴の中を覗き込んで、コインを1枚ずつタップ！', W / 2, Math.max(18, topY - 12));
+}
+
+function drawCoin(c, t) {
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.rotate(c.tilt);
+  // Shadow on sneaker insole
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(2, 3, 13, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+  const pulse = Math.sin(t * 4 + c.id) * 0.5;
+  ctx.fillStyle = '#f5b81d';
+  ctx.strokeStyle = '#7d5005';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 12.5 + pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffe678';
+  ctx.beginPath(); ctx.arc(-1.5, -1.5, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8f5904';
+  ctx.font = '900 8.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('10万', 0, 0.5);
+  ctx.restore();
+}
+
+function drawTopDownScorpion(t) {
+  const s = G.scorpion;
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate(s.ang);
+
+  if (s.state === 'windup') {
+    ctx.translate(Math.sin(t * 75) * 3, Math.cos(t * 65) * 3);
+  }
+
+  // Danger aura when furious / lunging
+  if (G.coinsBanked >= 6 || s.state === 'windup' || s.state === 'lunge') {
+    ctx.fillStyle = 'rgba(255,60,80,0.28)';
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(-2, 2, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+  // 8 animated crawling legs (top-down left & right)
+  ctx.strokeStyle = '#b33b52';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  for (let i = -1; i <= 2; i++) {
+    const bx = i * 4.5 - 2;
+    const step = Math.sin(t * 16 + i * 1.5) * 3.5;
+    // Right legs
+    ctx.beginPath();
+    ctx.moveTo(bx, 6);
+    ctx.lineTo(bx + step * 0.5, 16);
+    ctx.lineTo(bx - 3 + step, 22);
+    ctx.stroke();
+    // Left legs
+    ctx.beginPath();
+    ctx.moveTo(bx, -6);
+    ctx.lineTo(bx - step * 0.5, -16);
+    ctx.lineTo(bx - 3 - step, -22);
+    ctx.stroke();
+  }
+
+  // Pincers reaching forward (+x)
+  ctx.fillStyle = '#c43d57';
+  ctx.strokeStyle = '#2b0810'; ctx.lineWidth = 1.8;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(10, side * 5);
+    ctx.quadraticCurveTo(22, side * 14, 27, side * 7);
+    ctx.quadraticCurveTo(21, side * 3, 14, side * 2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+
+  // Segmented carapace body
+  ctx.fillStyle = G.coinsBanked >= 6 ? '#cf2942' : '#8f283e';
+  ctx.beginPath(); ctx.ellipse(0, 0, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Articulated Stinger Tail curving up over the body from rear (-x -> center)
+  const tailSway = Math.sin(t * 7) * 2.5;
+  ctx.strokeStyle = '#c43d57'; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-13, 0);
+  ctx.quadraticCurveTo(-22, tailSway * 0.4, -14, tailSway);
+  ctx.quadraticCurveTo(-6, tailSway * 0.8, 0, tailSway * 0.6);
+  ctx.stroke();
+
+  // Glowing purple venomous stinger tip
+  ctx.fillStyle = '#e040fb';
+  ctx.shadowColor = '#e040fb'; ctx.shadowBlur = 9;
+  ctx.beginPath(); ctx.arc(2, tailSway * 0.6, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.restore();
+
+  if (s.state === 'windup') {
+    ctx.fillStyle = '#ff5c6c';
+    ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('❗ 飛びかかり警戒！', s.x, s.y - 34);
+  }
+}
+
+function render() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const t = performance.now() / 1000;
+  const sg = sneakerGeom();
+
+  const sx = G.shakeT > 0 ? Math.sin(t * 95) * 6 : 0;
+  const sy = G.shakeT > 0 ? Math.cos(t * 82) * 5 : 0;
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  drawFloorAndOffice(t);
+  drawTopDownSneaker(sg);
+
+  // Randomly scattered coins inside sneaker
+  for (const c of G.coins) {
+    if (!c.taken) drawCoin(c, t);
+  }
+
+  drawTopDownScorpion(t);
+
+  // Tap ripples (NO hand graphic!)
+  for (const r of G.tapRipples) {
+    const p = 1 - r.life / r.maxLife;
+    ctx.strokeStyle = `rgba(255,220,100,${1 - p})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(r.x, r.y, 10 + p * 26, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Sting shock burst
+  if (G.phase === 'sting' && G.stingPos) {
+    ctx.strokeStyle = '#ff5c6c'; ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * 2 * i) / 8 + t * 4;
+      ctx.beginPath();
+      ctx.moveTo(G.stingPos.x + Math.cos(a) * 16, G.stingPos.y + Math.sin(a) * 16);
+      ctx.lineTo(G.stingPos.x + Math.cos(a) * 34, G.stingPos.y + Math.sin(a) * 34);
+      ctx.stroke();
+    }
+  }
+
+  // Particles & floats
+  for (const pt of G.particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / 0.65);
+    ctx.fillStyle = pt.col;
+    ctx.fillRect(pt.x - pt.sz / 2, pt.y - pt.sz / 2, pt.sz, pt.sz);
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+  for (const f of G.floats) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  if (G.flashRed > 0) {
+    ctx.fillStyle = `rgba(255,45,45,${G.flashRed * 0.55})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (G.flashGold > 0) {
+    ctx.fillStyle = `rgba(255,220,90,${G.flashGold * 0.4})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  ctx.restore();
+}
+
+/* ===================== HUD & Inputs ===================== */
+function syncHUD() {
+  const remain = 10 - G.coinsBanked;
+  $('hudRemain').textContent = `${Math.max(0, remain)} 枚`;
+  const mood = scorpionMoodText();
+  $('hudMood').textContent = mood;
+  $('hudMood').style.color = mood === '激怒!!' ? '#ff6b57' : (mood === '警戒中' ? '#ffd24c' : '#57e39c');
+  $('hudYen').textContent = `¥${G.bonusYen.toLocaleString()}`;
+  $('btnConfirm').textContent = `💰 ボーナスを確定する（¥${G.bonusYen.toLocaleString()}）`;
+  $('btnConfirm').disabled = G.phase !== 'play' || G.coinsBanked < 1;
+  $('titleBest').textContent = save.bestYen > 0 ? `最高記録：¥${save.bestYen.toLocaleString()}（制覇 ${save.clears}回）` : 'まだ支給記録がありません';
+}
+
+function setAuto(on) {
+  G.auto = !!on;
+  $('btnAuto').setAttribute('aria-pressed', String(G.auto));
+  G.autoT = 0.25;
+  if (G.auto && G.phase === 'title') resetPlay();
+}
+
+function syncSndBtn() {
+  $('btnSnd').setAttribute('aria-pressed', String(!!save.snd));
+  $('btnSnd').textContent = save.snd ? '🔊 音' : '🔇 消音';
+}
+
+function canvasPoint(e) {
+  const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
+  return {
+    x: ((e.clientX - r.left) / (r.width || W)) * W,
+    y: ((e.clientY - r.top) / (r.height || H)) * H,
+  };
+}
+
+$('btnStart').onclick = () => { ensureAudio(); startIntro(); };
+$('btnAutoStart').onclick = () => { ensureAudio(); setAuto(true); };
+$('btnAuto').onclick = () => { ensureAudio(); setAuto(!G.auto); };
+$('btnSnd').onclick = () => { save.snd = save.snd ? 0 : 1; storeSave(); syncSndBtn(); if (save.snd) SFX.talk(); };
+$('novelBox').onclick = e => { if (e.target === $('btnSkipIntro')) return; ensureAudio(); if (G.auto) setAuto(false); advanceIntro(); };
+$('btnSkipIntro').onclick = e => { e.stopPropagation(); ensureAudio(); if (G.auto) setAuto(false); skipIntro(); };
+$('btnChallenge').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); resetPlay(); };
+$('btnConfirm').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); confirmBonus(); };
+$('btnRetry').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); resetPlay(); };
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  ensureAudio();
+  if (G.auto) setAuto(false);
+  if (G.phase !== 'play') return;
+  const pt = canvasPoint(e);
+  tapAt(pt.x, pt.y);
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyO') { ensureAudio(); setAuto(!G.auto); return; }
+  if (e.code === 'Enter' || e.code === 'Space') {
+    if (G.phase === 'title') { e.preventDefault(); startIntro(); }
+    else if (G.phase === 'intro') { e.preventDefault(); advanceIntro(); }
+    else if (G.phase === 'rule') { e.preventDefault(); resetPlay(); }
+    else if (G.phase === 'play' && G.coinsBanked >= 1) { e.preventDefault(); confirmBonus(); }
+    else if (G.phase === 'result') { e.preventDefault(); resetPlay(); }
+  }
+});
+
+/* ===================== Test Hook ===================== */
+window.__bonus2 = {
+  state() {
+    return {
+      phase: G.phase,
+      introIdx: G.introIdx,
+      auto: G.auto,
+      coinsBanked: G.coinsBanked,
+      coinsLeft: G.coins.filter(c => !c.taken).length,
+      bonusYen: G.bonusYen,
+      scorpionMood: scorpionMoodText(),
+      coins: G.coins.map(c => ({ id: c.id, x: c.x, y: c.y, taken: c.taken })),
+      scorpion: { x: G.scorpion.x, y: G.scorpion.y, state: G.scorpion.state },
+      resultType: G.resultType,
+      bestYen: save.bestYen,
+      clears: save.clears,
+      stings: save.stings,
+    };
+  },
+  step(dt = 1 / 60) { stepGame(dt); return this.state(); },
+  start() { resetPlay(); return this.state(); },
+  startIntro() { startIntro(); return this.state(); },
+  skipIntro() { skipIntro(); return this.state(); },
+  tapAt(x, y) { const ok = tapAt(x, y); return { ok, state: this.state() }; },
+  confirmBonus() { confirmBonus(); return this.state(); },
+  setAuto,
+  triggerSting() { triggerSting(); return this.state(); },
+  resetSave() { save = { snd: 1, bestYen: 0, clears: 0, stings: 0 }; storeSave(); syncHUD(); },
+};
+
+/* ===================== Boot & Loop ===================== */
+syncSndBtn();
+layout();
+buildCoins();
+syncHUD();
+
+let lastTs = 0;
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  stepGame(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
