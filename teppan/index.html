@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="description" content="熱した巨大鉄板の上でコテを使い、ニトロ入り試験管を封じた氷塊を打ち合う爆裂エアホッケー『ニトロ鉄板ホッケー』">
+<title>ニトロ鉄板ホッケー</title>
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" type="image/png" href="../icon-180.png">
+<style>
+:root{
+  --bg:#120d0b;
+  --panel:#1f1612;
+  --panel2:#2e201a;
+  --ink:#faf4ee;
+  --mute:#bfa89b;
+  --gold:#ffd24c;
+  --ice:#6ce8ff;
+  --fire:#ff5c38;
+  --mint:#57e39c;
+  --line:#52392e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{
+  margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  touch-action:manipulation;
+}
+[hidden]{display:none!important}
+.app{
+  max-width:480px;height:100dvh;margin:0 auto;
+  padding:max(6px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:6px;
+}
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px 9px;
+}
+.hdr-left{display:flex;align-items:center;gap:6px;min-width:0}
+.back-btn{
+  display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+  color:var(--gold);background:var(--panel2);border:1.5px solid var(--line);
+  padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;
+}
+.title{font-size:14.5px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-right{display:flex;align-items:center;gap:5px;flex:none}
+.pill-btn{
+  appearance:none;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:4px 9px;font-size:11.5px;font-weight:800;cursor:pointer;
+  font-family:inherit;white-space:nowrap;
+}
+.pill-btn[aria-pressed="true"]{
+  background:linear-gradient(135deg,#8f3018,#c94c24);border-color:var(--gold);color:#fff;
+  box-shadow:0 0 10px rgba(255,120,60,.4);
+}
+
+.hud{
+  display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px;flex:none;
+  background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:5px 8px;
+}
+.hud-box{
+  background:rgba(10,6,5,.72);border:1px solid #452e24;border-radius:8px;padding:4px 6px;text-align:center;
+}
+.hud-box span{display:block;font-size:9.5px;color:var(--mute);font-weight:700}
+.hud-box b{display:block;font-size:15px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
+.hud-box.me b{color:var(--ice)}
+.hud-box.cpu b{color:#ff7b6b}
+.hud-box.ice b{color:var(--gold)}
+
+.stage-wrap{
+  position:relative;flex:1;min-height:0;width:100%;background:#181619;
+  border:2px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 12px 28px rgba(0,0,0,.62);
+}
+canvas#cv{display:block;width:100%;height:100%;cursor:none;touch-action:none}
+
+/* Overlays */
+.overlay{
+  position:fixed;inset:0;background:rgba(10,7,6,.89);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:12px;z-index:30;
+}
+.card{
+  width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;
+  background:linear-gradient(180deg,#291d17,#17100c);border:2px solid var(--gold);
+  border-radius:16px;padding:15px;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.72);
+}
+.card h1{margin:0 0 4px;font-size:25px;font-weight:900;color:var(--gold);text-shadow:0 2px 0 #4d190a}
+.card h2{margin:0 0 6px;font-size:21px;font-weight:900;color:var(--gold)}
+.card p{margin:6px 0;font-size:12.5px;line-height:1.58;color:#f5ebe2}
+.rule-box{
+  text-align:left;background:rgba(10,6,5,.76);border:1.5px solid var(--line);
+  border-radius:10px;padding:9px 11px;margin:8px 0;font-size:11.8px;line-height:1.6;color:#f0dfcf;
+}
+.rule-box b{color:#ff8463}
+.rule-box em{font-style:normal;color:var(--ice);font-weight:800}
+.diff-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.diff-btn{
+  appearance:none;border:1.5px solid var(--line);border-radius:10px;padding:7px 4px;
+  background:var(--panel2);color:var(--mute);font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;
+}
+.diff-btn[aria-pressed="true"]{
+  border-color:var(--gold);background:linear-gradient(180deg,#52361c,#332010);color:var(--gold);
+}
+.best-tag{font-size:12px;font-weight:800;color:var(--mint);margin:6px 0}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.btn-prim{
+  appearance:none;border:0;border-radius:999px;padding:10px 22px;font-size:14.5px;font-weight:900;
+  cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#ffe05d,#eba820);color:#201304;
+  box-shadow:0 4px 0 #8a5e05;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-prim:active{transform:translateY(2px);box-shadow:0 2px 0 #8a5e05}
+.btn-sec{
+  appearance:none;border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;
+  font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;background:var(--panel2);
+  color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+.res-score{font-size:36px;font-weight:900;color:var(--gold);margin:4px 0;font-variant-numeric:tabular-nums}
+.res-grid{
+  display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;
+  background:rgba(10,6,5,.7);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:12px;
+}
+.res-grid span{color:var(--mute)}
+.res-grid b{color:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="hdr-left">
+      <a class="back-btn" href="../">← 一覧</a>
+      <div class="title">🔥 ニトロ鉄板ホッケー</div>
+    </div>
+    <div class="hdr-right">
+      <button class="pill-btn" id="btnAuto" type="button" aria-pressed="false">🤖 オート</button>
+      <button class="pill-btn" id="btnSnd" type="button" aria-pressed="true">🔊 音</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="スコア">
+    <div class="hud-box me"><span>あなた</span><b id="hudMe">0</b></div>
+    <div class="hud-box ice"><span>氷 / ニトロ</span><b id="hudIce">🧊 100%</b></div>
+    <div class="hud-box cpu"><span>相手 (CPU)</span><b id="hudCpu">0</b></div>
+  </section>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="cv"></canvas>
+
+    <!-- Title Overlay -->
+    <div class="overlay" id="ovTitle">
+      <div class="card">
+        <h1>🔥 ニトロ鉄板ホッケー</h1>
+        <p>熱した巨大鉄板の上で、コテ（ヘラ）を使って<br><b>ニトロ試験管入りの氷塊</b>を打ち合え！（5点先取）</p>
+        <div class="rule-box">
+          <em>🍳 操作：</em>手前側でドラッグ／スワイプ（PCはマウスや矢印キー）してコテで氷を打ち返そう！<br>
+          <b>🔥 溶けて大爆発：</b>氷は鉄板の熱（中央の<b>強火ゾーン</b>は超高速）でどんどん溶ける。<b>氷が0%になって試験管が割れると大爆発！</b> 爆発した陣地側が失点（相手に+1点）になるぞ！<br>
+          <b>💥 衝撃割れ注意：</b>氷が<b>22%未満</b>の薄さで強打すると、その場で試験管が割れて爆発！ 薄くなったら優しく相手側へ押し返せ！
+        </div>
+        <div class="diff-row" role="group" aria-label="つよさ">
+          <button class="diff-btn" data-diff="normal" type="button" aria-pressed="true">ふつう</button>
+          <button class="diff-btn" data-diff="hard" type="button" aria-pressed="false">つよい</button>
+          <button class="diff-btn" data-diff="oni" type="button" aria-pressed="false">鬼</button>
+        </div>
+        <div class="best-tag" id="titleBest">まだ戦績がありません</div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnStart" type="button">🍳 鉄板勝負をはじめる</button>
+          <button class="btn-sec" id="btnAutoStart" type="button">🤖 オートで見る</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Overlay -->
+    <div class="overlay" id="ovResult" hidden>
+      <div class="card">
+        <h2 id="resTitle">🏆 あなたの勝利！</h2>
+        <div class="res-score" id="resScore">5 - 2</div>
+        <div class="res-grid" id="resGrid"></div>
+        <div class="best-tag" id="resBest"></div>
+        <div class="btn-row">
+          <button class="btn-prim" id="btnRetry" type="button">🔄 もう一戦</button>
+          <button class="btn-sec" id="btnTitle" type="button">⚙ タイトルへ</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn-sec" href="../">← ゲーム一覧にもどる</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 400, H = 640, scale = 1, dpr = 1;
+const SAVE_KEY = 'teppan_v1';
+const WIN_SCORE = 5;
+
+const DIFFS = {
+  normal: { label: 'ふつう', cpuSpeed: 290, cpuReact: 0.78 },
+  hard:   { label: 'つよい', cpuSpeed: 395, cpuReact: 0.90 },
+  oni:    { label: '鬼',     cpuSpeed: 510, cpuReact: 0.98 },
+};
+
+let save = { snd: 1, wins: 0, losses: 0, streak: 0, bestStreak: 0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = { ...save, ...JSON.parse(raw) };
+} catch (_) {}
+function storeSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+}
+
+/* ===================== Web Audio API SFX ===================== */
+let actx = null;
+function ensureAudio() {
+  if (!save.snd) return null;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) actx = new AC();
+  }
+  if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+function tone(f1, f2, dur, type = 'triangle', vol = 0.09, delay = 0) {
+  const a = ensureAudio(); if (!a) return;
+  const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, t);
+  if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseBurst(dur = 0.25, freq = 900, vol = 0.22) {
+  const a = ensureAudio(); if (!a) return;
+  const len = Math.max(64, Math.floor(a.sampleRate * dur));
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+  s.connect(f); f.connect(g); g.connect(a.destination);
+  s.start();
+}
+
+const SFX = {
+  hit(power = 1) {
+    tone(520 + power * 180, 260, 0.07, 'triangle', 0.11);
+    tone(1420, 980, 0.04, 'sine', 0.04);
+  },
+  wall() {
+    tone(240, 140, 0.05, 'triangle', 0.06);
+  },
+  warn() {
+    tone(880, 1180, 0.08, 'square', 0.05);
+  },
+  goal(me) {
+    if (me) {
+      [523, 659, 784].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.09, i * 0.06));
+    } else {
+      tone(280, 140, 0.22, 'sawtooth', 0.09);
+    }
+  },
+  explode() {
+    tone(160, 28, 0.48, 'sawtooth', 0.22);
+    tone(95, 22, 0.55, 'triangle', 0.24);
+    noiseBurst(0.45, 780, 0.32);
+    tone(2400, 1600, 0.10, 'sine', 0.07);
+  },
+  victory() {
+    [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.22, 'sine', 0.09, i * 0.07));
+  },
+  defeat() {
+    [392, 349, 311, 262].forEach((f, i) => tone(f, f, 0.24, 'sawtooth', 0.08, i * 0.10));
+  },
+};
+
+/* ===================== Arena Geometry ===================== */
+function arena() {
+  const padX = 16, padY = 18;
+  const goalW = 148;
+  const goalX1 = W / 2 - goalW / 2;
+  const goalX2 = W / 2 + goalW / 2;
+  const hotR = 92;
+  return { padX, padY, goalW, goalX1, goalX2, hotR, minX: padX, maxX: W - padX, minY: padY, maxY: H - padY };
+}
+
+function puckRadius(ice) {
+  return 16 + (Math.max(0, Math.min(100, ice)) / 100) * 15;
+}
+
+/* ===================== Game State ===================== */
+const G = {
+  phase: 'title', // title | serve | play | roundEnd | result
+  auto: false,
+  diff: 'normal',
+  scoreMe: 0,
+  scoreCpu: 0,
+  goalPtsMe: 0,
+  boomPtsMe: 0,
+  goalPtsCpu: 0,
+  boomPtsCpu: 0,
+  lastEvent: '',
+  puck: { x: 200, y: 320, vx: 0, vy: 0, ice: 100, r: 31, rot: 0 },
+  me:   { x: 200, y: 540, vx: 0, vy: 0, tx: 200, ty: 540, r: 25, dragging: false },
+  cpu:  { x: 200, y: 100, vx: 0, vy: 0, r: 25 },
+  serveTimer: 0,
+  roundTimer: 0,
+  warnCd: 0,
+  steamCd: 0,
+  shakeT: 0,
+  flashAlpha: 0,
+  scorchMarks: [],
+  particles: [],
+  floats: [],
+  autoT: 0,
+  keys: {},
+};
+
+function layout() {
+  const sw = $('stageWrap');
+  const cw = (sw && sw.clientWidth) ? sw.clientWidth : 374;
+  const ch = (sw && sw.clientHeight) ? sw.clientHeight : 600;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = 400;
+  scale = cw / W;
+  H = Math.max(520, ch / scale);
+  cv.width = Math.round(cw * dpr);
+  cv.height = Math.round(ch * dpr);
+}
+window.addEventListener('resize', layout);
+
+function resetRound(serveDir = 0) {
+  const ar = arena();
+  G.puck = {
+    x: W / 2,
+    y: H / 2,
+    vx: 0,
+    vy: 0,
+    ice: 100,
+    r: puckRadius(100),
+    rot: 0,
+  };
+  G.me.x = W / 2; G.me.y = H - ar.padY - 78; G.me.tx = W / 2; G.me.ty = G.me.y; G.me.vx = 0; G.me.vy = 0;
+  G.cpu.x = W / 2; G.cpu.y = ar.padY + 78; G.cpu.vx = 0; G.cpu.vy = 0;
+  G.phase = 'serve';
+  G.serveTimer = G.auto ? 0.25 : 0.65;
+  G.warnCd = 0;
+  G.puck._serveDir = serveDir || (Math.random() < 0.5 ? 1 : -1);
+  syncHUD();
+}
+
+function startMatch(diff = G.diff) {
+  G.diff = diff;
+  G.scoreMe = 0;
+  G.scoreCpu = 0;
+  G.goalPtsMe = 0;
+  G.boomPtsMe = 0;
+  G.goalPtsCpu = 0;
+  G.boomPtsCpu = 0;
+  G.lastEvent = '';
+  G.scorchMarks = [];
+  G.particles = [];
+  G.floats = [];
+  G.shakeT = 0;
+  G.flashAlpha = 0;
+  $('ovTitle').hidden = true;
+  $('ovResult').hidden = true;
+  layout();
+  resetRound(1);
+}
+
+function addParticles(x, y, col, n = 10, spd = 140, grav = 0, szBase = 3) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = spd * (0.35 + Math.random() * 0.8);
+    G.particles.push({
+      x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      col, sz: szBase + Math.random() * 3.5, grav,
+      life: 0.45 + Math.random() * 0.35, maxLife: 0.8,
+    });
+  }
+}
+
+function addFloat(x, y, text, col = '#fff') {
+  G.floats.push({ x, y, text, col, life: 1.05 });
+}
+
+function scoreRound(winner, reason) {
+  if (G.phase === 'roundEnd' || G.phase === 'result') return;
+  if (winner === 'me') {
+    G.scoreMe++;
+    if (reason === 'boom') G.boomPtsMe++; else G.goalPtsMe++;
+  } else {
+    G.scoreCpu++;
+    if (reason === 'boom') G.boomPtsCpu++; else G.goalPtsCpu++;
+  }
+
+  if (reason === 'boom') {
+    G.lastEvent = winner === 'me' ? '相手陣地でニトロ爆破！' : '自陣でニトロ爆破…';
+    G.shakeT = 0.45;
+    G.flashAlpha = 0.72;
+    SFX.explode();
+    G.scorchMarks.push({ x: G.puck.x, y: G.puck.y, life: 7 });
+    addParticles(G.puck.x, G.puck.y, '#ff5c38', 30, 260, 0, 5);
+    addParticles(G.puck.x, G.puck.y, '#ffd24c', 20, 200, 0, 4);
+    addParticles(G.puck.x, G.puck.y, '#88f0ff', 14, 180, 0, 3);
+    addFloat(G.puck.x, G.puck.y - 24, winner === 'me' ? '💥 相手陣で爆発!! +1点' : '💥 自陣で爆発!! 失点', winner === 'me' ? '#ffd24c' : '#ff6b57');
+  } else {
+    G.lastEvent = winner === 'me' ? 'ゴール決めた！' : 'ゴールされた…';
+    G.shakeT = 0.22;
+    SFX.goal(winner === 'me');
+    addParticles(G.puck.x, G.puck.y, winner === 'me' ? '#6ce8ff' : '#ff6b57', 22, 220, 0, 4);
+    addFloat(W / 2, H / 2, winner === 'me' ? '🥅 GOAL!! +1点' : '🥅 相手GOAL…', winner === 'me' ? '#6ce8ff' : '#ff6b57');
+  }
+
+  G.phase = 'roundEnd';
+  G.roundTimer = G.auto ? 0.5 : 1.25;
+  syncHUD();
+}
+
+function finishMatch() {
+  G.phase = 'result';
+  const won = G.scoreMe >= WIN_SCORE;
+  if (won) {
+    save.wins++;
+    save.streak++;
+    if (save.streak > save.bestStreak) save.bestStreak = save.streak;
+    SFX.victory();
+  } else {
+    save.losses++;
+    save.streak = 0;
+    SFX.defeat();
+  }
+  storeSave();
+
+  $('resTitle').textContent = won ? '🏆 鉄板ホッケー勝利！' : '💥 敗北…黒焦げになった';
+  $('resTitle').style.color = won ? 'var(--gold)' : '#ff6b57';
+  $('resScore').textContent = `${G.scoreMe} - ${G.scoreCpu}`;
+  $('resGrid').innerHTML = [
+    ['難易度', DIFFS[G.diff].label],
+    ['ゴール得点 / 爆破得点', `${G.goalPtsMe}点 / ${G.boomPtsMe}点`],
+    ['相手ゴール / 自陣爆発', `${G.goalPtsCpu}点 / ${G.boomPtsCpu}点`],
+    ['通算戦績', `${save.wins}勝 ${save.losses}敗`],
+  ].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+  $('resBest').textContent = `現在の連勝：${save.streak}（最高 ${save.bestStreak}連勝）`;
+  $('ovResult').hidden = false;
+  G.autoT = 1.6;
+  syncHUD();
+}
+
+/* ===================== Physics & AI ===================== */
+function predictPuckX(targetY) {
+  const ar = arena();
+  const pk = G.puck;
+  if (Math.abs(pk.vy) < 15) return pk.x;
+  const t = (targetY - pk.y) / pk.vy;
+  if (t <= 0 || t > 2.2) return pk.x;
+  let x = pk.x + pk.vx * t;
+  const minX = ar.minX + pk.r;
+  const maxX = ar.maxX - pk.r;
+  const span = Math.max(10, maxX - minX);
+  let rel = x - minX;
+  const period = span * 2;
+  rel = ((rel % period) + period) % period;
+  if (rel > span) rel = period - rel;
+  return minX + rel;
+}
+
+function stepCpu(dt) {
+  const ar = arena();
+  const cfg = DIFFS[G.diff];
+  const cpu = G.cpu;
+  const pk = G.puck;
+  const prevX = cpu.x, prevY = cpu.y;
+
+  let tx = W / 2;
+  let ty = ar.minY + 62;
+
+  if (pk.y < H / 2 + 20) {
+    if (pk.vy < -15) {
+      tx = predictPuckX(ar.minY + 75);
+      ty = ar.minY + 66;
+    } else if (pk.ice < 24) {
+      // Gently tap thin-ice nitro back to player half without smashing
+      tx = pk.x;
+      ty = Math.min(H / 2 - cpu.r - 12, pk.y - 12);
+    } else {
+      tx = pk.x + (pk.x > W / 2 ? -10 : 10);
+      ty = Math.min(H / 2 - cpu.r - 8, pk.y + 8);
+    }
+  } else {
+    tx = W / 2 + (pk.x - W / 2) * 0.45 * cfg.cpuReact;
+    ty = ar.minY + 58;
+  }
+
+  tx = Math.max(ar.minX + cpu.r, Math.min(ar.maxX - cpu.r, tx));
+  ty = Math.max(ar.minY + cpu.r, Math.min(H / 2 - cpu.r - 6, ty));
+
+  const dx = tx - cpu.x, dy = ty - cpu.y;
+  const d = Math.hypot(dx, dy);
+  if (d > 1) {
+    const step = Math.min(d, cfg.cpuSpeed * dt);
+    cpu.x += (dx / d) * step;
+    cpu.y += (dy / d) * step;
+  }
+  cpu.vx = dt > 0 ? (cpu.x - prevX) / dt : 0;
+  cpu.vy = dt > 0 ? (cpu.y - prevY) / dt : 0;
+}
+
+function stepPlayerPaddle(dt) {
+  const ar = arena();
+  const me = G.me;
+  const prevX = me.x, prevY = me.y;
+
+  let kx = 0, ky = 0;
+  if (G.keys.ArrowLeft || G.keys.KeyA) kx -= 1;
+  if (G.keys.ArrowRight || G.keys.KeyD) kx += 1;
+  if (G.keys.ArrowUp || G.keys.KeyW) ky -= 1;
+  if (G.keys.ArrowDown || G.keys.KeyS) ky += 1;
+  if (kx || ky) {
+    me.tx = me.x + kx * 480 * dt;
+    me.ty = me.y + ky * 480 * dt;
+  }
+
+  const cx = Math.max(ar.minX + me.r, Math.min(ar.maxX - me.r, me.tx));
+  const cy = Math.max(H / 2 + me.r + 6, Math.min(ar.maxY - me.r, me.ty));
+  const dx = cx - me.x, dy = cy - me.y;
+  const d = Math.hypot(dx, dy);
+  const maxSpd = G.auto ? 680 : 1250;
+  if (d > 0.5) {
+    const step = Math.min(d, maxSpd * dt);
+    me.x += (dx / d) * step;
+    me.y += (dy / d) * step;
+  }
+  me.vx = dt > 0 ? (me.x - prevX) / dt : 0;
+  me.vy = dt > 0 ? (me.y - prevY) / dt : 0;
+}
+
+function resolvePaddleHit(pad, isPlayer) {
+  const pk = G.puck;
+  const dx = pk.x - pad.x, dy = pk.y - pad.y;
+  const minDist = pk.r + pad.r;
+  const dist = Math.hypot(dx, dy);
+  if (dist >= minDist || dist < 0.001) return;
+
+  const nx = dx / dist, ny = dy / dist;
+  pk.x = pad.x + nx * (minDist + 0.5);
+  pk.y = pad.y + ny * (minDist + 0.5);
+
+  const rvx = pk.vx - pad.vx;
+  const rvy = pk.vy - pad.vy;
+  const velAlongNormal = rvx * nx + rvy * ny;
+  const impactSpd = Math.abs(velAlongNormal);
+
+  if (velAlongNormal < 0) {
+    const restitution = 0.94;
+    const j = -(1 + restitution) * velAlongNormal;
+    pk.vx += j * nx + pad.vx * 0.42;
+    pk.vy += j * ny + pad.vy * 0.42;
+  } else {
+    pk.vx += nx * 240 + pad.vx * 0.55;
+    pk.vy += ny * 240 + pad.vy * 0.55;
+  }
+
+  // Cap puck speed
+  const spd = Math.hypot(pk.vx, pk.vy);
+  const maxSpd = 900;
+  if (spd > maxSpd) {
+    pk.vx = (pk.vx / spd) * maxSpd;
+    pk.vy = (pk.vy / spd) * maxSpd;
+  }
+
+  // Check thin-ice violent smash explosion!
+  if (pk.ice < 22 && impactSpd > 640) {
+    const loserHalf = pk.y < H / 2 ? 'me' : 'cpu';
+    scoreRound(loserHalf, 'boom');
+    return;
+  }
+
+  // Hard hit chips off extra ice
+  if (impactSpd > 520) {
+    pk.ice = Math.max(0, pk.ice - 3.5);
+    pk.r = puckRadius(pk.ice);
+    addParticles(pk.x, pk.y, '#9ef6ff', 8, 150, 0, 3);
+  }
+  SFX.hit(Math.min(1, impactSpd / 700));
+  if (pk.ice <= 0) {
+    scoreRound(pk.y < H / 2 ? 'me' : 'cpu', 'boom');
+  }
+  if (isPlayer) G.shakeT = Math.max(G.shakeT, 0.06);
+}
+
+function stepPhysics(dt) {
+  const ar = arena();
+  const pk = G.puck;
+
+  // Melting on hot griddle (faster in center burner zone)
+  const inHot = Math.hypot(pk.x - W / 2, pk.y - H / 2) <= ar.hotR;
+  const meltRate = inHot ? 7.2 : 4.3;
+  pk.ice = Math.max(0, pk.ice - meltRate * dt);
+  pk.r = puckRadius(pk.ice);
+  pk.rot += Math.hypot(pk.vx, pk.vy) * 0.004 * dt;
+
+  // Steam puffs from melting ice
+  G.steamCd -= dt;
+  if (G.steamCd <= 0) {
+    G.steamCd = inHot ? 0.05 : 0.11;
+    G.particles.push({
+      x: pk.x + (Math.random() - 0.5) * pk.r,
+      y: pk.y + (Math.random() - 0.5) * pk.r * 0.5,
+      vx: (Math.random() - 0.5) * 28,
+      vy: -35 - Math.random() * 40,
+      col: inHot ? 'rgba(255,215,170,0.75)' : 'rgba(220,248,255,0.65)',
+      sz: 4 + Math.random() * 4,
+      grav: -40,
+      life: 0.45,
+      maxLife: 0.45,
+    });
+  }
+
+  // Thin-ice alarm beep
+  if (pk.ice < 25) {
+    G.warnCd -= dt;
+    if (G.warnCd <= 0) {
+      G.warnCd = 0.36;
+      SFX.warn();
+    }
+  }
+
+  if (pk.ice <= 0) {
+    scoreRound(pk.y < H / 2 ? 'me' : 'cpu', 'boom');
+    return;
+  }
+
+  // Sub-step motion for crisp zero-tunneling collisions
+  const sub = 4;
+  const sdt = dt / sub;
+  for (let s = 0; s < sub; s++) {
+    pk.x += pk.vx * sdt;
+    pk.y += pk.vy * sdt;
+
+    // Gentle iron friction
+    const drag = Math.pow(0.992, sdt * 60);
+    pk.vx *= drag;
+    pk.vy *= drag;
+
+    // Anti-stall nudge if puck stops near corners
+    if (Math.hypot(pk.vx, pk.vy) < 40) {
+      pk.vx += (W / 2 - pk.x) * 0.8 * sdt;
+      pk.vy += (H / 2 - pk.y) * 0.6 * sdt;
+    }
+
+    // Side rails
+    if (pk.x - pk.r < ar.minX) {
+      pk.x = ar.minX + pk.r;
+      pk.vx = Math.abs(pk.vx) * 0.96;
+      SFX.wall();
+      addParticles(ar.minX + 2, pk.y, '#ffd24c', 4, 90);
+    } else if (pk.x + pk.r > ar.maxX) {
+      pk.x = ar.maxX - pk.r;
+      pk.vx = -Math.abs(pk.vx) * 0.96;
+      SFX.wall();
+      addParticles(ar.maxX - 2, pk.y, '#ffd24c', 4, 90);
+    }
+
+    // Top wall / CPU Goal
+    if (pk.y - pk.r < ar.minY) {
+      if (pk.x >= ar.goalX1 + 4 && pk.x <= ar.goalX2 - 4) {
+        scoreRound('me', 'goal');
+        return;
+      }
+      pk.y = ar.minY + pk.r;
+      pk.vy = Math.abs(pk.vy) * 0.96;
+      SFX.wall();
+    }
+
+    // Bottom wall / Player Goal
+    if (pk.y + pk.r > ar.maxY) {
+      if (pk.x >= ar.goalX1 + 4 && pk.x <= ar.goalX2 - 4) {
+        scoreRound('cpu', 'goal');
+        return;
+      }
+      pk.y = ar.maxY - pk.r;
+      pk.vy = -Math.abs(pk.vy) * 0.96;
+      SFX.wall();
+    }
+
+    resolvePaddleHit(G.me, true);
+    if (G.phase !== 'play') return;
+    resolvePaddleHit(G.cpu, false);
+    if (G.phase !== 'play') return;
+  }
+}
+
+function stepAuto(dt) {
+  if (G.phase === 'title') { startMatch(G.diff); return; }
+  if (G.phase === 'result') {
+    G.autoT -= dt;
+    if (G.autoT <= 0) startMatch(G.diff);
+    return;
+  }
+  if (G.phase !== 'play' && G.phase !== 'serve') return;
+
+  const ar = arena();
+  const pk = G.puck;
+  const me = G.me;
+
+  if (G.phase === 'serve') {
+    me.tx = W / 2;
+    me.ty = H - ar.padY - 76;
+    return;
+  }
+
+  // Smart TAS positioning: strike when puck is in our half or approaching!
+  if (pk.y >= H / 2 - 4) {
+    if (pk.ice >= 28) {
+      // Aim sharp angled shot toward whichever corner of CPU goal is farther from CPU paddle
+      const aimX = G.cpu.x < W / 2 ? ar.goalX2 - 24 : ar.goalX1 + 24;
+      const aimY = ar.minY;
+      const ang = Math.atan2(aimY - pk.y, aimX - pk.x);
+      const approachDist = pk.r + me.r - 4;
+      if (me.y > pk.y + 4) {
+        me.tx = pk.x - Math.cos(ang) * approachDist;
+        me.ty = pk.y - Math.sin(ang) * approachDist;
+      } else {
+        // Behind puck already or pinched -> dip below puck cleanly first
+        me.tx = pk.x + (pk.x > W / 2 ? -45 : 45);
+        me.ty = Math.min(ar.maxY - me.r, pk.y + 48);
+      }
+    } else {
+      // Thin ice (< 28%): gently nudge puck up into CPU side so it melts & explodes there!
+      me.tx = pk.x;
+      me.ty = Math.min(ar.maxY - me.r, pk.y + pk.r + me.r - 12);
+    }
+  } else {
+    // Wait on defensive line predicting rebound
+    const pred = pk.vy > 10 ? predictPuckX(H - ar.padY - 90) : (W / 2 + (pk.x - W / 2) * 0.45);
+    me.tx = pred;
+    me.ty = H - ar.padY - 82;
+  }
+}
+
+function stepGame(dt) {
+  for (let i = G.particles.length - 1; i >= 0; i--) {
+    const p = G.particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt; p.life -= dt;
+    if (p.life <= 0) G.particles.splice(i, 1);
+  }
+  for (let i = G.floats.length - 1; i >= 0; i--) {
+    const f = G.floats[i];
+    f.y -= 30 * dt; f.life -= dt;
+    if (f.life <= 0) G.floats.splice(i, 1);
+  }
+  for (let i = G.scorchMarks.length - 1; i >= 0; i--) {
+    G.scorchMarks[i].life -= dt;
+    if (G.scorchMarks[i].life <= 0) G.scorchMarks.splice(i, 1);
+  }
+  if (G.shakeT > 0) G.shakeT = Math.max(0, G.shakeT - dt);
+  if (G.flashAlpha > 0) G.flashAlpha = Math.max(0, G.flashAlpha - dt * 1.8);
+
+  if (G.phase === 'serve') {
+    stepPlayerPaddle(dt);
+    stepCpu(dt);
+    G.serveTimer -= dt;
+    if (G.serveTimer <= 0) {
+      G.phase = 'play';
+      const dir = G.puck._serveDir || 1;
+      G.puck.vx = (Math.random() - 0.5) * 220;
+      G.puck.vy = dir * 320;
+    }
+    if (G.auto) stepAuto(dt);
+    return;
+  }
+
+  if (G.phase === 'roundEnd') {
+    G.roundTimer -= dt;
+    if (G.roundTimer <= 0) {
+      if (G.scoreMe >= WIN_SCORE || G.scoreCpu >= WIN_SCORE) finishMatch();
+      else resetRound(G.scoreMe >= G.scoreCpu ? 1 : -1);
+    }
+    return;
+  }
+
+  if (G.phase === 'play') {
+    if (G.auto) stepAuto(dt);
+    stepPlayerPaddle(dt);
+    stepCpu(dt);
+    stepPhysics(dt);
+    syncHUD();
+    return;
+  }
+
+  if (G.auto) stepAuto(dt);
+}
+
+/* ===================== Rendering ===================== */
+function drawGriddle(ar, t) {
+  // Stainless steel frame outside iron
+  ctx.fillStyle = '#5a606e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Brushed hot cast-iron griddle surface
+  const ig = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * 0.55);
+  ig.addColorStop(0, '#3a221d');
+  ig.addColorStop(0.55, '#262124');
+  ig.addColorStop(1, '#19181c');
+  ctx.fillStyle = ig;
+  ctx.fillRect(ar.minX, ar.minY, ar.maxX - ar.minX, ar.maxY - ar.minY);
+
+  // Subtle horizontal grill texture lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let y = ar.minY + 12; y < ar.maxY; y += 16) {
+    ctx.beginPath(); ctx.moveTo(ar.minX, y); ctx.lineTo(ar.maxX, y); ctx.stroke();
+  }
+
+  // Glowing Center Strong-Heat Burner Zone ("強火ゾーン")
+  const pulse = 0.72 + 0.28 * Math.sin(t * 5);
+  const bg = ctx.createRadialGradient(W / 2, H / 2, 8, W / 2, H / 2, ar.hotR);
+  bg.addColorStop(0, `rgba(255,105,40,${0.48 * pulse})`);
+  bg.addColorStop(0.6, `rgba(255,55,20,${0.25 * pulse})`);
+  bg.addColorStop(1, 'rgba(255,50,15,0)');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.arc(W / 2, H / 2, ar.hotR, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = `rgba(255,120,60,${0.45 * pulse})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(W / 2, H / 2, ar.hotR, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W / 2, H / 2, ar.hotR * 0.55, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,185,120,0.65)';
+  ctx.font = '900 10.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('🔥 強火ゾーン (融解UP)', W / 2, H / 2 + ar.hotR - 10);
+
+  // Center Line
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.setLineDash([8, 6]); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(ar.minX, H / 2); ctx.lineTo(ar.maxX, H / 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Scorch marks from explosions
+  for (const sm of G.scorchMarks) {
+    ctx.fillStyle = `rgba(10,6,5,${Math.min(0.65, sm.life / 4)})`;
+    ctx.beginPath(); ctx.arc(sm.x, sm.y, 34, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Outer Iron Rails
+  ctx.strokeStyle = '#9aa3b2';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(ar.minX, ar.minY, ar.maxX - ar.minX, ar.maxY - ar.minY);
+
+  // Top Goal (CPU) & Bottom Goal (Player)
+  ctx.fillStyle = '#070609';
+  ctx.fillRect(ar.goalX1, 0, ar.goalW, ar.minY + 3);
+  ctx.fillRect(ar.goalX1, ar.maxY - 3, ar.goalW, H - ar.maxY + 3);
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(ar.goalX1, ar.minY); ctx.lineTo(ar.goalX2, ar.minY); ctx.stroke();
+  ctx.strokeStyle = '#6ce8ff';
+  ctx.beginPath(); ctx.moveTo(ar.goalX1, ar.maxY); ctx.lineTo(ar.goalX2, ar.maxY); ctx.stroke();
+}
+
+function drawSpatula(pad, isPlayer) {
+  ctx.save();
+  ctx.translate(pad.x, pad.y);
+  const dir = isPlayer ? 1 : -1;
+
+  // Shadow on hot griddle
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(2, 4, pad.r + 2, pad.r - 3, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Wooden Handle extending toward player/CPU side
+  ctx.fillStyle = '#754424';
+  ctx.strokeStyle = '#2b1508'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-6, dir * 10, 12, dir * 28, 5);
+  ctx.fill(); ctx.stroke();
+
+  // Metal neck connecting handle to wide flat steel blade
+  ctx.fillStyle = '#b4bcc9';
+  ctx.beginPath(); ctx.roundRect(-4, dir * 4, 8, dir * 10, 2); ctx.fill();
+
+  // Wide Gleaming Stainless-Steel Teppanyaki Blade (trapezoid / rounded slab)
+  const bg = ctx.createLinearGradient(-pad.r, -pad.r, pad.r, pad.r);
+  bg.addColorStop(0, '#eef3fa');
+  bg.addColorStop(0.55, '#b8c3d4');
+  bg.addColorStop(1, '#7c8799');
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = isPlayer ? '#5ce1e6' : '#ff6b57';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-pad.r + 3, -dir * 16);
+  ctx.lineTo(pad.r - 3, -dir * 16);
+  ctx.lineTo(pad.r - 7, dir * 14);
+  ctx.lineTo(-pad.r + 7, dir * 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Rivets on spatula blade
+  ctx.fillStyle = '#475061';
+  ctx.beginPath(); ctx.arc(-4, dir * 7, 2, 0, Math.PI * 2); ctx.arc(4, dir * 7, 2, 0, Math.PI * 2); ctx.fill();
+
+  ctx.restore();
+}
+
+function drawNitroIcePuck(pk, t) {
+  ctx.save();
+  ctx.translate(pk.x, pk.y);
+
+  // Melt puddle beneath ice block
+  ctx.fillStyle = 'rgba(110,235,255,0.22)';
+  ctx.beginPath(); ctx.ellipse(0, 2, pk.r + 6, pk.r + 4, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Red Warning Ring when ice < 25%
+  if (pk.ice < 25) {
+    const p = 0.5 + 0.5 * Math.sin(t * 20);
+    ctx.strokeStyle = `rgba(255,65,50,${0.4 + p * 0.6})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, pk.r + 8 + p * 4, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  ctx.rotate(pk.rot);
+
+  // Translucent Faceted Ice Block
+  const r = pk.r;
+  const ig = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 2, 0, 0, r);
+  ig.addColorStop(0, 'rgba(235,253,255,0.92)');
+  ig.addColorStop(0.65, 'rgba(120,232,255,0.82)');
+  ig.addColorStop(1, 'rgba(40,175,220,0.86)');
+  ctx.fillStyle = ig;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI * 2 * i) / 6;
+    const rad = r * (i % 2 === 0 ? 1.0 : 0.94);
+    const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Ice fracture lines as it thins
+  if (pk.ice < 55) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.6, -r * 0.2); ctx.lineTo(0, 0); ctx.lineTo(r * 0.5, -r * 0.4);
+    if (pk.ice < 28) { ctx.moveTo(0, 0); ctx.lineTo(-r * 0.3, r * 0.6); }
+    ctx.stroke();
+  }
+
+  // Embedded Nitroglycerin Test Tube right in the center!
+  ctx.save();
+  ctx.rotate(-0.45);
+  // Glass tube body
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.strokeStyle = '#e8f9ff';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(-5, -13, 10, 26, 5); ctx.fill(); ctx.stroke();
+
+  // Glowing unstable orange-red nitroglycerin liquid inside
+  const ng = ctx.createLinearGradient(0, -4, 0, 12);
+  ng.addColorStop(0, '#ffaa33');
+  ng.addColorStop(1, '#ff2a1a');
+  ctx.fillStyle = ng;
+  ctx.beginPath(); ctx.roundRect(-3.6, -2, 7.2, 13.5, 3.6); ctx.fill();
+
+  // Cork / cap
+  ctx.fillStyle = '#b57b4c';
+  ctx.fillRect(-4, -14.5, 8, 4);
+  ctx.restore();
+
+  ctx.restore();
+
+  // Ice % label right below/above when thin
+  if (pk.ice < 32 && G.phase === 'play') {
+    ctx.fillStyle = '#ff6b57';
+    ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`⚠️ 危険 ${Math.ceil(pk.ice)}%`, pk.x, pk.y - pk.r - 10);
+  }
+}
+
+function render() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const t = performance.now() / 1000;
+  const ar = arena();
+
+  const sx = G.shakeT > 0 ? Math.sin(t * 95) * 6 : 0;
+  const sy = G.shakeT > 0 ? Math.cos(t * 82) * 5 : 0;
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  drawGriddle(ar, t);
+
+  if (G.phase !== 'roundEnd') {
+    drawNitroIcePuck(G.puck, t);
+  }
+  drawSpatula(G.cpu, false);
+  drawSpatula(G.me, true);
+
+  if (G.phase === 'serve') {
+    ctx.fillStyle = 'rgba(10,6,5,0.78)';
+    ctx.beginPath(); ctx.roundRect(W / 2 - 125, H / 2 - 20, 250, 40, 12); ctx.fill();
+    ctx.fillStyle = '#ffd24c'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🔥 鉄板加熱中… READY!', W / 2, H / 2 + 5);
+  }
+
+  for (const pt of G.particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.col;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.sz * 0.65, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center';
+  for (const f of G.floats) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  if (G.flashAlpha > 0) {
+    ctx.fillStyle = `rgba(255,140,60,${G.flashAlpha * 0.55})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  ctx.restore();
+}
+
+/* ===================== HUD & Inputs ===================== */
+function syncHUD() {
+  $('hudMe').textContent = String(G.scoreMe);
+  $('hudCpu').textContent = String(G.scoreCpu);
+  const pct = Math.ceil(G.puck.ice);
+  $('hudIce').textContent = pct < 25 ? `⚠️ 危険 ${pct}%` : `🧊 ${pct}%`;
+  $('hudIce').style.color = pct < 25 ? '#ff5c38' : (pct < 50 ? '#ffd24c' : '#6ce8ff');
+  $('titleBest').textContent = (save.wins + save.losses > 0)
+    ? `通算 ${save.wins}勝 ${save.losses}敗（最高 ${save.bestStreak}連勝）`
+    : 'まだ戦績がありません';
+}
+
+function setAuto(on) {
+  G.auto = !!on;
+  $('btnAuto').setAttribute('aria-pressed', String(G.auto));
+  G.autoT = 0.25;
+  if (G.auto && G.phase === 'title') startMatch(G.diff);
+}
+
+function syncSndBtn() {
+  $('btnSnd').setAttribute('aria-pressed', String(!!save.snd));
+  $('btnSnd').textContent = save.snd ? '🔊 音' : '🔇 消音';
+}
+
+function setDiff(d) {
+  G.diff = d;
+  document.querySelectorAll('.diff-btn').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.diff === d));
+  });
+}
+
+function canvasPoint(e) {
+  const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
+  return {
+    x: ((e.clientX - r.left) / (r.width || W)) * W,
+    y: ((e.clientY - r.top) / (r.height || H)) * H,
+  };
+}
+
+document.querySelectorAll('.diff-btn').forEach(b => {
+  b.onclick = () => { ensureAudio(); setDiff(b.dataset.diff); SFX.wall(); };
+});
+$('btnStart').onclick = () => { ensureAudio(); startMatch(G.diff); };
+$('btnAutoStart').onclick = () => { ensureAudio(); setAuto(true); };
+$('btnAuto').onclick = () => { ensureAudio(); setAuto(!G.auto); };
+$('btnSnd').onclick = () => { save.snd = save.snd ? 0 : 1; storeSave(); syncSndBtn(); if (save.snd) SFX.wall(); };
+$('btnRetry').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); startMatch(G.diff); };
+$('btnTitle').onclick = () => {
+  ensureAudio(); if (G.auto) setAuto(false);
+  G.phase = 'title';
+  $('ovResult').hidden = true;
+  $('ovTitle').hidden = false;
+  syncHUD();
+};
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  ensureAudio();
+  if (G.auto) setAuto(false);
+  if (G.phase !== 'play' && G.phase !== 'serve') return;
+  const pt = canvasPoint(e);
+  G.me.dragging = true;
+  G.me.tx = pt.x;
+  G.me.ty = Math.max(H / 2 + G.me.r + 6, pt.y);
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (!G.me.dragging && e.pointerType !== 'mouse') return;
+  if (G.auto) return;
+  if (G.phase !== 'play' && G.phase !== 'serve') return;
+  const pt = canvasPoint(e);
+  G.me.tx = pt.x;
+  G.me.ty = Math.max(H / 2 + G.me.r + 6, pt.y);
+});
+const stopDrag = () => { G.me.dragging = false; };
+cv.addEventListener('pointerup', stopDrag);
+cv.addEventListener('pointercancel', stopDrag);
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyO') { ensureAudio(); setAuto(!G.auto); return; }
+  G.keys[e.code] = true;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(e.code)) {
+    if (G.auto) setAuto(false);
+  }
+  if (e.code === 'Enter' || e.code === 'Space') {
+    if (G.phase === 'title') { e.preventDefault(); startMatch(G.diff); }
+    else if (G.phase === 'result') { e.preventDefault(); startMatch(G.diff); }
+  }
+});
+window.addEventListener('keyup', e => { G.keys[e.code] = false; });
+
+/* ===================== Test Hook ===================== */
+window.__teppan = {
+  state() {
+    return {
+      phase: G.phase,
+      auto: G.auto,
+      diff: G.diff,
+      scoreMe: G.scoreMe,
+      scoreCpu: G.scoreCpu,
+      goalPtsMe: G.goalPtsMe,
+      boomPtsMe: G.boomPtsMe,
+      goalPtsCpu: G.goalPtsCpu,
+      boomPtsCpu: G.boomPtsCpu,
+      puck: { x: G.puck.x, y: G.puck.y, vx: G.puck.vx, vy: G.puck.vy, ice: G.puck.ice, r: G.puck.r },
+      me: { x: G.me.x, y: G.me.y },
+      cpu: { x: G.cpu.x, y: G.cpu.y },
+      wins: save.wins,
+      losses: save.losses,
+      streak: save.streak,
+    };
+  },
+  step(dt = 1 / 60) { stepGame(dt); return this.state(); },
+  start(diff = 'normal') { startMatch(diff); return this.state(); },
+  setAuto,
+  setIce(v) { G.puck.ice = Math.max(0, Math.min(100, v)); G.puck.r = puckRadius(G.puck.ice); return this.state(); },
+  setPuckPos(x, y, vx = 0, vy = 0) { G.puck.x = x; G.puck.y = y; G.puck.vx = vx; G.puck.vy = vy; return this.state(); },
+  movePlayerTo(x, y) { G.me.tx = x; G.me.ty = y; return this.state(); },
+  resetSave() { save = { snd: 1, wins: 0, losses: 0, streak: 0, bestStreak: 0 }; storeSave(); syncHUD(); },
+};
+
+/* ===================== Boot & Loop ===================== */
+syncSndBtn();
+layout();
+syncHUD();
+
+let lastTs = 0;
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  stepGame(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+<!-- zoom guard: ピンチ・ダブルタップでズームしない -->
+<script>(function(){var p=function(e){e.preventDefault();};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('dblclick',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();},{passive:false});})();</script>
+<!-- swipe guard: an edge swipe or a single "back" does not leave the game (a second back within 2.5s does) -->
+<style>html,body{overscroll-behavior:none}#swipeGuardToast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;background:rgba(20,20,20,.86);color:#fff;font:700 14px/1.4 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;padding:10px 16px;border-radius:14px;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}</style>
+<script>
+(()=>{
+  const EDGE=24;
+  addEventListener('touchstart',e=>{
+    const t=e.touches[0]; if(!t||e.touches.length>1) return;
+    if(t.clientX>EDGE&&t.clientX<innerWidth-EDGE) return;
+    if(e.target.closest&&e.target.closest('a,button,input,select,textarea,label,[role=button]')) return;
+    e.preventDefault();
+  },{passive:false});
+  let armed=false, lastBack=0, hideT=0;
+  const arm=()=>{ if(armed) return; armed=true; try{ history.pushState({swipeGuard:1},''); }catch(_){} };
+  addEventListener('pointerdown',arm,true); addEventListener('keydown',arm,true);
+  addEventListener('popstate',()=>{
+    if(!armed) return;
+    const now=Date.now();
+    if(now-lastBack<2500){ history.back(); return; }
+    lastBack=now; try{ history.pushState({swipeGuard:1},''); }catch(_){}
+    let el=document.getElementById('swipeGuardToast');
+    if(!el){ el=document.createElement('div'); el.id='swipeGuardToast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+    el.textContent='ゲームを続けます（もう一度もどる操作をすると、ゲームをやめます）';
+    el.style.opacity=1; clearTimeout(hideT); hideT=setTimeout(()=>{ el.style.opacity=0; },2500);
+  });
+})();
+</script>
+</body>
+</html>
