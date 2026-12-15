@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="description" content="ドクターマリオ風の落ちものパズル『レオナルド　ワクチン』！ 3色のワクチンカプセルを回転・落下させて、同色4つ並べて瓶の中のウイルスを全滅させよう。">
-<title>レオナルド　ワクチン</title>
+<meta name="description" content="ドクターマリオ風の落ちものパズル『ドットーレ・レオナルド』！ 3色のワクチンカプセルを左手十字キーと右手A/Bボタンで操作し、同色4つ並べて瓶の中のウイルスを全滅させよう。">
+<title>ドットーレ・レオナルド</title>
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" href="../icon-180.png">
 <style>
@@ -73,20 +73,81 @@ html,body{
 }
 canvas#cv{display:block;width:100%;height:100%}
 
-.controls{
-  display:grid;grid-template-columns:repeat(6,1fr);gap:5px;flex:none;
+.gamepad{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;
+  background:linear-gradient(180deg,#16203b,#0f172c);border:2px solid var(--line);
+  border-radius:16px;padding:8px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
 }
-.cbtn{
-  appearance:none;border:2px solid var(--line);border-radius:11px;padding:11px 2px;
-  background:linear-gradient(180deg,#253459,#17213b);color:#fff;font-family:inherit;
-  font-size:17px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;line-height:1.1;touch-action:manipulation;
-  box-shadow:0 3px 0 #0c1222;
+.dpad{
+  position:relative;width:124px;height:124px;flex:none;touch-action:none;user-select:none;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
 }
-.cbtn small{font-size:8.5px;color:var(--mute);margin-top:2px;font-weight:800}
-.cbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #0c1222}
-.cbtn.drop{border-color:#d99f2b;background:linear-gradient(180deg,#4a3919,#2b200d);color:var(--gold)}
-.cbtn.rot{border-color:#3a799e;background:linear-gradient(180deg,#1d3d57,#122638);color:var(--cyan)}
+.dpad-arm{
+  border:2px solid #3c4d7a;background:linear-gradient(180deg,#2b395e,#1a233d);
+  color:#e8f1ff;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:900;box-shadow:0 3px 0 #0a0f1d;
+  pointer-events:none;transition:transform .05s,filter .05s,background .05s;
+}
+.dpad-arm.up{
+  grid-column:2;grid-row:1;border-radius:10px 10px 0 0;border-bottom:none;
+  opacity:.28;background:#182038;color:#7888aa;box-shadow:none;
+}
+.dpad-arm.left{
+  grid-column:1;grid-row:2;border-radius:10px 0 0 10px;border-right:none;
+}
+.dpad-arm.right{
+  grid-column:3;grid-row:2;border-radius:0 10px 10px 0;border-left:none;
+}
+.dpad-arm.down{
+  grid-column:2;grid-row:3;border-radius:0 0 10px 10px;border-top:none;
+  color:#8ff3ff;
+}
+.dpad-center{
+  grid-column:2;grid-row:2;background:#1e2947;
+  display:flex;align-items:center;justify-content:center;pointer-events:none;
+}
+.dpad-center::after{
+  content:"";width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#2f3f6b,#131a2f);
+  border:1.5px solid #354776;
+}
+.dpad-arm.is-active{
+  transform:translateY(2px);background:linear-gradient(180deg,#3d6596,#244269);
+  border-color:#68d3ff;color:#fff;box-shadow:0 1px 0 #0a0f1d,0 0 10px rgba(72,217,255,.35);
+}
+.pad-mid{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;min-width:0;text-align:center;opacity:.85;
+}
+.pad-brand{
+  font-size:9px;font-weight:900;letter-spacing:.12em;color:#7a90bd;
+  border:1px solid #2b3c66;border-radius:999px;padding:2px 7px;background:#0c1324;
+}
+.pad-hint{font-size:9px;color:var(--mute);line-height:1.35;font-weight:700}
+.ab-pad{
+  display:flex;align-items:center;gap:12px;flex:none;touch-action:none;
+}
+.ab-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+.ab-wrap.b{margin-top:-12px}
+.ab-wrap.a{margin-top:12px}
+.ab-btn{
+  appearance:none;width:58px;height:58px;border-radius:50%;border:2.5px solid #b53d65;
+  background:radial-gradient(circle at 32% 28%,#ff6d98,#b52550 72%,#7c1534);
+  color:#fff;font-family:inherit;font-size:21px;font-weight:900;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;touch-action:none;
+  box-shadow:0 4px 0 #4d0d21,0 6px 14px rgba(0,0,0,.45);
+  transition:transform .05s,box-shadow .05s,filter .05s;
+}
+.ab-btn.b{
+  border-color:#3a98c9;
+  background:radial-gradient(circle at 32% 28%,#63d6ff,#1c74a8 72%,#124a6e);
+  box-shadow:0 4px 0 #092c44,0 6px 14px rgba(0,0,0,.45);
+}
+.ab-btn:active,.ab-btn.is-active{
+  transform:translateY(3px);filter:brightness(1.12);
+  box-shadow:0 1px 0 #091326,0 0 14px rgba(255,255,255,.3);
+}
+.ab-lbl{font-size:9.5px;font-weight:900;color:#d6e3ff;white-space:nowrap}
 
 /* Overlays */
 .overlay{
@@ -141,7 +202,7 @@ canvas#cv{display:block;width:100%;height:100%}
   <header class="hdr">
     <div class="hdr-left">
       <a class="back-btn" href="../">← 一覧</a>
-      <div class="title">💊 レオナルド　ワクチン</div>
+      <div class="title">💊 ドットーレ・レオナルド</div>
     </div>
     <div class="hdr-right">
       <button class="pill-btn" id="btnAuto" type="button" aria-pressed="false">🤖 オート</button>
@@ -162,12 +223,12 @@ canvas#cv{display:block;width:100%;height:100%}
     <!-- Title Overlay -->
     <div class="overlay" id="ovTitle">
       <div class="card">
-        <h1>💊 レオナルド　ワクチン</h1>
-        <p>天才医師レオナルドが投じる2色ワクチンカプセルを操り、<br>薬瓶の中の<b>赤・青・黄ウイルス</b>をすべて退治しよう！</p>
+        <h1>💊 ドットーレ・レオナルド</h1>
+        <p>天才医師ドットーレ・レオナルドが投じる2色ワクチンカプセルを操り、<br>薬瓶の中の<b>赤・青・黄ウイルス</b>をすべて退治しよう！</p>
         <div class="rule-box">
           <b>💊 消去ルール：</b>同じ色のカプセルやウイルスを<b>タテまたはヨコに4つ以上</b>並べると消滅！<br>
           <b>🔗 ちぎれ落下＆連鎖：</b>片方が消えて残った半分のカプセルは下へ落ちるぞ。連鎖で高得点！<br>
-          <b>⌨ 操作：</b>ボタン／矢印キーで移動、<code>Z/X</code>で回転、<code>Space/↑</code>で一気に落下！
+          <b>🎮 操作：</b>左手の<b>十字キー</b>で左右移動・⬇早落とし、右手の<b>A</b>で左回り・<b>B</b>で右回り！（PCは<code>A</code>・<code>S</code>・<code>D</code>で移動＆早落とし、<code>←</code>・<code>→</code>で回転）
         </div>
         <div class="sel-label">ウイルスレベル (LV)</div>
         <div class="sel-row" id="lvRow">
@@ -223,13 +284,28 @@ canvas#cv{display:block;width:100%;height:100%}
     </div>
   </div>
 
-  <div class="controls" aria-label="操作ボタン">
-    <button class="cbtn" id="btnLeft" type="button">◀<small>左</small></button>
-    <button class="cbtn" id="btnDown" type="button">⬇<small>早落</small></button>
-    <button class="cbtn" id="btnRight" type="button">▶<small>右</small></button>
-    <button class="cbtn drop" id="btnDrop" type="button">⏬<small>落下</small></button>
-    <button class="cbtn rot" id="btnRotL" type="button">↺<small>左回転</small></button>
-    <button class="cbtn rot" id="btnRotR" type="button">↻<small>右回転</small></button>
+  <div class="gamepad" aria-label="ゲームコントローラー">
+    <div class="dpad" id="dpad" role="group" aria-label="十字キー（左右・下）">
+      <div class="dpad-arm up" id="dUp" aria-hidden="true">▲</div>
+      <div class="dpad-arm left" id="dLeft">◀</div>
+      <div class="dpad-center" aria-hidden="true"></div>
+      <div class="dpad-arm right" id="dRight">▶</div>
+      <div class="dpad-arm down" id="dDown">⬇</div>
+    </div>
+    <div class="pad-mid" aria-hidden="true">
+      <span class="pad-brand">DOTTORE</span>
+      <span class="pad-hint">左：十字 / ASD<br>右：AB / ←→</span>
+    </div>
+    <div class="ab-pad" role="group" aria-label="回転ボタン">
+      <div class="ab-wrap a">
+        <button class="ab-btn a" id="btnA" type="button" aria-label="Aボタン 左回り">A</button>
+        <span class="ab-lbl">↺ 左回り</span>
+      </div>
+      <div class="ab-wrap b">
+        <button class="ab-btn b" id="btnB" type="button" aria-label="Bボタン 右回り">B</button>
+        <span class="ab-lbl">↻ 右回り</span>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -672,6 +748,12 @@ function rotate(dir) {
     SFX.rot();
     return true;
   }
+  if ((nrot === 0 || nrot === 2) && fits(G.cur.x + 1, G.cur.y, nrot)) {
+    G.cur.x += 1;
+    G.cur.rot = nrot;
+    SFX.rot();
+    return true;
+  }
   return false;
 }
 
@@ -944,8 +1026,8 @@ function drawDrLeonardo(rx, ry, rw, t) {
   ctx.strokeStyle = '#384c80'; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.roundRect(rx, ry, rw, 152, 12); ctx.fill(); ctx.stroke();
 
-  ctx.fillStyle = '#ffd24c'; ctx.font = '900 10.5px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('Dr. レオナルド', cx, ry + 16);
+  ctx.fillStyle = '#ffd24c'; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('ドットーレ・レオナルド', cx, ry + 16);
 
   // Coat shoulders
   ctx.fillStyle = '#e8effc';
@@ -1170,28 +1252,91 @@ const backToTitle = () => {
 $('btnClrTitle').onclick = backToTitle;
 $('btnOverTitle').onclick = backToTitle;
 
-function bindHold(el, fn) {
+// Left-hand Cross D-pad (Left, Right, Down active; Up inactive) with pointer capture & thumb slide
+(() => {
+  const dpad = $('dpad');
+  const arms = { left: $('dLeft'), right: $('dRight'), down: $('dDown') };
+  let activeId = null;
+  let activeDir = '';
   let rep = 0, tm = 0;
-  const stop = () => { clearTimeout(tm); clearInterval(rep); };
+
+  function fireDir(dir) {
+    if (dir === 'left') move(-1);
+    else if (dir === 'right') move(1);
+    else if (dir === 'down') softStep();
+  }
+
+  function stopDir() {
+    clearTimeout(tm); clearInterval(rep);
+    tm = 0; rep = 0; activeDir = '';
+    arms.left.classList.remove('is-active');
+    arms.right.classList.remove('is-active');
+    arms.down.classList.remove('is-active');
+  }
+
+  function setDir(dir) {
+    if (dir === activeDir) return;
+    stopDir();
+    if (!dir) return;
+    activeDir = dir;
+    arms[dir].classList.add('is-active');
+    fireDir(dir);
+    const delay = dir === 'down' ? 95 : 155;
+    tm = setTimeout(() => { rep = setInterval(() => fireDir(dir), 55); }, delay);
+  }
+
+  function dirFromPointer(e) {
+    const r = dpad.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const dead = r.width * 0.11;
+    if (Math.hypot(dx, dy) < dead) return '';
+    if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 'left' : 'right';
+    return dy > 0 ? 'down' : ''; // Up is intentionally ignored
+  }
+
+  dpad.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    ensureAudio();
+    if (G.auto) setAuto(false);
+    activeId = e.pointerId;
+    try { dpad.setPointerCapture(e.pointerId); } catch {}
+    setDir(dirFromPointer(e));
+  });
+  dpad.addEventListener('pointermove', e => {
+    if (e.pointerId !== activeId) return;
+    setDir(dirFromPointer(e));
+  });
+  const endDpad = e => {
+    if (e.pointerId !== activeId) return;
+    activeId = null;
+    stopDir();
+  };
+  dpad.addEventListener('pointerup', endDpad);
+  dpad.addEventListener('pointercancel', endDpad);
+  dpad.addEventListener('lostpointercapture', () => { activeId = null; stopDir(); });
+})();
+
+function bindRotateBtn(el, dir) {
+  const clear = () => el.classList.remove('is-active');
   el.addEventListener('pointerdown', e => {
     e.preventDefault();
     ensureAudio();
     if (G.auto) setAuto(false);
-    fn();
-    stop();
-    tm = setTimeout(() => { rep = setInterval(fn, 65); }, 180);
+    el.classList.add('is-active');
+    rotate(dir);
   });
-  el.addEventListener('pointerup', stop);
-  el.addEventListener('pointercancel', stop);
-  el.addEventListener('pointerleave', stop);
+  el.addEventListener('pointerup', clear);
+  el.addEventListener('pointercancel', clear);
+  el.addEventListener('pointerleave', clear);
 }
+bindRotateBtn($('btnA'), -1); // A: CCW (left rotate)
+bindRotateBtn($('btnB'), 1);  // B: CW (right rotate)
 
-bindHold($('btnLeft'), () => move(-1));
-bindHold($('btnRight'), () => move(1));
-bindHold($('btnDown'), () => softStep());
-$('btnDrop').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); hardDrop(); };
-$('btnRotL').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); rotate(-1); };
-$('btnRotR').onclick = () => { ensureAudio(); if (G.auto) setAuto(false); rotate(1); };
+const keyPadMap = { KeyA: 'dLeft', KeyS: 'dDown', KeyD: 'dRight', ArrowLeft: 'btnA', ArrowRight: 'btnB' };
+function clearKeyActive() {
+  for (const id of Object.values(keyPadMap)) $(id).classList.remove('is-active');
+}
 
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyO') { ensureAudio(); setAuto(!G.auto); return; }
@@ -1200,16 +1345,24 @@ window.addEventListener('keydown', e => {
   if (G.phase === 'gameOver' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); startStage(G.level, G.speed, false); return; }
   if (G.phase !== 'play') return;
 
-  if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space', 'KeyA', 'KeyD', 'KeyS', 'KeyW', 'KeyZ', 'KeyX', 'KeyQ', 'KeyE'].includes(e.code)) {
+  if (keyPadMap[e.code]) {
+    e.preventDefault();
+    ensureAudio();
     if (G.auto) setAuto(false);
+    $(keyPadMap[e.code]).classList.add('is-active');
   }
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); move(-1); }
-  else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); move(1); }
-  else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); softStep(); }
-  else if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') { e.preventDefault(); hardDrop(); }
-  else if (e.code === 'KeyZ' || e.code === 'KeyQ') { e.preventDefault(); rotate(-1); }
-  else if (e.code === 'KeyX' || e.code === 'KeyE') { e.preventDefault(); rotate(1); }
+  if (e.code === 'KeyA') move(-1);
+  else if (e.code === 'KeyD') move(1);
+  else if (e.code === 'KeyS') softStep();
+  else if (e.code === 'ArrowLeft') { if (!e.repeat) rotate(-1); }
+  else if (e.code === 'ArrowRight') { if (!e.repeat) rotate(1); }
 });
+
+window.addEventListener('keyup', e => {
+  const id = keyPadMap[e.code];
+  if (id) $(id).classList.remove('is-active');
+});
+window.addEventListener('blur', clearKeyActive);
 
 /* ===================== Test Hook ===================== */
 window.__vaccine = {
